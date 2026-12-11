@@ -137,7 +137,7 @@ def build_diagnostic_service(api: Any, ns: Any) -> DiagnosticService:
 
 def build_desktop_window(api: Any, ns: Any) -> DesktopWindow:
     ports: DesktopWindowPorts = {
-               "plan": lambda: api._plan,
+               "plan": lambda: api._plan_manager.plan,
                "emit": api._emit,
                "log": lambda message: ns.phone_log(message),
                "load_prefs": lambda: ns.load_prefs(),

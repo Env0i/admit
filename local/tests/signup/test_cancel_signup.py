@@ -549,8 +549,8 @@ class ApiCancelSignupTests(unittest.TestCase):
     def test_busy_when_plan_running_refreshing_or_other_work(self):
         coord = self.api._coord
         cases = [
-            ("plan_running", self.api, "_plan", _FakePlan("running"), None),
-            ("plan_running", self.api, "_plan", _FakePlan("ready"), None),
+            ("plan_running", self.api._plan_manager, "plan", _FakePlan("running"), None),
+            ("plan_running", self.api._plan_manager, "plan", _FakePlan("ready"), None),
             ("refreshing", coord, "listing", True, False),
             ("refreshing", coord, "checking", True, False),
             ("task_running", coord, "proc", _FakeProc(), None),
@@ -568,7 +568,7 @@ class ApiCancelSignupTests(unittest.TestCase):
         self.assertEqual(self.run_calls, [], "忙碌时不起 worker")
 
     def test_finished_plan_does_not_block(self):
-        self.api._plan = _FakePlan("completed")
+        self.api._plan_manager.plan = _FakePlan("completed")
         self.api._coord.plan_procs["t"] = _FakeProc(alive=False)
         self.assertTrue(self.api.cancel_signup("act-signed")["ok"])
 

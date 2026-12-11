@@ -43,6 +43,20 @@ class PlanAdmission:
         # 每次返回同一个字典，测试在构造后改写 _ports 照旧有效。
         return self._ports
 
+    def find_request_id(self, plan_id: object) -> str:
+        """按 plan_id 反查开始请求 ID；找不到给空串。"""
+        target = str(plan_id or "")
+        if not target:
+            return ""
+        with self._lock:
+            return next((key for key, value in self.start_requests.items()
+                         if value.get("plan_id") == target), "")
+
+    def source_of(self, plan_id: object) -> str:
+        """计划由哪一端发起；没登记的按 desktop 算。"""
+        with self._lock:
+            return self.plan_sources.get(str(plan_id or ""), "desktop")
+
     def login_gate(self, source: str) -> dict[str, Any] | None:
         """检查登录态门禁；未通过时返回错误载荷，放行返回 None。"""
         error = self._login_gate(source)

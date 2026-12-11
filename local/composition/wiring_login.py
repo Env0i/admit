@@ -115,7 +115,7 @@ def build_relogin_entry(api: Any, ns: Any) -> ReloginEntry:
                "log_event": api._log_event,
                "relay": lambda: api._relay,
                "monitor": lambda: api._auto_relogin,
-               "plan": lambda: api._plan,
+               "plan": lambda: api._plan_manager.plan,
                "demo": lambda: ns.DEMO,
                "load_prefs": lambda: ns.load_prefs(),
                "ocr_ready": lambda prefs: ns._advanced_features.feature_ready(

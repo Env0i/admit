@@ -473,7 +473,7 @@ class WorkerTelemetryFlowTests(unittest.TestCase):
         source = ("import time\n"
                   "print('[i] worker started', flush=True)\n"
                   "time.sleep(300)\n")
-        threading.Timer(0.3, lambda: api.stop_plan(api._plan.plan_id)).start()
+        threading.Timer(0.3, lambda: api.stop_plan(api._plan_manager.plan.plan_id)).start()
         events, plan_id, _ = self._run_worker(
             api, source, policy={"retry_for_s": 1800, "max_attempts": 5}, sign_end=sign_end)
         snapshots = [p for kind, p in events if kind == "plan"]
@@ -863,9 +863,9 @@ class WorkerLifecycleTests(_WorkerCase):
         self.assertFalse(api._is_busy(), "监督收走后 busy 必须解除")
         self.assertEqual(api._coord.plan_procs, {})
         # F5/bootstrap 要能恢复最后一个计划的结论：另存一份终态快照
-        self.assertIsNone(api._plan, "当前计划仍按旧契约清空")
-        self.assertIsNotNone(api._last_plan, "plan_done 后必须留下终态快照")
-        self.assertIn(api._last_plan.get("status"), {"failed", "partial", "completed"})
+        self.assertIsNone(api._plan_manager.plan, "当前计划仍按旧契约清空")
+        self.assertIsNotNone(api._plan_manager.last_plan, "plan_done 后必须留下终态快照")
+        self.assertIn(api._plan_manager.last_plan.get("status"), {"failed", "partial", "completed"})
 
 
 class WorkerOwnershipTests(_WorkerCase):

@@ -540,11 +540,11 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
                 return self.status
 
         self.assertFalse(self.api.plan_active_for_close())
-        self.api._plan = _Plan("running")
+        self.api._plan_manager.plan = _Plan("running")
         self.assertTrue(self.api.plan_active_for_close())
-        self.api._plan = _Plan("ready")
+        self.api._plan_manager.plan = _Plan("ready")
         self.assertTrue(self.api.plan_active_for_close())
-        self.api._plan = _Plan("done")
+        self.api._plan_manager.plan = _Plan("done")
         self.assertFalse(self.api.plan_active_for_close())
 
     def test_request_close_rejects_unknown_action(self):
@@ -702,7 +702,7 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
 
     def test_close_burden_counts_waiting_and_formats_next_batch(self):
         """BE1：waiting_count 只数 queued/waiting；next_batch_at 是最近一批的北京时间 HH:MM:SS。"""
-        self.api._plan = self._PlanStub([
+        self.api._plan_manager.plan = self._PlanStub([
             {"task_id": "t1", "status": "waiting", "sign_start": "2026-11-08 14:30:00"},
             {"task_id": "t2", "status": "queued", "sign_start": "2026-11-09 09:00:00"},
             {"task_id": "t3", "status": "success", "sign_start": "2026-11-08 10:00:00"},
@@ -715,7 +715,7 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
 
     def test_close_burden_empty_without_clock_or_batch(self):
         """BE1：钟不可用、批次时刻读不到、没有计划——next_batch_at 一律空串。"""
-        self.api._plan = self._PlanStub([
+        self.api._plan_manager.plan = self._PlanStub([
             {"task_id": "t1", "status": "waiting", "sign_start": "不是时间"},
         ])
         with self.clock.override(ready=False):
@@ -724,7 +724,7 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         with self.clock.override(ready=True):
             self.assertEqual(self.api._close_plan_burden(),
                              {"waiting_count": 1, "next_batch_at": ""})
-        self.api._plan = None
+        self.api._plan_manager.plan = None
         self.assertEqual(self.api._close_plan_burden(),
                          {"waiting_count": 0, "next_batch_at": ""})
 
@@ -733,7 +733,7 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         events = []
         self.emit_spy.target = lambda kind, payload: events.append((kind, dict(payload)))
         self._tray_starts(False)
-        self.api._plan = self._PlanStub([
+        self.api._plan_manager.plan = self._PlanStub([
             {"task_id": "t1", "status": "waiting", "sign_start": "2026-11-08 14:30:00"},
         ])
         with self.clock.override(ready=True):
@@ -4982,7 +4982,7 @@ class ScoreBridgeContractTests(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
         if plan is not None:
-            api._plan = plan
+            api._plan_manager.plan = plan
         return api
 
     def test_second_classroom_returns_demo_payload(self):

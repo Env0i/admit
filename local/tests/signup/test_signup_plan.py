@@ -402,7 +402,7 @@ class ApiBusyLockTests(unittest.TestCase):
                 # 生产 Api 的 busy 判定只读这个不可变状态，不取协调器锁
                 return self._status
 
-        api._plan = FakePlan("running")
+        api._plan_manager.plan = FakePlan("running")
         self.assertTrue(api._is_busy_locked())
         login_res = api.login()
         self.assertFalse(login_res["ok"])
@@ -412,7 +412,7 @@ class ApiBusyLockTests(unittest.TestCase):
         self.assertFalse(plan_res["ok"])
         self.assertIn("先停止", plan_res["text"])
 
-        api._plan = FakePlan("stopped")
+        api._plan_manager.plan = FakePlan("stopped")
         api._coord.proc = None
         api._coord.plan_procs = {}
         self.assertFalse(api._is_busy_locked(), "计划停止后必须解除占用")
@@ -1247,7 +1247,7 @@ class PlanAdmissionTests(unittest.TestCase):
         self.assertIn("已变化", res["text"])
         self.assertEqual(res["errors"][0]["kind"], "activity_changed")
         coordinator.assert_not_called()
-        self.assertIsNone(api._plan)
+        self.assertIsNone(api._plan_manager.plan)
 
     def test_cached_closed_beats_stale_frontend_end(self):
         """缓存已截止、前端给未来截止：拒绝，不能拿旧快照开始。"""
@@ -1277,7 +1277,7 @@ class PlanAdmissionTests(unittest.TestCase):
                 self.assertFalse(res["ok"], "坏输入必须拒绝")
                 self.assertIn(kind, [error.get("kind") for error in res["errors"]])
                 coordinator.assert_not_called()
-                self.assertIsNone(api._plan, "拒绝路径不得创建计划")
+                self.assertIsNone(api._plan_manager.plan, "拒绝路径不得创建计划")
 
     def test_valid_snapshot_is_accepted_once(self):
         api = self._api()
@@ -1288,7 +1288,7 @@ class PlanAdmissionTests(unittest.TestCase):
             res = api.start_plan([{"id": item["id"]}])
         self.assertTrue(res["ok"], res)
         inst.start.assert_called_once_with()
-        self.assertEqual(api._plan, inst)
+        self.assertEqual(api._plan_manager.plan, inst)
 
     def test_same_request_id_starts_only_once(self):
         """R11：同 request_id 并发只启动一次；重放返回原 plan_id。"""
@@ -1326,7 +1326,7 @@ class PlanAdmissionTests(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertTrue(res.get("canceled"))
         coordinator.assert_not_called()
-        self.assertIsNone(api._plan)
+        self.assertIsNone(api._plan_manager.plan)
 
     def test_cancel_after_acceptance_is_refused(self):
         api = self._api()
@@ -1444,7 +1444,7 @@ class StartAdmissionConcurrencyTests(unittest.TestCase):
         self.assertFalse(holder["res"].get("ok"))
         self.assertTrue(holder["res"].get("canceled"))
         self.assertFalse(made and made[0].start.called, "取消先到则零启动")
-        self.assertIsNone(api._plan)
+        self.assertIsNone(api._plan_manager.plan)
 
     def test_cancel_after_acceptance_reports_real_plan(self):
         """接纳先赢：取消不得谎称成功，必须给真实 plan_id。"""
@@ -1479,7 +1479,7 @@ class StartAdmissionConcurrencyTests(unittest.TestCase):
         with mock.patch.object(app, "PlanCoordinator", return_value=inst):
             res = api.start_plan([{"id": item["id"]}], request_id="rid-g")
         self.assertFalse(res["ok"])
-        self.assertIsNone(api._plan)
+        self.assertIsNone(api._plan_manager.plan)
         record = api.start_request_state("rid-g")
         self.assertEqual(record["state"], "rejected")
 

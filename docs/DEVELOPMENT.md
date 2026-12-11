@@ -51,6 +51,7 @@
 - 窗口对象、托盘和 hidden、minimized、close_approved 三个标志只在 `api._desktop_window` 上，Api 不再代理 `_window` 等旧字段名，测试直接读写这个服务；托盘建不建得起来看 `app.make_tray_icon` 返回的托盘图标 `start()` 的结果，要模拟就替换这个工厂。
 - 忙碌位（closing、cancelling、checking、listing、advanced_busy）、worker 进程与进程登记表只在协调对象 `api._coord` 上，测试直接读写它，不要再用 `api._closing`、`api._plan_procs` 这类旧名；Api 上的旧名代理只为两条按名字锁着的断言暂留。
 - 活动缓存、列表在途请求 ID 与最近一次结果、电脑侧拉列表失败与成功时刻只在 `api._activity_list` 上（`activities`、`request_id`、`last`、`pc_list_error`、`pc_list_ok_at`），Api 不再代理 `_activities` 等旧名。
+- 当前计划、最近一份终态快照与开始请求登记只在 `api._plan_manager` 上（`plan`、`last_plan`、`start_requests`、`start_order` 等），测试与接线直接读写它。Api 自己的方法里仍写 `self._plan`：锁图守卫按这个写法解析「持协调锁只许调 `published_status`」并冻结放行表，组合根那一批连同守卫一起改。
 
 ### 界面测试
 

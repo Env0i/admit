@@ -45,7 +45,8 @@ def build_score_service(api: Any, ns: Any) -> ScoreService:
 def _plan_soon(api, ns):
     """计划里有未终态场次离开放不到 300 秒或已过开放时返回 True。"""
     try:
-        plan = api._plan.snapshot() if getattr(api, "_plan", None) else None
+        current = api._plan_manager.plan
+        plan = current.snapshot() if current else None
         if not isinstance(plan, dict):
             return False
         if str(plan.get("status") or "") not in ("ready", "running"):

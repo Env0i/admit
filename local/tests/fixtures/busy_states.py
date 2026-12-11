@@ -103,7 +103,7 @@ def put(api, column):
     elif column == "worker":
         api._coord.proc = _AliveProc()
     elif column == "plan":
-        api._plan = _RunningPlan()
+        api._plan_manager.plan = _RunningPlan()
     elif column == "plan_procs":
         # 只摆计划任务进程登记表，不碰 _plan（构造后本来就是 None）：
         # login/grab 走 _spawn 的 G1、start_plan/cancel/组件下载安装/自动重登

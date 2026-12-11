@@ -42,15 +42,6 @@ class ApiPlanMixin:
     def _make_auto_join(self):
         return _wiring_plan.build_auto_join(self, _app_mod())
 
-    def _find_request_id(self, plan_id) -> str:
-        """按 plan_id 反查开始请求 ID（只读，不加锁时调用者需保证一致性）。"""
-        target = str(plan_id or "")
-        if not target:
-            return ""
-        with self._lock:
-            return next((key for key, value in self._start_requests.items()
-                         if value.get("plan_id") == target), "")
-
     def _bootstrap_plan_snapshot(self) -> tuple["dict | None", bool]:
         """锁外取计划快照，再锁内确认归属；返回 (快照, busy)。
 
@@ -245,10 +236,6 @@ class ApiPlanMixin:
 
     def _close_plan_burden(self) -> dict:
         return self._desktop_window._close_plan_burden()
-
-    def _plan_source_of(self, plan_id) -> str:
-        with self._lock:
-            return self._plan_sources.get(str(plan_id or ""), "desktop")
 
     def _notify_plan_done(self, snapshot) -> None:
         return self._desktop_window._notify_plan_done(snapshot)

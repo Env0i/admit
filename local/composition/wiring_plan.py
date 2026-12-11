@@ -70,7 +70,7 @@ def build_auto_join(api: Any, ns: Any) -> Any:
         "validate": lambda *a, **kw: ns.validate_plan(*a, **kw), "activities": lambda: api._activity_list.snapshot(),
         "emit": api._emit, "notify_if_hidden": lambda t, x: api._desktop_window.notify_if_hidden(t, x),
         "post_json": lambda u, b: ns._feishu_webhook_post.post_json(u, b), "list_now": lambda: api.list_activities(""),
-        "plan_snapshot": lambda _p=None: api._plan.snapshot() if api._plan else None,
+        "plan_snapshot": lambda _p=None: api._plan_manager.plan.snapshot() if api._plan_manager.plan else None,
         "append_plan": lambda items, source="rule": ns._plan_append.append_to_running_plan(api._plan_manager, items, source=source),
         "start_plan": lambda items, h, rp, rid, source="rule": api.start_plan(items, h, rp, rid, source),
         # 规则场次进计划后补登录：auto_join 从端口表顶层取，别塞进 runtime_facts 的返回字典
@@ -79,7 +79,7 @@ def build_auto_join(api: Any, ns: Any) -> Any:
             "checking": api._coord.checking, "login_pending": bool((api._relay.state() or {}).get("live")),
             "login_result": str((api._last_check or {}).get("result") or ""),
             "relogin_ready": bool(api._silent_relogin_ready()[0]), "relogin_paused": bool(api._auto_relogin_paused()),
-            "plan_snapshot": api._plan.snapshot() if api._plan else None}}
+            "plan_snapshot": api._plan_manager.plan.snapshot() if api._plan_manager.plan else None}}
     # 端口表先落成带类型的局部变量再传：接错键、少必填键、lambda 形状不对都会在 mypy 里红。
     svc = ns._auto_join_service.AutoJoinService(ports=ports)
     if not ns.DEMO and isinstance((raw := (ns.load_prefs() or {}).get("auto_join")), dict) and raw.get("enabled") is True:

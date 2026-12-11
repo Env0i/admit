@@ -568,7 +568,7 @@ class CheckGateContractTests(unittest.TestCase):
         self.assertIn(past_end, res["text"], "拒绝信息必须带报名截止时间")
         kinds = [e.get("kind") for e in res.get("errors", [])]
         self.assertIn("sign_end_passed", kinds)
-        self.assertIsNone(api._plan, "拒绝路径不得创建计划")
+        self.assertIsNone(api._plan_manager.plan, "拒绝路径不得创建计划")
 
     def test_grab_main_ensures_data_dir_before_dispatch(self):
         """冻结 worker 直接跑 check/list/grab 也要先初始化统一数据根（迁移入口）。"""
@@ -678,7 +678,7 @@ class PlanRestoreContractTests(unittest.TestCase):
                 thread.join(2)
                 self.assertFalse(thread.is_alive())
                 api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock()))
-                api._plan = coordinator
+                api._plan_manager.plan = coordinator
                 payload = api.bootstrap()
         # bootstrap 的 login 快照必须携带 S3 新增的上次校验时刻/结论
         login = payload.get("login") or {}

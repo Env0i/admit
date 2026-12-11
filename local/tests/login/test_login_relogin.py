@@ -1389,8 +1389,8 @@ class ReloginLateWiringTests(_ApiCase):
         opens = self.local_app.school_epoch(open_text)
         plan = mock.Mock()
         plan.snapshot.return_value = {"tasks": [{"status": "queued", "sign_start": open_text}]}
-        self.api._plan = plan
-        self.addCleanup(setattr, self.api, "_plan", None)
+        self.api._plan_manager.plan = plan
+        self.addCleanup(setattr, self.api._plan_manager, "plan", None)
         self.clock.set(now=opens - 30)
         self._fake_relay()
         # 走手输账号这一支：不碰保存的密码与本机凭据存储，门禁照样最先判

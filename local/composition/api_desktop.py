@@ -137,9 +137,9 @@ class ApiDesktopMixin:
             # 才能恢复任务列表和「停止」按钮；复制一份再补归属，不改写共享快照。
             boot_plan = dict(snapshot)
             boot_plan["plan_generation"] = generation
-            boot_plan.setdefault("source", self._plan_source_of(boot_plan.get("plan_id")))
+            boot_plan.setdefault("source", self._plan_manager.source_of(boot_plan.get("plan_id")))
             boot_plan.setdefault("request_id",
-                                 self._find_request_id(boot_plan.get("plan_id")))
+                                 self._plan_manager.find_request_id(boot_plan.get("plan_id")))
             payload["plan"] = boot_plan
         return payload
 

@@ -90,8 +90,8 @@ class ApiComponentCoordinationTests(unittest.TestCase):
         self.api._emit.assert_not_called()
 
     def test_cancel_unknown_start_prevents_late_original_from_creating_plan(self):
-        self.api._start_requests = {}
-        self.api._start_order = []
+        self.api._plan_manager.start_requests = {}
+        self.api._plan_manager.start_order = []
         canceled = self.api.cancel_start_request("delayed-request")
         self.assertTrue(canceled["ok"])
         self.terms_gate.target = mock.Mock(side_effect=AssertionError("late request passed cancel"))
@@ -99,9 +99,9 @@ class ApiComponentCoordinationTests(unittest.TestCase):
         self.assertTrue(replay["canceled"])
 
     def test_cancellation_survives_normal_start_history_eviction(self):
-        self.api._start_requests = {}
-        self.api._start_order = []
-        self.api._canceled_start_ids = set()
+        self.api._plan_manager.start_requests = {}
+        self.api._plan_manager.start_order = []
+        self.api._plan_manager.canceled_start_ids = set()
         self.assertTrue(self.api.cancel_start_request("delayed-request")["ok"])
         with self.api._lock:
             for index in range(40):

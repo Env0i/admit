@@ -484,7 +484,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertEqual(res["error"], "worker_missing")
         self.assertIn("程序组件缺失", res["text"])
-        self.assertIsNone(api._plan, "拒绝路径不得创建计划")
+        self.assertIsNone(api._plan_manager.plan, "拒绝路径不得创建计划")
         # demo：不起 worker，组件门禁放行（落到计划校验层；缺举办时间的样本直接被拒）
         with mock.patch.object(self.app, "DEMO", True):
             api2 = stop_auto_relogin_on_cleanup(self, self.app.Api(clock=TestWallClock()))
@@ -634,7 +634,7 @@ class ShutdownLifecycleTests(unittest.TestCase):
         api = stop_auto_relogin_on_cleanup(self, self.app.Api(clock=TestWallClock()))
         plan = mock.Mock()
         plan.plan_id = "p1"
-        api._plan = plan
+        api._plan_manager.plan = plan
         api.shutdown()
         plan.stop.assert_called_once_with()
 
@@ -865,7 +865,7 @@ class ShutdownBarrierTests(unittest.TestCase):
         self.assertEqual(popen_calls, [], "四类入口都不得走到 Popen")
         self.assertFalse(api._coord.checking)
         self.assertFalse(api._coord.listing)
-        self.assertIsNone(api._plan, "关闭后不得创建计划")
+        self.assertIsNone(api._plan_manager.plan, "关闭后不得创建计划")
 
     def test_shutdown_waits_for_inflight_creation_and_reaps_it(self):
         """创建先开始：shutdown 等在锁外；登记完成、进程仍活着时必被收走（不漏登记）。"""
@@ -1031,7 +1031,7 @@ class ShutdownBarrierTests(unittest.TestCase):
             self.assertTrue(plan_done.wait(5), "计划必须收出唯一一次 plan_done")
         plan_dones = [payload for kind, payload in events if kind == "plan_done"]
         self.assertEqual(len(plan_dones), 1, "plan_done 恰一次")
-        self.assertEqual(api._plan, None, "计划收尾后 Api 不得再持有协调器")
+        self.assertEqual(api._plan_manager.plan, None, "计划收尾后 Api 不得再持有协调器")
         tasks = [payload for kind, payload in events if kind == "task"]
         self.assertTrue(tasks, "任务终态事件必须存在")
         self.assertNotIn("failed", [payload.get("status") for payload in tasks],
@@ -1046,7 +1046,7 @@ class ShutdownBarrierTests(unittest.TestCase):
         app = self.app
         api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock()))
         plan = mock.Mock()
-        api._plan = plan
+        api._plan_manager.plan = plan
         p_login, p_plan = _FakeProc(pid=1001), _FakeProc(pid=1002)
         api._coord.proc = p_login
         api._coord.plan_procs["task-01"] = p_plan
@@ -1136,7 +1136,7 @@ class ShutdownAcceptTests(unittest.TestCase):
         self.assertEqual(len(instances), 2, "两请求各自构建协调器（接纳点前无法共享）")
         started = [inst for inst in instances if inst.start.call_count == 1]
         self.assertEqual(len(started), 1, "恰一个协调器被启动")
-        self.assertIs(api._plan, started[0], "_plan 不得被后到请求覆盖")
+        self.assertIs(api._plan_manager.plan, started[0], "_plan 不得被后到请求覆盖")
         oks = [r for r in results if r and r.get("ok")]
         refused = [r for r in results if r and not r.get("ok")]
         self.assertEqual(len(oks), 1, "恰一个请求接纳")
@@ -1178,7 +1178,7 @@ class ShutdownAcceptTests(unittest.TestCase):
         self.assertFalse(holder["res"].get("ok"), "最终接纳点必须核到关闭已开始")
         self.assertIn("关闭", holder["res"]["text"])
         self.assertEqual(made and made[0].start.call_count, 0, "未接纳请求零 start")
-        self.assertIsNone(api._plan, "未接纳的请求不得留下计划")
+        self.assertIsNone(api._plan_manager.plan, "未接纳的请求不得留下计划")
 
     def test_shutdown_stops_reserved_coordinator(self):
         """已预留的协调器必须被 shutdown 快照看见并置停（预留与快照同锁）。"""
@@ -1194,7 +1194,7 @@ class ShutdownAcceptTests(unittest.TestCase):
         with mock.patch.object(app, "PlanCoordinator", lambda *a, **k: inst):
             res = api.start_plan([dict(item)])
         self.assertTrue(res.get("ok"))
-        self.assertIs(api._plan, inst)
+        self.assertIs(api._plan_manager.plan, inst)
         api.shutdown()
         inst.stop.assert_called_once_with()   # 预留后关闭必须置停协调器
 
@@ -1226,19 +1226,19 @@ class ShutdownAcceptTests(unittest.TestCase):
             res1 = api.start_plan([dict(item)])
             self.assertFalse(res1.get("ok"))
             self.assertIn("计划没能开始", res1["text"], "启动失败返回可读结论")
-            self.assertIsNone(api._plan, "失败必须撤销本请求的预留")
+            self.assertIsNone(api._plan_manager.plan, "失败必须撤销本请求的预留")
             res2 = api.start_plan([dict(item)])
             self.assertTrue(res2.get("ok"), "释放后下一次正常请求可开始")
             res3 = api.start_plan([dict(item)])
             self.assertFalse(res3.get("ok"), "已有计划时新请求被拒")
-            self.assertIs(api._plan, ok_inst, "拒绝路径不得清掉已接纳的计划")
+            self.assertIs(api._plan_manager.plan, ok_inst, "拒绝路径不得清掉已接纳的计划")
 
     def test_second_shutdown_waits_for_closeout_completion(self):
         """后到 shutdown 等首次收尾的完成信号：释放前都不返回、锁外等待、每 PID 恰收一次。"""
         app = self.app
         api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock()))
         plan = mock.Mock()
-        api._plan = plan
+        api._plan_manager.plan = plan
         p_login, p_plan = _FakeProc(pid=2001), _FakeProc(pid=2002)
         api._coord.proc = p_login
         api._coord.plan_procs["task-01"] = p_plan
@@ -1445,8 +1445,8 @@ class PlanDoneCommitOrderTests(unittest.TestCase):
         def recorder(kind, payload):
             if kind == "plan_done":
                 # 同步读取：不睡、不等线程，就在发布的那一刻
-                seen["plan"] = api._plan
-                seen["last"] = api._last_plan
+                seen["plan"] = api._plan_manager.plan
+                seen["last"] = api._plan_manager.last_plan
                 seen["request"] = api.start_request_state("rid-order")
                 done.set()
             real_emit(kind, payload)
@@ -1499,18 +1499,18 @@ class PlanDoneCommitOrderTests(unittest.TestCase):
             old_emit("plan_done", {"plan_id": first["plan_id"], "status": "completed",
                                    "summary": {"total": 0, "counts": {}}})
             old_done.set()
-            self.assertIsNotNone(api._last_plan, "旧计划结束后应有终态快照")
-            self.assertIsNone(api._plan, "旧计划结束后 _plan 应为 None")
+            self.assertIsNotNone(api._plan_manager.last_plan, "旧计划结束后应有终态快照")
+            self.assertIsNone(api._plan_manager.plan, "旧计划结束后 _plan 应为 None")
 
             second = api.start_plan([item], request_id="rid-2")
             self.assertTrue(second["ok"], second)
-            self.assertIsNotNone(api._plan, "新计划应占用当前槽")
+            self.assertIsNotNone(api._plan_manager.plan, "新计划应占用当前槽")
             # 旧计划迟到的完成事件：不得覆盖新计划，也不得改写终态快照
             old_emit("plan_done", {"plan_id": first["plan_id"], "status": "failed",
                                    "summary": {"total": 0, "counts": {}}})
-        self.assertEqual(api._plan.plan_id, second["plan_id"],
+        self.assertEqual(api._plan_manager.plan.plan_id, second["plan_id"],
                          "旧计划迟到的 plan_done 不得清空后来计划")
-        self.assertIsNone(api._last_plan,
+        self.assertIsNone(api._plan_manager.last_plan,
                           "新计划在运行时不该被旧计划的终态快照覆盖")
 
     def test_live_accepted_request_survives_rejection_flood(self):
@@ -1590,7 +1590,7 @@ class PlanDoneCommitOrderTests(unittest.TestCase):
             self.assertTrue(second["ok"], second)
             emissions[first["plan_id"]]("plan_done", {
                 "plan_id": first["plan_id"], "status": "failed", "summary": {}})
-        self.assertEqual(api._plan.plan_id, second["plan_id"])
+        self.assertEqual(api._plan_manager.plan.plan_id, second["plan_id"])
         stale = [kind for kind, pid in forwarded if pid == first["plan_id"]]
         self.assertEqual(stale, [],
                          "旧计划迟到的 plan_done 不得转发给当前界面")
@@ -1636,14 +1636,14 @@ class PlanDoneCommitOrderTests(unittest.TestCase):
             snapshots[second["plan_id"]]["status"] = "stopped"
             emissions[second["plan_id"]]("plan_done", {
                 "plan_id": second["plan_id"], "status": "stopped", "summary": {}})
-            self.assertIsNone(api._plan, "B 已结束：槽应为空")
-            self.assertEqual(api._last_plan.get("plan_id"), second["plan_id"])
+            self.assertIsNone(api._plan_manager.plan, "B 已结束：槽应为空")
+            self.assertEqual(api._plan_manager.last_plan.get("plan_id"), second["plan_id"])
             # 旧 A 的迟到完成：槽为空≠归属最新计划
             emissions[first["plan_id"]]("plan_done", {
                 "plan_id": first["plan_id"], "status": "failed", "summary": {}})
-        self.assertEqual(api._last_plan.get("plan_id"), second["plan_id"],
+        self.assertEqual(api._plan_manager.last_plan.get("plan_id"), second["plan_id"],
                          "较新计划已结束后，旧计划的迟到完成不得覆盖终态快照")
-        self.assertEqual(api._last_plan.get("status"), "stopped")
+        self.assertEqual(api._plan_manager.last_plan.get("status"), "stopped")
 
     def test_duplicate_done_keeps_first_conclusion(self):
         """同一计划重复终态：结论与留档以第一次为准，不被重复包改写（P1）。"""
@@ -1654,10 +1654,10 @@ class PlanDoneCommitOrderTests(unittest.TestCase):
             self.assertTrue(first["ok"], first)
             emissions[first["plan_id"]]("plan_done", {
                 "plan_id": first["plan_id"], "status": "stopped", "summary": {}})
-            first_last = dict(api._last_plan or {})
+            first_last = dict(api._plan_manager.last_plan or {})
             emissions[first["plan_id"]]("plan_done", {
                 "plan_id": first["plan_id"], "status": "failed", "summary": {}})
-        self.assertEqual((api._last_plan or {}).get("status"),
+        self.assertEqual((api._plan_manager.last_plan or {}).get("status"),
                          first_last.get("status"),
                          "重复终态不得把已定结论改成另一状态")
         record = api.start_request_state("rid-a")
@@ -1952,7 +1952,7 @@ class BusyLockOrderContractTests(unittest.TestCase):
         plan = mock.Mock()
         plan.published_status.return_value = "running"
         plan.snapshot.side_effect = AssertionError("持 Api 锁时不得取协调器锁")
-        api._plan = plan
+        api._plan_manager.plan = plan
         with api._lock:
             self.assertTrue(api._is_busy_locked())
         plan.snapshot.assert_not_called()
@@ -1962,7 +1962,7 @@ class BusyLockOrderContractTests(unittest.TestCase):
         api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock()))
         plan = mock.Mock()
         plan.published_status.return_value = "completed"
-        api._plan = plan
+        api._plan_manager.plan = plan
         self.assertFalse(api._is_busy_locked())
         plan.snapshot.assert_not_called()
 
