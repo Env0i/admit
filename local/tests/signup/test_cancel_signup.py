@@ -489,7 +489,7 @@ class ApiCancelSignupTests(unittest.TestCase):
         self.clock = OverridableClock(local_app._UnavailableClock())
         self.api = stop_auto_relogin_on_cleanup(self, local_app.Api(
             emit=lambda kind, payload: self.events.append((kind, payload)),
-            terms_gate=self.terms_gate, clock=self.clock))
+            terms_gate=self.terms_gate, clock=self.clock, run_worker=self._fake_run))
         self.api._activities = {"act-signed": dict(self.ACTIVITY), "act-open": dict(self.OTHER)}
         self.run_calls = []
         self.worker_reply = {"code": 0, "out": "", "stderr": "",
@@ -498,7 +498,6 @@ class ApiCancelSignupTests(unittest.TestCase):
             mock.patch.object(local_app, "DEMO", False),
             mock.patch.object(local_app, "worker_problem", lambda: ""),
             mock.patch.object(local_app, "worker_command", lambda *a: ["W"] + list(a)),
-            mock.patch.object(self.api, "_run", self._fake_run),
         ]
         for patch in patches:
             patch.start()

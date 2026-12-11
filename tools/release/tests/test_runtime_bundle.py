@@ -174,10 +174,11 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
 
-    def _api_with_events(self):
+    def _api_with_events(self, run_worker=None):
         events = []
         api = stop_auto_relogin_on_cleanup(self, self.app.Api(
-            clock=TestWallClock(), emit=lambda kind, payload=None: events.append((kind, payload))))
+            clock=TestWallClock(), emit=lambda kind, payload=None: events.append((kind, payload)),
+            run_worker=run_worker))
         return api, events
 
     def _missing_worker(self) -> Path:
@@ -347,10 +348,9 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
 
     def test_check_data_exception_is_plain_failure_not_component(self):
         """check 数据异常：恰一次检查失败终态、无 runtime_error、技术细节只进日志。"""
-        api, events = self._api_with_events()
-        with mock.patch.object(self.app.Api, "_run",
-                               mock.Mock(side_effect=AttributeError("bad check data"))):
-            api._do_check()
+        api, events = self._api_with_events(
+            run_worker=mock.Mock(side_effect=AttributeError("bad check data")))
+        api._do_check()
         checks = [payload for kind, payload in events if kind == "check"]
         self.assertEqual(len(checks), 1)
         payload = checks[0]
@@ -377,7 +377,8 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
     def test_check_outer_fallback_revokes_stale_valid(self):
         """FB3：结论构造阶段异常命中外层兜底——后端旧 valid 同步撤销为 unknown。"""
         app = self.app
-        api, events = self._api_with_events()
+        ok_run = mock.Mock(return_value={"code": 0, "out": "[OK] 登录态还有 15 小时"})
+        api, events = self._api_with_events(run_worker=ok_run)
         api._last_check = {"result": "valid", "checked_at": 0.0, "runtime_error": ""}
         api._checking = True
         made = []
@@ -386,7 +387,6 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
             made.append(args)
             return mock.Mock()
 
-        ok_run = mock.Mock(return_value={"code": 0, "out": "[OK] 登录态还有 15 小时"})
         item = {"id": "a1", "name": "活动", "sign_start": "2026-01-01 09:00:00",
                 "sign_end": "2099-01-02 09:00:00",
                 "act_start": "2099-01-03 09:00:00", "act_end": "2099-01-03 11:00:00",
@@ -395,8 +395,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         api._activities = {item["id"]: dict(item)}
         # 结论构造已下沉 application.login.login_service：外层兜底的注入缝随实现迁移
         from application.login import login_service
-        with mock.patch.object(app.Api, "_run", ok_run), \
-                mock.patch.object(login_service, "check_reason_line",
+        with mock.patch.object(login_service, "check_reason_line",
                                   mock.Mock(side_effect=TypeError("结论构造炸了"))), \
                 mock.patch.object(app, "PlanCoordinator", fake_coord):
             api._do_check()
@@ -411,8 +410,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         self.assertFalse(res.get("ok"), "旧 valid 不得继续放行 start_plan")
         self.assertEqual(made, [], "拒绝路径不得构造协调器")
         # 随后正常校验恢复 valid：按既有规则重新接纳
-        with mock.patch.object(app.Api, "_run", ok_run), \
-                mock.patch.object(app, "PlanCoordinator", fake_coord):
+        with mock.patch.object(app, "PlanCoordinator", fake_coord):
             api._do_check()
             res2 = api.start_plan([dict(item)])
         self.assertEqual(api._last_check["result"], "valid")
@@ -437,10 +435,9 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         app = self.app
         events = []
         api = stop_auto_relogin_on_cleanup(self, app.Api(
-            clock=TestWallClock(), emit=lambda kind, payload=None: events.append((kind, payload))))
+            clock=TestWallClock(), emit=lambda kind, payload=None: events.append((kind, payload)),
+            run_worker=mock.Mock(side_effect=AssertionError("演示模式不得起 worker"))))
         with mock.patch.object(app, "DEMO", True), \
-                mock.patch.object(app.Api, "_run",
-                                  side_effect=AssertionError("演示模式不得起 worker")), \
                 mock.patch.object(app.Api, "_spawn",
                                   side_effect=AssertionError("演示模式不得起进程")):
             api._do_check()
@@ -508,11 +505,12 @@ class ListClockWaitTests(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
 
-    def _api(self):
+    def _api(self, stderr=""):
         events = []
         self.clock = OverridableClock(TestWallClock())
         api = stop_auto_relogin_on_cleanup(self, self.app.Api(
-            clock=self.clock, emit=lambda kind, payload=None: events.append((kind, payload))))
+            clock=self.clock, emit=lambda kind, payload=None: events.append((kind, payload)),
+            run_worker=lambda *a, **k: self._run_reply(stderr)))
         return api, events
 
     def _run_reply(self, stderr=""):
@@ -528,8 +526,7 @@ class ListClockWaitTests(unittest.TestCase):
 
         with mock.patch.object(self.app, "LIST_CLOCK_WAIT_S", 1.0), \
                 mock.patch.object(self.app, "LIST_CLOCK_POLL_S", 0.05), \
-                self.clock.override(ready=ready), \
-                mock.patch.object(api, "_run", lambda *a, **k: self._run_reply()):
+                self.clock.override(ready=ready):
             elapsed = self._timed(api._do_list)
         self.assertGreaterEqual(elapsed, 0.09, "校时没好时要先等，不立刻拉列表")
         logs = [p for k, p in events if k == "log"]
@@ -542,8 +539,7 @@ class ListClockWaitTests(unittest.TestCase):
         api, events = self._api()
         with mock.patch.object(self.app, "LIST_CLOCK_WAIT_S", 0.2), \
                 mock.patch.object(self.app, "LIST_CLOCK_POLL_S", 0.05), \
-                self.clock.override(ready=False), \
-                mock.patch.object(api, "_run", lambda *a, **k: self._run_reply()):
+                self.clock.override(ready=False):
             elapsed = self._timed(api._do_list)
         self.assertGreaterEqual(elapsed, 0.15, "等不到也要等满上限")
         acts = [p for k, p in events if k == "activities"]
@@ -553,8 +549,7 @@ class ListClockWaitTests(unittest.TestCase):
     def test_ready_clock_does_not_wait_or_warn(self):
         api, events = self._api()
         with mock.patch.object(self.app, "LIST_CLOCK_WAIT_S", 5.0), \
-                self.clock.override(ready=True), \
-                mock.patch.object(api, "_run", lambda *a, **k: self._run_reply()):
+                self.clock.override(ready=True):
             elapsed = self._timed(api._do_list)
         self.assertLess(elapsed, 0.5, "时钟已就绪：立即拉列表")
         logs = [p for k, p in events if k == "log"]
@@ -564,13 +559,11 @@ class ListClockWaitTests(unittest.TestCase):
         api, _events = self._api()
         api._closing = True
         with mock.patch.object(self.app, "LIST_CLOCK_WAIT_S", 5.0), \
-                self.clock.override(ready=False), \
-                mock.patch.object(api, "_run", lambda *a, **k: self._run_reply()):
+                self.clock.override(ready=False):
             elapsed = self._timed(api._do_list)
         self.assertLess(elapsed, 0.5, "关闭中不得把退出拖到 8 秒")
 
     def test_timing_line_reports_wait_and_filter_source(self):
-        api, events = self._api()
         checks = []
 
         def ready():
@@ -578,11 +571,10 @@ class ListClockWaitTests(unittest.TestCase):
             return len(checks) > 1
         stderr = ("[timing] list token_s=0.10 pages=1 pages_s=0.10 details=1 "
                   "details_s=0.10 total_s=0.20 filter_time_source=school_date\n")
+        api, events = self._api(stderr)
         with mock.patch.object(self.app, "LIST_CLOCK_WAIT_S", 1.0), \
                 mock.patch.object(self.app, "LIST_CLOCK_POLL_S", 0.2), \
-                self.clock.override(ready=ready), \
-                mock.patch.object(api, "_run",
-                                  lambda *a, **k: self._run_reply(stderr)):
+                self.clock.override(ready=ready):
             api._do_list()
         timing = [str(p) for k, p in events
                   if k == "log" and str(p).startswith("活动列表用时")]

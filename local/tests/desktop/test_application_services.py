@@ -4950,13 +4950,13 @@ class ScoreBridgeContractTests(unittest.TestCase):
         """真实模式：接线照旧，只把进程与时钟两处边界换成替身。"""
         import app as local_app
         clock = OverridableClock(local_app._UnavailableClock(), now=self.NOW)
-        local_app, api = self._api(terms_gate=lambda *args, **kwargs: None, clock=clock)
+        local_app, api = self._api(terms_gate=lambda *args, **kwargs: None, clock=clock,
+                                   run_worker=run_worker)
         for patch in (
             mock.patch.object(local_app, "DEMO", False),
             mock.patch.object(local_app, "worker_problem", lambda: ""),
             mock.patch.object(local_app, "worker_command",
                               lambda *args: ["fake-worker"] + list(args)),
-            mock.patch.object(api, "_run", run_worker),
         ):
             patch.start()
             self.addCleanup(patch.stop)
@@ -5015,7 +5015,7 @@ class ProcessBoundaryCommandTests(unittest.TestCase):
 
     「我的二课」与取消报名一度绕过 worker_command 自己拼命令，契约用例又把起进程
     整段换成了替身，于是真实模式必现「程序组件缺失」而一直没人发现。这里只把最外层
-    起进程换成替身，worker_command、Api._run 与 WorkerService 都走真实接线，核对替身
+    起进程换成替身，worker_command、Api 的 worker 出口与 WorkerService 都走真实接线，核对替身
     收到的 argv 与 worker_command 的输出逐字相等——守的是边界，不是中间层的调用链。
     """
 

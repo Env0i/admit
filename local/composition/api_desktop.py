@@ -292,9 +292,6 @@ class ApiDesktopMixin:
         except Exception:
             pass
 
-    def _run(self, args: list[str], timeout: int) -> dict:
-        return self._worker_service.run(args, timeout)
-
     def _spawn(self, args: list[str], label: str, kind: str = "grab") -> dict:
         return self._worker_service.spawn(args, label, kind)
 

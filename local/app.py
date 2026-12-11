@@ -422,7 +422,8 @@ class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDes
     # 旧字段名的显式 property + setter 由 CoordinatorFields 继承进来（含整表替换
     # `api._plan_procs = {...}`），动作代码与夹具一行不用改。
 
-    def __init__(self, clock=None, emit=None, log_event=None, terms_gate=None) -> None:
+    def __init__(self, clock=None, emit=None, log_event=None, terms_gate=None,
+                 run_worker=None) -> None:
         # 协调对象（第一层）：唯一那把锁、关闭屏障、在途槽位与四张进程登记表
         # 都由它持有；_lock 只是同一对象的本地别名，旧字段名见下方 property。
         self._coord = _coordination.Coordinator(plan_state=self._published_plan_state)
@@ -445,6 +446,8 @@ class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDes
         self._score = self._make_score_service()
         self._plan_manager = self._make_plan_manager()
         self._worker_service = self._make_worker_service()
+        # 起一次性 worker 的出口：测试在构造时传 run_worker 换掉真进程；生产不传，用 WorkerService.run。
+        self._run = run_worker if run_worker is not None else self._worker_service.run
         self._desktop_lifecycle = self._make_desktop_lifecycle()
         # 独立北京时间（决策 012）：生产 main 注入 BusinessClock，未注入时显式不可用，测试须注入 Fake。
         self._clock_service = self._make_clock_service(clock)

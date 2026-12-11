@@ -586,7 +586,7 @@ for _path in (str(LOCAL), str(TESTS)):
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
-from fixtures.api_threads import stop_auto_relogin_on_cleanup  # noqa: E402
+from fixtures.api_threads import PortSpy, stop_auto_relogin_on_cleanup  # noqa: E402
 from fixtures.business_clock import OverridableClock, TestWallClock  # noqa: E402
 from infrastructure.clock.time_contract import configure_time_source  # noqa: E402
 
@@ -638,11 +638,14 @@ class _ApiCase(unittest.TestCase):
             self.addCleanup(patcher.stop)
         self.events = []
         self.clock = OverridableClock(TestWallClock())
+        # worker 出口替身：默认走真实 WorkerService.run，个别用例临时换 target 给固定回包
+        self.run_worker = PortSpy()
         self.api = stop_auto_relogin_on_cleanup(
             self, self.local_app.Api(
                 clock=self.clock,
                 emit=lambda kind, payload=None: self.events.append((kind, payload)),
-                terms_gate=lambda: None))
+                terms_gate=lambda: None, run_worker=self.run_worker))
+        self.run_worker.target = self.api._worker_service.run
         self.addCleanup(self.api.shutdown)
         self.api._push_login_expired = mock.Mock()
 
@@ -662,7 +665,7 @@ class _ApiCase(unittest.TestCase):
                  "estimated_expires_at": None, "estimate_reason": "ok"}
         out = "[X] 4001 登录状态已失效\n请重新登录"
         with mock.patch.object(self.local_app, "login_state", lambda clock: state), \
-                mock.patch.object(self.api, "_run",
+                mock.patch.object(self.run_worker, "target",
                                   lambda *a, **k: {"code": 1, "out": out}):
             self.api._do_check()
         return self._payload("check")
@@ -749,7 +752,8 @@ class AutoLoginFieldsTests(_ApiCase):
                  "saved_at": "2026-11-11 09:00:00", "estimated_expires_at": None,
                  "estimate_reason": "ok"}
         with mock.patch.object(self.local_app, "login_state", lambda clock: state), \
-                mock.patch.object(self.api, "_run", lambda *a, **k: {"code": 0, "out": ""}):
+                mock.patch.object(self.run_worker, "target",
+                                  lambda *a, **k: {"code": 0, "out": ""}):
             self.api._do_check()
         self.assertEqual(self._payload("check")["auto_state"], "idle")
 
