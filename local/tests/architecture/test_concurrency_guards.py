@@ -97,7 +97,7 @@ GRID = {
     "component_remove": dict(zip(_COLUMNS, (
         BLOCK, PASS, PASS, PASS, PASS, PASS, PASS, BLOCK, PASS, PASS))),
     # 开启手机访问：G8 = 关闭/组件在途 + 隧道启动中（只挡 cloudflare 通道）。
-    # plan_procs：G8 只读 _closing/_advanced_busy/_cloudflare_starting
+    # plan_procs：G8 只读 _closing/_advanced_busy/手机控制器的 starting
     "start_phone_access": dict(zip(_COLUMNS, (
         BLOCK, PASS, PASS, PASS, PASS, PASS, PASS, BLOCK, BLOCK, PASS))),
     # 停止手机访问：没有忙碌门，任何在途状态都照停。
@@ -427,7 +427,7 @@ def _reset_busy_columns(api):
     api._plan_manager.plan = None
     api._coord.plan_procs = {}
     api._coord.advanced_busy = False
-    api._cloudflare_starting = False
+    api._phone_controller.starting = False
     api._updates._updating = False
     api._updates._update_request_id = ""
 

@@ -1,6 +1,6 @@
 """Api 的桌面外壳、时钟与运行日志桥接方法（从 local/app.py 的 Api 拆出）。
 
-本文件收 ApiDesktopMixin：运行态字段初始化、时钟快照、bootstrap、
+本文件收 ApiDesktopMixin：时钟快照、bootstrap、
 运行日志、窗口/托盘/停止、数据目录与飞书 webhook、内部调试转发。
 
 pywebview 按 dir(obj) 收集公开方法，Mixin 继承的普通实例方法与 Api 自有方法
@@ -34,21 +34,6 @@ class ApiDesktopMixin:
 
     def _make_desktop_window(self):
         return _wiring_desktop.build_desktop_window(self, _app_mod())
-
-    def _init_runtime_fields(self, group: str) -> None:
-        """按装配阶段初始化手机这一组纯运行态字段，不取锁、不碰 IO、不改服务。
-
-        登录与活动列表的运行态已由各自服务在构造时给初值，这里只剩手机一组，
-        调用点紧贴手机服务的装配；手机字段归位后连同这个方法一起删。
-        """
-        self._phone_channel = ""
-        # 隧道异常退出只报一次 exited，之后 status() 读到的就是 stopped：
-        # 退出提示必须自己存住，否则同一次状态组装里的第二次读取会把它降级成「可用」。
-        # None 表示「没有未收起的退出提示」，用户手动 stop 或成功 start 后清空。
-        self._cloudflare_exit_notice: dict | None = None
-        # Cloudflare 拉起隧道是一段有网络等待的同步过程：期间再点一次「开启」，
-        # 必须明确回「正在启动」，而不是排队后又叠一条隧道。
-        self._cloudflare_starting = False
 
     # ---------- 独立北京时间 ----------
     def _clock_now(self) -> float:

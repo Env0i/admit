@@ -98,7 +98,12 @@ class PhoneAccessController:
         self._service = service
         self._ports = ports
         self.channel = ""
+        # 隧道异常退出只报一次 exited，之后 status() 读到的就是 stopped：
+        # 退出提示必须自己存住，否则同一次状态组装里的第二次读取会把它降级成「可用」。
+        # None 表示「没有未收起的退出提示」，用户手动 stop 或成功 start 后清空。
         self.exit_notice: dict[str, Any] | None = None
+        # Cloudflare 拉起隧道是一段有网络等待的同步过程：期间再点一次「开启」，
+        # 必须明确回「正在启动」，而不是排队后又叠一条隧道。
         self.starting = False
 
     def raw_state(self):
@@ -341,21 +346,3 @@ class PhoneAccessController:
             return {"ok": False, "error": "tunnel_stop_failed", "text": text}
         self._ports["emit"]("log", "手机访问已关闭")
         return result
-
-
-class PhoneFields:
-    # 组合根在实例上挂 PhoneAccessController；这里只声明类型、不带值，让静态检查认得下面的转发属性。
-    _phone_controller: PhoneAccessController
-
-    @property
-    def _phone_channel(self): return self._phone_controller.channel
-    @_phone_channel.setter
-    def _phone_channel(self, value): self._phone_controller.channel = value
-    @property
-    def _cloudflare_exit_notice(self): return self._phone_controller.exit_notice
-    @_cloudflare_exit_notice.setter
-    def _cloudflare_exit_notice(self, value): self._phone_controller.exit_notice = value
-    @property
-    def _cloudflare_starting(self): return self._phone_controller.starting
-    @_cloudflare_starting.setter
-    def _cloudflare_starting(self, value): self._phone_controller.starting = value

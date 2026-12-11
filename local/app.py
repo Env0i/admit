@@ -413,7 +413,7 @@ LIST_CLOCK_POLL_S = 0.25
 
 
 class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDesktopMixin,
-          _coordination.CoordinatorFields, _phone_service.PhoneFields,
+          _coordination.CoordinatorFields,
           _plan_service.PlanFields, _clock_service.ClockFields,
           _autostart_service.AutostartFields, _diagnostic_service.DiagnosticFields):
     # ---------- 协调对象字段 ----------
@@ -457,7 +457,6 @@ class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDes
         self._updates = self._make_update_service()
         self._phone = self._make_phone_service()
         self._phone_controller = self._make_phone_controller()
-        self._init_runtime_fields("phone")
         self._component_service = self._make_phone_component_service()
         self._ocr_component_service = self._make_ocr_component_service()
         self._cloudflare = self._make_cloudflare_tunnel()

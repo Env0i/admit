@@ -881,7 +881,7 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         # 隧道停不下也要关手机入口并撤销会话，隧道后面没有东西可转发
         self.assertTrue(self.api._phone.stop_calls[-1]["revoke_devices"])
         self.assertFalse(self.api._phone.running)
-        self.assertEqual(self.api._phone_channel, "")
+        self.assertEqual(self.api._phone_controller.channel, "")
         # 重试安全：phone.stop 幂等，隧道再停一次成功后照常写已关闭
         tunnel.stop_result = None
         again = self.api.stop_phone_access()
@@ -898,7 +898,7 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         result = self.api.stop_phone_access()
         self.assertTrue(result["ok"], result)
         self.assertIn(("log", "手机访问已关闭"), events)
-        self.assertEqual(self.api._phone_channel, "")
+        self.assertEqual(self.api._phone_controller.channel, "")
 
     def test_component_swap_is_refused_while_the_tunnel_would_not_stop(self):
         """H1：换包前隧道停不下，抛出组件占用错误且不继续换包（单包与成组两个入口）。"""
@@ -917,6 +917,16 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
             commit.assert_not_called()
         self.assertEqual(tunnel.stop_calls, 2)
 
+    def test_component_swap_clears_the_phone_channel_once_the_tunnel_stops(self):
+        """换包前隧道正常停下：关掉手机入口并清空通道，界面不再显示已不存在的 Cloudflare 通道。"""
+        from unittest import mock
+
+        self._cloudflare_phone(FakeCloudflareTunnel(state="running"))
+        packages = self.local_app._component_packages
+        with mock.patch.object(packages, "install"):
+            self.api._install_downloaded_component("a.zip", "phone_control")
+        self.assertEqual(self.api._phone_controller.channel, "")
+
     def test_bad_channel_is_rejected_without_writing(self):
         result = self.api.set_phone_access_preferences("lan")
         self.assertFalse(result["ok"])
@@ -928,7 +938,7 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
     def _cloudflare_phone(self, tunnel):
         """把 Api 摆成「Cloudflare 通道正在跑」的样子，隧道换成注入的替身。"""
         self.api._cloudflare = tunnel
-        self.api._phone_channel = "cloudflare"
+        self.api._phone_controller.channel = "cloudflare"
         self.api._phone.running = True
         self.api._phone.live = True
         # Tailscale 探测会真的起子进程：这里固定成不可用
@@ -1002,12 +1012,12 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         tunnel = FakeCloudflareTunnel(state="exited")
         self._cloudflare_phone(tunnel)
         self.api.phone_access_state()  # 先把退出提示存下来
-        self.assertEqual(self.api._cloudflare_exit_notice["state"], "exited")
+        self.assertEqual(self.api._phone_controller.exit_notice["state"], "exited")
         with mock.patch.object(self.local_app._tunnel_manager, "resolve_cloudflared",
                                lambda **kwargs: tunnel.executable):
             result = self.api.start_phone_access("cloudflare")
         self.assertTrue(result["ok"], result)
-        self.assertIsNone(self.api._cloudflare_exit_notice,
+        self.assertIsNone(self.api._phone_controller.exit_notice,
                           "重新开启成功后旧提示必须清掉")
         after = self.api.phone_access_state()["advanced"]["channels"]["cloudflare"]
         self.assertEqual(after["state"], "running")
@@ -1033,13 +1043,13 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         result = self.api.start_phone_access("tailscale")
         self.assertFalse(result["ok"], result)
         self.assertEqual(result["error"], "other_channel_running")
-        self.assertEqual(self.api._phone_channel, "cloudflare", "旧通道不许被顶掉")
+        self.assertEqual(self.api._phone_controller.channel, "cloudflare", "旧通道不许被顶掉")
         self.assertEqual(len(self.api._phone.stop_calls), 0)
 
     def test_second_cloudflare_start_says_it_is_starting(self):
         tunnel = FakeCloudflareTunnel(executable="D:/bin/cloudflared.exe")
         self.api._cloudflare = tunnel
-        self.api._cloudflare_starting = True
+        self.api._phone_controller.starting = True
         self._connect_tailscale(available=False, error="", state="")
         result = self.api.start_phone_access("cloudflare")
         self.assertFalse(result["ok"], result)
@@ -1262,7 +1272,7 @@ class AdvancedBackendFieldsTests(unittest.TestCase):
 
     def test_remove_stops_phone_under_maintenance_locks_and_clears_notice(self):
         observed = []
-        self.api._cloudflare_exit_notice = {"state": "exited"}
+        self.api._phone_controller.exit_notice = {"state": "exited"}
 
         def stop():
             observed.append((self.api._credential_lock.locked(), self.api._phone_access_lock.locked()))
@@ -1272,7 +1282,7 @@ class AdvancedBackendFieldsTests(unittest.TestCase):
             result = self.api.remove_advanced_feature("phone_control")
         self.assertTrue(result["ok"])
         self.assertEqual(observed, [(True, True)])
-        self.assertIsNone(self.api._cloudflare_exit_notice)
+        self.assertIsNone(self.api._phone_controller.exit_notice)
 
     # ---------- B2 enable_advanced_feature ----------
     def test_enable_turns_on_both_known_components_once_installed(self):

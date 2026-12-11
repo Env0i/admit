@@ -64,7 +64,7 @@ def build_desktop_lifecycle(api: Any, ns: Any) -> DesktopLifecycle:
                "shutdown_relay": lambda: api._relay.shutdown(),
                "stop_tunnel": lambda: api._stop_cloudflare_checked(),
                "shutdown_phone": lambda: api._phone.shutdown(preserve_devices=True),
-               "clear_phone_channel": lambda: setattr(api, "_phone_channel", ""),
+               "clear_phone_channel": lambda: setattr(api._phone_controller, "channel", ""),
                "kill_tree": lambda proc: ns._kill_tree(proc)}
     return ns._desktop_lifecycle.DesktopLifecycle(
         lock=api._lock, coordination=api._coord, plan_manager=api._plan_manager, ports=ports)

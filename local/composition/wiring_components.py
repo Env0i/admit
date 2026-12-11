@@ -58,7 +58,7 @@ def build_component_actions(api: Any, ns: Any) -> ComponentActions:
                    ns._tunnel_manager.resolve_cloudflared(resource_root=ns.RESOURCE_ROOT, here=ns.HERE, root=ns.DATA_DIR)),
                "stop_tunnel": lambda: api._stop_cloudflare_checked(),
                "shutdown": lambda: api._phone.shutdown(preserve_devices=True),
-               "clear_channel": lambda: setattr(api, "_phone_channel", ""),
+               "clear_channel": lambda: setattr(api._phone_controller, "channel", ""),
                "running": lambda: api._phone.is_running(),
                "stop_locked": lambda: api._stop_phone_for_component_locked(),
                "preferences": lambda prefs: ns._phone_access_prefs(prefs)}

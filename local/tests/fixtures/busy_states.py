@@ -16,7 +16,7 @@ design/evidence/2026-11-17/api-guards/data-dir-probe.txt 的审计钩子逐事�
 
 how（忙碌字段）：本模块是**唯一**写 Api 忙碌私有字段的地方（_closing /
 _cancelling / _checking / _listing / _proc / _plan / _plan_procs /
-_advanced_busy / _cloudflare_starting，以及 UpdateService 自己的 _updating）。
+_advanced_busy / 手机控制器的 starting，以及 UpdateService 自己的 _updating）。
 `_plan` 与 `_plan_procs` 分成两列：busy.md 手工矩阵的「计划在跑」一列把
 `_plan.published_status()`（协调器已发布状态）与 `_plan_procs`（计划任务进程
 登记表）混在一起，这里拆开逐格钉。非忙碌的业务前置（_activities/_last_check）
@@ -112,8 +112,8 @@ def put(api, column):
     elif column == "advanced":
         api._coord.advanced_busy = True
     elif column == "tunnel":
-        # app.py 里「Cloudflare 拉起隧道中」的字段名
-        api._cloudflare_starting = True
+        # 手机控制器上「Cloudflare 拉起隧道中」的标记
+        api._phone_controller.starting = True
     elif column == "updating":
         # UpdateService 的单飞槽位：与服务自己 start_check/start_download 置位同名
         api._updates._updating = True

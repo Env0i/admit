@@ -44,7 +44,7 @@ class ApiPhoneMixin:
 
     def _stop_phone_for_component_locked(self):
         result = self._stop_phone_access()
-        self._cloudflare_exit_notice = None
+        self._phone_controller.exit_notice = None
         return result
 
     def _make_phone_service(self):
