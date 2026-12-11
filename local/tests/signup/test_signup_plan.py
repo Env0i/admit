@@ -601,7 +601,7 @@ class WorkerStopLifecycleTests(unittest.TestCase):
         row = activity("a", at, "2026-10-23 12:00:00", "2026-10-23 13:00:00")
         # 计划接纳以本进程缓存为权威（R05）：本类验证停止生命周期，
         # 先把同源快照登记进缓存；接纳门禁由专门用例覆盖
-        api._activities = {str(row["id"]): dict(row)}
+        api._activity_list.activities = {str(row["id"]): dict(row)}
         patcher = mock.patch.object(local_app, "worker_command",
                                     lambda *args: [sys.executable, str(fake)])
         with patcher:
@@ -1225,7 +1225,7 @@ class PlanAdmissionTests(unittest.TestCase):
                 "act_start": "2099-01-03 09:00:00", "act_end": "2099-01-03 11:00:00",
                 "signed": False}
         item.update(override)
-        api._activities = {item["id"]: dict(item)}
+        api._activity_list.activities = {item["id"]: dict(item)}
         api._last_check = {"result": "valid", "checked_at": 0.0}
         return item
 
@@ -1360,7 +1360,7 @@ class StartAdmissionConcurrencyTests(unittest.TestCase):
                 "sign_end": "2099-01-02 09:00:00",
                 "act_start": "2099-01-03 09:00:00", "act_end": "2099-01-03 11:00:00",
                 "signed": False}
-        api._activities = {"a1": dict(item)}
+        api._activity_list.activities = {"a1": dict(item)}
         api._last_check = {"result": "valid", "checked_at": 0.0}
         return item
 
@@ -1560,7 +1560,7 @@ class SignedResultReconciliationTests(unittest.TestCase):
                 "sign_start": "2026-10-23 10:00:00", "sign_end": "2099-01-02 09:00:00",
                 "act_start": start, "act_end": end, "signed": False}
         item.update(override)
-        api._activities[aid] = dict(item)
+        api._activity_list.activities[aid] = dict(item)
         api._last_check = {"result": "valid", "checked_at": 0.0}
         return item
 
@@ -1608,7 +1608,7 @@ class SignedResultReconciliationTests(unittest.TestCase):
     def _run_plan(self, api, status="success"):
         app = self._app
         specs = [TaskSpec.from_activity(dict(item), "task-01-%s" % item["id"])
-                 for item in api._activities.values()]
+                 for item in api._activity_list.activities.values()]
         holder = {}
 
         def factory(plan_id, specs_arg, runner, emit, now=None):
@@ -1616,7 +1616,7 @@ class SignedResultReconciliationTests(unittest.TestCase):
             return holder["plan"]
 
         with mock.patch.object(app, "PlanCoordinator", side_effect=factory):
-            res = api.start_plan([{"id": item["id"]} for item in api._activities.values()])
+            res = api.start_plan([{"id": item["id"]} for item in api._activity_list.activities.values()])
         self.assertTrue(res["ok"], res)
         return holder["plan"]
 
@@ -1624,7 +1624,7 @@ class SignedResultReconciliationTests(unittest.TestCase):
         api = self._api()
         self._seed(api)
         self._run_plan(api, "success")
-        cached = api._activities["a1"]
+        cached = api._activity_list.activities["a1"]
         self.assertTrue(cached["signed"], "success 必须回写列表缓存")
         self.assertEqual(cached["signed_source"], "plan_success")
         with mock.patch.object(self._app, "PlanCoordinator") as coordinator:
@@ -1636,8 +1636,8 @@ class SignedResultReconciliationTests(unittest.TestCase):
         api = self._api()
         self._seed(api)
         self._run_plan(api, "already_signed")
-        self.assertTrue(api._activities["a1"]["signed"])
-        self.assertEqual(api._activities["a1"]["signed_source"], "plan_already_signed")
+        self.assertTrue(api._activity_list.activities["a1"]["signed"])
+        self.assertEqual(api._activity_list.activities["a1"]["signed_source"], "plan_already_signed")
 
     def test_unconfirmed_and_failed_do_not_mark_signed(self):
         for status in ("failed", "canceled"):
@@ -1645,19 +1645,19 @@ class SignedResultReconciliationTests(unittest.TestCase):
                 api = self._api()
                 self._seed(api)
                 self._run_plan(api, status)
-                self.assertFalse(api._activities["a1"]["signed"],
+                self.assertFalse(api._activity_list.activities["a1"]["signed"],
                                  "%s 不得被猜成已报名" % status)
 
     def test_list_refresh_keeps_confirmed_success_within_sync_window(self):
         api = self._api()
         self._seed(api)
         self._run_plan(api, "success")
-        school = [dict(api._activities["a1"], signed=False)]
+        school = [dict(api._activity_list.activities["a1"], signed=False)]
         merged = api._merge_list_activities(school)
         self.assertTrue(merged[0]["signed"], "同步窗口内不得撤销已确认成功")
         self.assertTrue(merged[0].get("sync_pending"))
         self.assertEqual(merged[0]["signed_source"], "plan_success")
-        api._activities["a1"]["signed_confirmed_at"] -= 10_000
+        api._activity_list.activities["a1"]["signed_confirmed_at"] -= 10_000
         stale = api._merge_list_activities([dict(school[0])])
         self.assertFalse(stale[0]["signed"], "超过同步窗口以学校列表为最终权威")
 
@@ -1665,7 +1665,7 @@ class SignedResultReconciliationTests(unittest.TestCase):
         api = self._api()
         self._seed(api)
         self._run_plan(api, "success")
-        merged = api._merge_list_activities([dict(api._activities["a1"], signed=True)])
+        merged = api._merge_list_activities([dict(api._activity_list.activities["a1"], signed=True)])
         self.assertTrue(merged[0]["signed"])
         self.assertFalse(merged[0].get("sync_pending"))
 
@@ -1710,7 +1710,7 @@ class CoordinatorLockOrderTests(unittest.TestCase):
 
     def _start_real_plan(self, api, *, hold: bool = False):
         app = self._app
-        api._activities = {"a1": {
+        api._activity_list.activities = {"a1": {
             "id": "a1", "name": "活动", "sign_start": "2026-10-23 10:00:00",
             "sign_end": "2099-01-02 09:00:00",
             "act_start": "2099-01-03 09:00:00", "act_end": "2099-01-03 11:00:00",

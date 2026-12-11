@@ -414,8 +414,7 @@ LIST_CLOCK_POLL_S = 0.25
 
 class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDesktopMixin,
           _coordination.CoordinatorFields, _phone_service.PhoneFields,
-          _login_recovery.LoginFields, _activity_list_service.ActivityListFields,
-          _plan_service.PlanFields, _clock_service.ClockFields,
+          _login_recovery.LoginFields, _plan_service.PlanFields, _clock_service.ClockFields,
           _relogin_entry.ReloginEntryFields, _autostart_service.AutostartFields, _diagnostic_service.DiagnosticFields):
     # ---------- 协调对象字段 ----------
     # 忙碌位、进程登记表与关停 Event 只在 application.coordination.Coordinator
@@ -442,7 +441,6 @@ class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDes
         self._login_recovery = self._make_login_recovery()
         self._init_runtime_fields("login")
         self._activity_list = self._make_activity_list()
-        self._init_runtime_fields("activity_list")
         self._signup_cancellation = self._make_signup_cancellation()
         self._score = self._make_score_service()
         self._plan_manager = self._make_plan_manager()

@@ -392,7 +392,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
                 "act_start": "2099-01-03 09:00:00", "act_end": "2099-01-03 11:00:00",
                 "signed": False}
         # R05：先登记权威缓存再开始；这里验证的是关闭/校验交错，不是陈旧快照门禁
-        api._activities = {item["id"]: dict(item)}
+        api._activity_list.activities = {item["id"]: dict(item)}
         # 结论构造已下沉 application.login.login_service：外层兜底的注入缝随实现迁移
         from application.login import login_service
         with mock.patch.object(login_service, "check_reason_line",
@@ -1011,7 +1011,7 @@ class ShutdownBarrierTests(unittest.TestCase):
                 "act_start": "2099-01-03 09:00:00", "act_end": "2099-01-03 11:00:00",
                 "signed": False}
         # R05：先登记权威缓存再开始；这里验证的是关闭/校验交错，不是陈旧快照门禁
-        api._activities = {item["id"]: dict(item)}
+        api._activity_list.activities = {item["id"]: dict(item)}
         entered, proceed = threading.Event(), threading.Event()
 
         def fake_task(api_self, spec, cancel_event, status):
@@ -1096,7 +1096,7 @@ class ShutdownAcceptTests(unittest.TestCase):
         item = self._instant_item()
         # 计划接纳改为以本进程缓存为权威（R05）：先登记同源快照再开始。
         # 这里验证的是接纳/关闭交错，不是陈旧快照门禁（后者有专门用例）
-        api._activities = {item["id"]: dict(item)}
+        api._activity_list.activities = {item["id"]: dict(item)}
         barrier = threading.Barrier(2)
         real_validate = app.validate_plan
 
@@ -1151,7 +1151,7 @@ class ShutdownAcceptTests(unittest.TestCase):
         item = self._instant_item()
         # 计划接纳改为以本进程缓存为权威（R05）：先登记同源快照再开始。
         # 这里验证的是接纳/关闭交错，不是陈旧快照门禁（后者有专门用例）
-        api._activities = {item["id"]: dict(item)}
+        api._activity_list.activities = {item["id"]: dict(item)}
         entered, release = threading.Event(), threading.Event()
         made = []
 
@@ -1188,7 +1188,7 @@ class ShutdownAcceptTests(unittest.TestCase):
         item = self._instant_item()
         # 计划接纳改为以本进程缓存为权威（R05）：先登记同源快照再开始。
         # 这里验证的是接纳/关闭交错，不是陈旧快照门禁（后者有专门用例）
-        api._activities = {item["id"]: dict(item)}
+        api._activity_list.activities = {item["id"]: dict(item)}
         inst = mock.Mock()
         inst.plan_id = "p1"
         with mock.patch.object(app, "PlanCoordinator", lambda *a, **k: inst):
@@ -1206,7 +1206,7 @@ class ShutdownAcceptTests(unittest.TestCase):
         item = self._instant_item()
         # 计划接纳改为以本进程缓存为权威（R05）：先登记同源快照再开始。
         # 这里验证的是接纳/关闭交错，不是陈旧快照门禁（后者有专门用例）
-        api._activities = {item["id"]: dict(item)}
+        api._activity_list.activities = {item["id"]: dict(item)}
         boom = mock.Mock()
         boom.start.side_effect = RuntimeError("计划已经在运行")
         boom.snapshot = mock.Mock(return_value={"status": "running"})
@@ -1432,7 +1432,7 @@ class PlanDoneCommitOrderTests(unittest.TestCase):
         self.emit_spy.target = api._events.emit
         api._last_check = {"result": "valid", "checked_at": 0.0}
         item = self._item()
-        api._activities = {item["id"]: dict(item)}
+        api._activity_list.activities = {item["id"]: dict(item)}
         return api, item
 
     def test_callback_sees_committed_terminal_state(self):
@@ -2070,7 +2070,7 @@ class SpawnFailureClassificationTests(unittest.TestCase):
 
     def test_cancel_with_spawn_failure_is_a_precheck_failure_not_unknown(self):
         """取消报名遇到 SpawnFailure：说前置失败，不能说「结果未知，可能已经发出」。"""
-        self.api._activities = {"a1": {"id": "a1", "name": "活动", "signed": True}}
+        self.api._activity_list.activities = {"a1": {"id": "a1", "name": "活动", "signed": True}}
         with mock.patch.object(self.app, "spawn_owned", mock.Mock(side_effect=self.failure)):
             got = self.api._cancel_signup_run("a1")
         self.assertEqual(got, {"ok": False, "kind": "precheck_failed",

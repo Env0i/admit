@@ -490,7 +490,7 @@ class ApiCancelSignupTests(unittest.TestCase):
         self.api = stop_auto_relogin_on_cleanup(self, local_app.Api(
             emit=lambda kind, payload: self.events.append((kind, payload)),
             terms_gate=self.terms_gate, clock=self.clock, run_worker=self._fake_run))
-        self.api._activities = {"act-signed": dict(self.ACTIVITY), "act-open": dict(self.OTHER)}
+        self.api._activity_list.activities = {"act-signed": dict(self.ACTIVITY), "act-open": dict(self.OTHER)}
         self.run_calls = []
         self.worker_reply = {"code": 0, "out": "", "stderr": "",
                              "stdout": '{"ok": true, "kind": "cancelled"}\n'}
@@ -619,9 +619,9 @@ class ApiCancelSignupTests(unittest.TestCase):
     def test_cancelled_marks_cache_unsigned_and_emits_activities(self):
         got = self.api.cancel_signup("act-signed")
         self.assertEqual(got, {"ok": True, "kind": "cancelled"})
-        self.assertIs(self.api._activities["act-signed"]["signed"], False)
-        self.assertEqual(self.api._activities["act-signed"]["signed_source"], "cancelled")
-        self.assertIs(self.api._activities["act-open"]["signed"], False)
+        self.assertIs(self.api._activity_list.activities["act-signed"]["signed"], False)
+        self.assertEqual(self.api._activity_list.activities["act-signed"]["signed_source"], "cancelled")
+        self.assertIs(self.api._activity_list.activities["act-open"]["signed"], False)
         kinds = [kind for kind, _ in self.events]
         self.assertIn("activities", kinds)
         payload = dict(self.events)["activities"]
@@ -635,9 +635,9 @@ class ApiCancelSignupTests(unittest.TestCase):
 
     def test_cancelled_does_not_pollute_the_last_list_snapshot(self):
         before = {"request_id": "r-old", "payload": {"ok": True, "items": []}}
-        self.api._list_last = before
+        self.api._activity_list.last = before
         self.api.cancel_signup("act-signed")
-        self.assertIs(self.api._list_last, before)
+        self.assertIs(self.api._activity_list.last, before)
 
     def test_refused_and_unknown_leave_the_cache_alone_and_emit_no_refresh(self):
         replies = {
@@ -652,7 +652,7 @@ class ApiCancelSignupTests(unittest.TestCase):
                 got = self.api.cancel_signup("act-signed")
                 self.assertEqual(got["kind"], kind)
                 self.assertIs(got["ok"], False)
-                self.assertIs(self.api._activities["act-signed"]["signed"], True)
+                self.assertIs(self.api._activity_list.activities["act-signed"]["signed"], True)
                 self.assertNotIn("activities", [k for k, _ in self.events])
 
     def test_precheck_reason_passes_through(self):
@@ -673,7 +673,7 @@ class ApiCancelSignupTests(unittest.TestCase):
                 self.worker_reply = reply
                 got = self.api.cancel_signup("act-signed")
                 self.assertEqual(got, {"ok": False, "kind": "unknown"})
-                self.assertIs(self.api._activities["act-signed"]["signed"], True)
+                self.assertIs(self.api._activity_list.activities["act-signed"]["signed"], True)
 
     def test_spawn_failure_is_a_precheck_failure_and_closing_is_busy(self):
         self.worker_reply = FileNotFoundError("grab.py")
@@ -702,13 +702,13 @@ class ApiCancelSignupTests(unittest.TestCase):
     def test_demo_returns_a_fixed_result_without_a_worker(self):
         from domain.common import demo_data
         rows = demo_data.demo_items(NOW, grab.school_time_text)
-        self.api._activities = {row["id"]: row for row in rows}
+        self.api._activity_list.activities = {row["id"]: row for row in rows}
         with mock.patch.object(local_app, "DEMO", True), \
                 mock.patch.object(local_app, "worker_problem", side_effect=AssertionError("demo 不查组件")):
             got = self.api.cancel_signup("demo-dorm")
         self.assertEqual(got, {"ok": True, "kind": "cancelled", "demo": True})
         self.assertEqual(self.run_calls, [])
-        self.assertIs(self.api._activities["demo-dorm"]["signed"], False)
+        self.assertIs(self.api._activity_list.activities["demo-dorm"]["signed"], False)
         self.assertIn("activities", [kind for kind, _ in self.events])
 
     def test_demo_still_rejects_ids_outside_the_cache(self):

@@ -99,7 +99,7 @@ def put(api, column):
         api._check_request_id = "rid-busy"
     elif column == "listing":
         api._coord.listing = True
-        api._list_request_id = "rid-busy"
+        api._activity_list.request_id = "rid-busy"
     elif column == "worker":
         api._coord.proc = _AliveProc()
     elif column == "plan":
@@ -139,7 +139,7 @@ def _plan_activity():
 def stage_plan_activity(api):
     """start_plan 的前置：活动表里有一场可报名的场次。"""
     row = _plan_activity()
-    api._activities = {row["id"]: dict(row)}
+    api._activity_list.activities = {row["id"]: dict(row)}
     return api
 
 
@@ -151,7 +151,7 @@ def stage_valid_check(api):
 
 def stage_signed_activity(api):
     """cancel_signup 的前置：活动表里有一场已报名的场次。"""
-    api._activities = {"act-signed": {"id": "act-signed", "name": "已报名场次",
+    api._activity_list.activities = {"act-signed": {"id": "act-signed", "name": "已报名场次",
                                       "signed": True}}
     return api
 

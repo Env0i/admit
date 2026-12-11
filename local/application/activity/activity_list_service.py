@@ -49,6 +49,10 @@ class ActivityListService:
         self.activities: dict[str, dict[str, Any]] = {}
         self.request_id = ""
         self.last = {"request_id": "", "payload": None}
+        # EX05/BE2：电脑侧最近一次拉活动列表失败（安全原因短语 + 北京 HH:MM）。
+        # 只进手机快照，不写日志；成功刷新即清空（None）。R-P3-4：另记最后一次
+        # 成功刷新的时刻——pc_list_error.at 优先用它，因为文案说的是「手机现在这份
+        # 列表」的更新时刻，不是失败时刻
         self.pc_list_error: dict[str, Any] | None = None
         self.pc_list_ok_at = ""
         self.contract_warnings: list[str] = []
@@ -60,6 +64,33 @@ class ActivityListService:
     def snapshot_locked(self):
         """调用方已持协调锁；对外返回独立副本。"""
         return copy.deepcopy(self.activities)
+
+    def confirm_signed(self, activity_id: str, status: str, *, now: Callable[[], float]) -> bool:
+        """worker 终态为 success/already_signed 时原子回写活动缓存。
+
+        unconfirmed/failed/canceled/auth_unavailable 一律不写：未知结果不能被
+        猜成成功，也不能因为本地停止就撤销学校已确认的事实。
+        """
+        aid = str(activity_id or "")
+        if not aid or status not in {"success", "already_signed"}:
+            return False
+        try:
+            confirmed_at = float(now())
+        except Exception:
+            # 校时不可用时也保留事实，只是同步窗口改由「无截止」处理（见合并）
+            confirmed_at = 0.0
+        with self._lock:
+            item = self.activities.get(aid)
+            if not item:
+                return False
+            item = dict(item)
+            item["signed"] = True
+            item["signed_source"] = ("plan_success" if status == "success"
+                                     else "plan_already_signed")
+            item["signed_confirmed_at"] = confirmed_at
+            item["sync_pending"] = False
+            self.activities[aid] = item
+            return True
 
     def list_activities(self, request_id=""):
         gate = self._ports["terms_gate"](request_id)
@@ -205,39 +236,3 @@ def _timing_text(res, elapsed, clock_wait_s):
     except Exception:
         pass
     return fallback
-
-
-class ActivityListFields:
-    # 组合根在实例上挂 ActivityListService；这里只声明类型、不带值，让静态检查认得下面的转发属性。
-    _activity_list: ActivityListService
-
-    @property
-    def _activities(self): return self._activity_list.activities
-    @_activities.setter
-    def _activities(self, value): self._activity_list.activities = value
-    @_activities.deleter
-    def _activities(self): del self._activity_list.activities
-    @property
-    def _list_request_id(self): return self._activity_list.request_id
-    @_list_request_id.setter
-    def _list_request_id(self, value): self._activity_list.request_id = value
-    @_list_request_id.deleter
-    def _list_request_id(self): del self._activity_list.request_id
-    @property
-    def _list_last(self): return self._activity_list.last
-    @_list_last.setter
-    def _list_last(self, value): self._activity_list.last = value
-    @_list_last.deleter
-    def _list_last(self): del self._activity_list.last
-    @property
-    def _pc_list_error(self): return self._activity_list.pc_list_error
-    @_pc_list_error.setter
-    def _pc_list_error(self, value): self._activity_list.pc_list_error = value
-    @_pc_list_error.deleter
-    def _pc_list_error(self): del self._activity_list.pc_list_error
-    @property
-    def _pc_list_ok_at(self): return self._activity_list.pc_list_ok_at
-    @_pc_list_ok_at.setter
-    def _pc_list_ok_at(self, value): self._activity_list.pc_list_ok_at = value
-    @_pc_list_ok_at.deleter
-    def _pc_list_ok_at(self): del self._activity_list.pc_list_ok_at

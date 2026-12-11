@@ -422,7 +422,7 @@ def _reset_busy_columns(api):
     api._check_again = False
     api._check_request_id = ""
     api._coord.listing = False
-    api._list_request_id = ""
+    api._activity_list.request_id = ""
     api._coord.proc = None
     api._plan = None
     api._coord.plan_procs = {}

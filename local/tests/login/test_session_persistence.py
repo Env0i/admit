@@ -560,7 +560,7 @@ class CheckGateContractTests(unittest.TestCase):
                   "act_end": "2099-01-03 11:00:00", "signed": False}
         # 计划接纳以本进程缓存为权威（R05）：先登记同一份快照，
         # 这样「已截止」是按缓存判定，而不是靠前端自报
-        api._activities = {closed["id"]: dict(closed)}
+        api._activity_list.activities = {closed["id"]: dict(closed)}
         res = api.start_plan([closed])
         self.assertFalse(res["ok"], "已截止活动必须被 start_plan 拒绝")
         self.assertIn("报名已截止", res["text"])

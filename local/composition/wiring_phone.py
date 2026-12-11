@@ -71,7 +71,7 @@ def build_phone_controller(api: Any, ns: Any) -> PhoneAccessController:
             "plan": lambda: api._plan,
             "last_plan": lambda: api._last_plan,
             "busy": lambda: api._is_busy_locked(),
-            "list_error": lambda: api._pc_list_error,
+            "list_error": lambda: api._activity_list.pc_list_error,
             "plan_source": lambda plan_id: api._plan_source_of(plan_id),
             "login_state": lambda: ns.login_state(api._clock),
             "last_check": lambda: api._last_check,

@@ -61,7 +61,7 @@ class SignedLagContractTests(unittest.TestCase):
         activity = list_row("act-0001", "脱敏活动甲",
                             "2026-10-27 09:00:00", "2026-10-27 23:59:59",
                             "2026-10-28 19:00:00", "2026-10-28 20:30:00")
-        api._activities = {activity["id"]: dict(activity)}
+        api._activity_list.activities = {activity["id"]: dict(activity)}
         self.assertTrue(api._confirm_signed("act-0001", "success"))
         stale = [dict(activity, signed=False)]
         merged = api._merge_list_activities(stale)
@@ -74,9 +74,22 @@ class SignedLagContractTests(unittest.TestCase):
         activity = list_row("act-0002", "脱敏活动乙",
                             "2026-10-27 09:00:00", "2026-10-27 23:59:59",
                             "2026-10-28 19:00:00", "2026-10-28 20:30:00")
-        api._activities = {activity["id"]: dict(activity)}
+        api._activity_list.activities = {activity["id"]: dict(activity)}
         self.assertFalse(api._confirm_signed("act-0002", "failed"))
-        self.assertFalse(api._activities["act-0002"]["signed"])
+        self.assertFalse(api._activity_list.activities["act-0002"]["signed"])
+
+    def test_confirmed_fact_is_written_whole(self):
+        """已报名这条事实一次写全：来源、确认时刻，且刚确认时不挂「待同步」。"""
+        api = self._api()
+        activity = list_row("act-0003", "脱敏活动丙",
+                            "2026-10-27 09:00:00", "2026-10-27 23:59:59",
+                            "2026-10-28 19:00:00", "2026-10-28 20:30:00")
+        api._activity_list.activities = {activity["id"]: dict(activity)}
+        self.assertTrue(api._confirm_signed("act-0003", "already_signed"))
+        item = api._activity_list.activities["act-0003"]
+        self.assertEqual((item["signed"], item["signed_source"], item["sync_pending"]),
+                         (True, "plan_already_signed", False))
+        self.assertGreater(item["signed_confirmed_at"], 0)
 
 
 class SignedOccupancyContractTests(unittest.TestCase):

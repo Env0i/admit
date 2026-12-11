@@ -61,17 +61,6 @@ class ApiDesktopMixin:
             # 同一段失效只落一次 login_expired_detected：检查每 60 秒一轮，不重复刷日志
             self._login_expired_logged = False
             return
-        if group == "activity_list":
-            self._activities: dict[str, dict] = {}
-            # EX05/BE2：电脑侧最近一次拉活动列表失败（安全原因短语 + 北京 HH:MM）。
-            # 只进手机快照（_phone_raw_state），不写日志；成功刷新即清空（None）。
-            # R-P3-4：另记最后一次成功刷新的时刻——pc_list_error.at 优先用它，
-            # 因为文案说的是「手机现在这份列表」的更新时刻，不是失败时刻
-            self._pc_list_error: dict | None = None
-            self._pc_list_ok_at: str = ""
-            self._list_request_id = ""
-            self._list_last = {"request_id": "", "payload": None}
-            return
         self._phone_channel = ""
         # 隧道异常退出只报一次 exited，之后 status() 读到的就是 stopped：
         # 退出提示必须自己存住，否则同一次状态组装里的第二次读取会把它降级成「可用」。

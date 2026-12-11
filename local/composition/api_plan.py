@@ -133,31 +133,8 @@ class ApiPlanMixin:
     SIGNED_SYNC_WINDOW_S = 120.0
 
     def _confirm_signed(self, activity_id: str, status: str) -> bool:
-        """worker 终态为 success/already_signed 时原子回写活动缓存。
-
-        unconfirmed/failed/canceled/auth_unavailable 一律不写：未知结果不能被
-        猜成成功，也不能因为本地停止就撤销学校已确认的事实。
-        """
-        aid = str(activity_id or "")
-        if not aid or status not in {"success", "already_signed"}:
-            return False
-        try:
-            confirmed_at = float(self._clock_now())
-        except Exception:
-            # 校时不可用时也保留事实，只是同步窗口改由「无截止」处理（见合并）
-            confirmed_at = 0.0
-        with self._lock:
-            item = self._activities.get(aid)
-            if not item:
-                return False
-            item = dict(item)
-            item["signed"] = True
-            item["signed_source"] = ("plan_success" if status == "success"
-                                     else "plan_already_signed")
-            item["signed_confirmed_at"] = confirmed_at
-            item["sync_pending"] = False
-            self._activities[aid] = item
-            return True
+        """worker 终态回写活动缓存；判定与写入都在活动列表服务的 confirm_signed。"""
+        return self._activity_list.confirm_signed(activity_id, status, now=self._clock_now)
 
     def _merge_list_activities(self, items: list[dict]) -> list[dict]:
         return self._activity_list.merge(items)

@@ -296,7 +296,7 @@ class WorkerTelemetryFlowTests(unittest.TestCase):
         row = activity("a", at, "2026-10-23 12:00:00", "2026-10-23 13:00:00", sign_end=sign_end)
         # 计划接纳以本进程缓存为权威（R05）：本类验证遥测链路，先把同源快照
         # 登记进缓存再开始；接纳门禁本身由 test_signup_plan 的专门用例覆盖
-        api._activities = {str(row["id"]): dict(row)}
+        api._activity_list.activities = {str(row["id"]): dict(row)}
         patcher = mock.patch.object(local_app, "worker_command", capture)
         with patcher:
             res = api.start_plan([row], False, policy)
@@ -843,7 +843,7 @@ class WorkerLifecycleTests(_WorkerCase):
         sign_end = (datetime.now(BEIJING_TZ).replace(tzinfo=None) + timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
         row = activity("a1", at, "2026-10-23 12:00:00", "2026-10-23 13:00:00",
                        sign_end=sign_end)
-        api._activities = {"a1": dict(row)}
+        api._activity_list.activities = {"a1": dict(row)}
 
         def fake_command(*args):
             return [sys.executable, str(self.script), "parent_exit"]

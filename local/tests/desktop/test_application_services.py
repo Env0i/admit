@@ -39,6 +39,7 @@ from domain.desktop import autostart_rules, diagnostic_sanitizer  # noqa: E402
 from domain.plan import plan_rules  # noqa: E402
 from domain.plan import unfinished_plan  # noqa: E402
 from domain.worker import log_events  # noqa: E402
+from fixtures import busy_states  # noqa: E402
 from fixtures.api_threads import PortSpy, stop_auto_relogin_on_cleanup  # noqa: E402
 from fixtures.business_clock import OverridableClock  # noqa: E402
 from infrastructure.clock import time_contract  # noqa: E402
@@ -150,6 +151,18 @@ class EventPublisherTests(unittest.TestCase):
         quiet.emit("check", {"state": "valid"})
         self.assertEqual(quiet_seen["phone"], [("check", stamped)])
         self.assertEqual(quiet_seen["check"], [], "没有窗口时不留终态快照")
+
+    def test_real_api_replays_the_last_list_result_to_a_merged_refresh(self):
+        """真实接线：推给窗口的活动列表结果补上在途请求 ID、记进活动列表服务，合并在途的刷新能把它带回去。"""
+        api = busy_states.build(self)
+        api._desktop_window.window = SimpleNamespace(evaluate_js=lambda js: None)
+        api._activity_list.request_id = "rid-1"
+        api._events.emit("activities", {"items": [{"id": "act-1"}]})
+        api._coord.listing = True
+        self.addCleanup(setattr, api._coord, "listing", False)
+        got = api.list_activities("rid-2")
+        self.assertEqual((got["skipped"], got["request_id"], got.get("result")),
+                         ("已经在拉活动列表", "rid-1", {"items": [{"id": "act-1"}], "request_id": "rid-1"}))
 
 
 class EventLogTests(unittest.TestCase):
@@ -3200,7 +3213,7 @@ class PhonePcListErrorTests(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
         self.api._do_list_inner()          # DEMO：走成功分支，记下成功时刻
-        ok_at = self.api._pc_list_ok_at
+        ok_at = self.api._activity_list.pc_list_ok_at
         self.assertRegex(ok_at, r"^\d{2}:\d{2}$", "成功时刻也是北京 HH:MM")
         moment["now"] = 1700000000.0 + 3600   # 一小时后才失败
         self.api._note_pc_list_error("活动列表没能加载")
@@ -3211,7 +3224,7 @@ class PhonePcListErrorTests(unittest.TestCase):
         # 再次成功：错误清空，成功时刻随刷新推进到新的 HH:MM
         self.api._do_list_inner()
         self.assertIsNone(self.api._phone_raw_state()["pc_list_error"])
-        self.assertNotEqual(self.api._pc_list_ok_at, ok_at,
+        self.assertNotEqual(self.api._activity_list.pc_list_ok_at, ok_at,
                             "成功时刻随刷新推进（不是停在第一次）")
 
     def test_worker_output_and_exceptions_never_reach_the_field(self):
@@ -5063,7 +5076,7 @@ class ProcessBoundaryCommandTests(unittest.TestCase):
 
     def test_cancel_signup_spawns_worker_command(self):
         local_app, api, seen = self._real_mode()
-        api._activities["act-signed"] = {"id": "act-signed", "signed": True}
+        api._activity_list.activities["act-signed"] = {"id": "act-signed", "signed": True}
         got = api.cancel_signup("act-signed")
         self.assertEqual(got["kind"], "cancelled")
         self.assertEqual(
