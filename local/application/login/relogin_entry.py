@@ -484,15 +484,3 @@ class ReloginEntry:
                     "text": "这次重新登录已经结束"}
         return self._ports["relay"]().cancel(
             origin=None if state.get("mode") == "manual" else "phone")
-
-
-class ReloginEntryFields:
-    """「这一次 login_wait 放行」的旧字段名代理（Api 继承，动作代码一行不改）。"""
-    _relogin_entry: ReloginEntry
-
-    @property
-    def _login_wait_pending(self) -> bool: return self._relogin_entry.login_wait_pending
-
-    @_login_wait_pending.setter
-    def _login_wait_pending(self, value: bool) -> None:
-        self._relogin_entry.login_wait_pending = value

@@ -65,6 +65,8 @@ class LoginRecovery:
         self.expiry_pushed = False
         # 同一段失效只落一次 login_expired_detected：检查每 60 秒一轮，不重复刷日志
         self.login_expired_logged = False
+        # 上一次登录真实成功后由谁完成（auto_ocr / phone_manual）：只用于说明文案
+        self.last_login_origin = ""
 
     def note_conclusion(self, conclusion):
         silent, reason = False, ""

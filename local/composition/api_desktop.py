@@ -36,16 +36,11 @@ class ApiDesktopMixin:
         return _wiring_desktop.build_desktop_window(self, _app_mod())
 
     def _init_runtime_fields(self, group: str) -> None:
-        """按装配阶段初始化一组纯运行态字段，不取锁、不碰 IO、不改服务。
+        """按装配阶段初始化手机这一组纯运行态字段，不取锁、不碰 IO、不改服务。
 
-        这些名字在 Api 上是转发 property，赋值实际写到对应服务的同名属性上，
-        所以必须在该服务装配之后调用；拆分前它们散落在 __init__ 的各条服务
-        赋值之间，这里按域收拢，调用点仍紧贴各自的服务装配。
+        登录与活动列表的运行态已由各自服务在构造时给初值，这里只剩手机一组，
+        调用点紧贴手机服务的装配；手机字段归位后连同这个方法一起删。
         """
-        if group == "login":
-            # 上一次登录真实成功后由谁完成（auto_ocr / phone_manual）：只用于说明文案
-            self._last_login_origin = ""
-            return
         self._phone_channel = ""
         # 隧道异常退出只报一次 exited，之后 status() 读到的就是 stopped：
         # 退出提示必须自己存住，否则同一次状态组装里的第二次读取会把它降级成「可用」。

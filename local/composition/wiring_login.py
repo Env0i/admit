@@ -136,7 +136,7 @@ def build_relogin_entry(api: Any, ns: Any) -> ReloginEntry:
                    ns.SESSION_FILE.read_text(encoding="utf-8")).get("token") or "").strip(),
                "save_anchor": lambda token, epoch, uncertainty: (
                    ns.save_session_timing_anchor(token, epoch, uncertainty)),
-               "note_origin": lambda origin: setattr(api, "_last_login_origin", origin),
+               "note_origin": lambda origin: setattr(api._login_recovery, "last_login_origin", origin),
                "refresh_check": lambda: ns.threading.Thread(
                    target=api.check, daemon=True).start(),
                "wait_s": lambda: ns.RELOGIN_WAIT_S,

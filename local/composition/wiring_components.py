@@ -26,7 +26,7 @@ def component_login_ports(api: Any, ns: Any) -> ComponentLoginPorts:
             "automatic": lambda: api._auto_relogin.snapshot(),
             "staged": lambda: api._relay.has_staged(),
             "staged_hint": lambda: api._relay.staged_hint(),
-            "last_origin": lambda: api._last_login_origin,
+            "last_origin": lambda: api._login_recovery.last_login_origin,
             "is_bad": lambda: ns._credential_store.is_bad(ns.CREDENTIAL_FILE),
             "cancel_auto": lambda: api._relay.cancel(origin="auto"),
             "clear_staged": lambda: api._relay.clear_staged()}
