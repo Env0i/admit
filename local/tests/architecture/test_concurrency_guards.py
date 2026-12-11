@@ -384,7 +384,7 @@ def _merge_check_again(testcase, api, result):
 
 def _merge_list_skipped(testcase, api, result):
     testcase.assertEqual(result.get("skipped"), "已经在拉活动列表")
-    testcase.assertTrue(api._listing, "合并不清在途标记，等原来那轮收尾")
+    testcase.assertTrue(api._coord.listing, "合并不清在途标记，等原来那轮收尾")
 
 
 def _merge_update_singleflight(testcase, api, result):
@@ -416,17 +416,17 @@ def _assert_cell(testcase, expect, rec, result):
 
 def _reset_busy_columns(api):
     """复位 10 列忙碌状态与合并副产物，使同一行的 BLOCK/MERGE 格可复用同一个 Api 实例。"""
-    api._closing = False
-    api._cancelling = False
-    api._checking = False
+    api._coord.closing = False
+    api._coord.cancelling = False
+    api._coord.checking = False
     api._check_again = False
     api._check_request_id = ""
-    api._listing = False
+    api._coord.listing = False
     api._list_request_id = ""
-    api._proc = None
+    api._coord.proc = None
     api._plan = None
-    api._plan_procs = {}
-    api._advanced_busy = False
+    api._coord.plan_procs = {}
+    api._coord.advanced_busy = False
     api._cloudflare_starting = False
     api._updates._updating = False
     api._updates._update_request_id = ""

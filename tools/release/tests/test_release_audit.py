@@ -51,7 +51,7 @@ class ApiComponentCoordinationTests(unittest.TestCase):
             second = self.api.download_advanced_feature("phone_control")
         self.assertTrue(first["ok"])
         self.assertFalse(second["ok"])
-        self.assertTrue(self.api._advanced_busy)
+        self.assertTrue(self.api._coord.advanced_busy)
         self.assertEqual(self.api._component_service.start.call_count, 1)
 
     def test_component_query_uses_installed_version_manifest_direct_link(self):
@@ -62,13 +62,13 @@ class ApiComponentCoordinationTests(unittest.TestCase):
 
     def test_component_failure_writes_reason_to_run_log(self):
         # G2：界面红条只显示当前 tab 的那一条，运行记录里也要留下同一句原因
-        self.api._advanced_busy = True
+        self.api._coord.advanced_busy = True
         self.api._ocr_component_service = mock.Mock()
         self.api._ocr_component_service.snapshot.return_value = {
             "state": "failed", "error_code": "rate_limited",
             "text": "GitHub 暂时限制了查询次数，过一会再试，或到发布页手动下载。"}
         self.api._component_finished(self.app._advanced_features.RELOGIN_OCR)
-        self.assertFalse(self.api._advanced_busy)
+        self.assertFalse(self.api._coord.advanced_busy)
         self.api._emit.assert_called_once()
         kind, line = self.api._emit.call_args.args
         self.assertEqual(kind, "log")

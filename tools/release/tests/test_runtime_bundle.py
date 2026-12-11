@@ -199,7 +199,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         self.assertEqual(payload["runtime_error"], "worker_missing")
         self.assertEqual(api._last_check["result"], "unknown")
         self.assertEqual(api._last_check["runtime_error"], "worker_missing")
-        self.assertFalse(api._checking, "finally 必须清「检查中」标记")
+        self.assertFalse(api._coord.checking, "finally 必须清「检查中」标记")
         self.assertEqual(cmd.call_args_list, [mock.call("check")],
                          "只允许分发 check，不得顺势调 list/login（零学校调用）")
         self.assertFalse(self.session.exists(), "组件失败路径不得创建/改写会话文件")
@@ -229,7 +229,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         self.assertEqual(payload["items"], [])
         self.assertEqual(payload["runtime_error"], "worker_missing")
         self.assertIn("程序组件缺失", payload["text"])
-        self.assertFalse(api._listing, "finally 必须清「拉列表」标记")
+        self.assertFalse(api._coord.listing, "finally 必须清「拉列表」标记")
 
     def test_list_spawn_exception_maps_to_spawn_failed(self):
         """非文件缺失类异常（权限/占用）同样给终态并归 spawn_failed。"""
@@ -271,7 +271,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         self.assertNotIn("runtime_error", payload, "数据异常不得带组件码")
         self.assertNotIn("程序组件", payload["text"], "数据异常不得冒充组件损坏")
         self.assertEqual(payload["text"], "活动列表没能加载")
-        self.assertFalse(api._listing, "finally 必须清「拉列表」标记")
+        self.assertFalse(api._coord.listing, "finally 必须清「拉列表」标记")
         self.assertFalse(self.session.exists(), "数据异常路径不得创建/改写会话文件")
 
     def test_list_with_sign_start_item_keeps_seconds_to_open(self):
@@ -358,7 +358,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         self.assertNotIn("runtime_error", payload, "数据异常不得带组件码")
         self.assertIn("检查登录态没跑完", payload["text"])
         self.assertEqual(api._last_check["runtime_error"], "")
-        self.assertFalse(api._checking, "finally 必须清「检查中」标记")
+        self.assertFalse(api._coord.checking, "finally 必须清「检查中」标记")
         logs = [payload for kind, payload in events if kind == "log"]
         self.assertTrue(any("AttributeError" in str(item) for item in logs),
                         "技术细节必须落日志")
@@ -380,7 +380,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         ok_run = mock.Mock(return_value={"code": 0, "out": "[OK] 登录态还有 15 小时"})
         api, events = self._api_with_events(run_worker=ok_run)
         api._last_check = {"result": "valid", "checked_at": 0.0, "runtime_error": ""}
-        api._checking = True
+        api._coord.checking = True
         made = []
 
         def fake_coord(*args, **kwargs):
@@ -406,7 +406,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         self.assertNotIn("runtime_error", checks[0], "外层兜底不是组件错误")
         self.assertEqual(api._last_check["result"], "unknown", "后端判定必须同步撤销")
         self.assertEqual(api._last_check["runtime_error"], "")
-        self.assertFalse(api._checking)
+        self.assertFalse(api._coord.checking)
         self.assertFalse(res.get("ok"), "旧 valid 不得继续放行 start_plan")
         self.assertEqual(made, [], "拒绝路径不得构造协调器")
         # 随后正常校验恢复 valid：按既有规则重新接纳
@@ -426,7 +426,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         self.assertEqual(res["error"], "worker_missing")
         self.assertIn("程序组件缺失", res["text"])
         self.assertIn("重新下载完整版本", res["text"])
-        self.assertIsNone(api._proc, "失败路径不得留下子进程占位")
+        self.assertIsNone(api._coord.proc, "失败路径不得留下子进程占位")
         self.assertFalse(api._is_busy_locked())
         self.assertNotIn("done", [kind for kind, _ in events], "没启动就没有 done 事件")
 
@@ -447,7 +447,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         self.assertEqual(len(checks), 1, "check 恰一次终态")
         self.assertEqual(checks[0]["result"], "demo", "必须标明演示模式，不伪装登录有效")
         self.assertTrue(checks[0].get("demo"))
-        self.assertFalse(api._checking)
+        self.assertFalse(api._coord.checking)
         self.assertFalse(api._is_busy_locked())
         self.assertEqual(api._last_check["result"], "demo")
         self.assertFalse(login["ok"], "演示模式不打开学校登录页")
@@ -557,7 +557,7 @@ class ListClockWaitTests(unittest.TestCase):
 
     def test_close_interrupts_the_wait(self):
         api, _events = self._api()
-        api._closing = True
+        api._coord.closing = True
         with mock.patch.object(self.app, "LIST_CLOCK_WAIT_S", 5.0), \
                 self.clock.override(ready=False):
             elapsed = self._timed(api._do_list)
@@ -617,9 +617,9 @@ class ShutdownLifecycleTests(unittest.TestCase):
         p_foreign = self._sleeper()
         self.addCleanup(self._force_kill, p_foreign)
         api = stop_auto_relogin_on_cleanup(self, self.app.Api(clock=TestWallClock()))
-        api._proc = p_login
-        api._plan_procs["task-01"] = p_plan
-        api._aux_procs.add(p_aux)
+        api._coord.proc = p_login
+        api._coord.plan_procs["task-01"] = p_plan
+        api._coord.aux_procs.add(p_aux)
         api.shutdown()
         deadline = time.time() + 5
         for proc in (p_login, p_plan, p_aux):
@@ -683,8 +683,8 @@ class ShutdownLifecycleTests(unittest.TestCase):
             result = api._run(["worker", "list", "--json"], timeout=3)
         self.assertEqual(result["stdout"], "[]")
         self.assertEqual(result["stderr"], "[i] aux\n")
-        self.assertEqual(api._aux_trees, {}, "正常收尾后不得残留 aux tree 登记")
-        self.assertEqual(api._aux_procs, set(), "兼容进程表也必须清理")
+        self.assertEqual(api._coord.aux_trees, {}, "正常收尾后不得残留 aux tree 登记")
+        self.assertEqual(api._coord.aux_procs, set(), "兼容进程表也必须清理")
         tree.close.assert_called_once_with()
         spawn.assert_called_once()
         self.assertIs(spawn.call_args.kwargs["stdout"], app.subprocess.PIPE)
@@ -706,7 +706,7 @@ class ShutdownLifecycleTests(unittest.TestCase):
         tree.terminate.assert_called_once_with()
         tree.close.assert_called_once_with()
         legacy_kill.assert_not_called()
-        self.assertEqual(api._aux_trees, {})
+        self.assertEqual(api._coord.aux_trees, {})
 
     def test_aux_run_contract_keeps_tree_registration_and_stdio_split(self):
         """_run 的关键收口顺序固定在组合根，避免回到裸 Popen。"""
@@ -730,8 +730,8 @@ class ShutdownLifecycleTests(unittest.TestCase):
         failed = mock.Mock()
         failed.proc = p_failed
         failed.terminate.return_value = False
-        api._aux_trees = {p_owned: owned, p_failed: failed}
-        api._aux_procs = {p_owned, p_failed, p_legacy}
+        api._coord.aux_trees = {p_owned: owned, p_failed: failed}
+        api._coord.aux_procs = {p_owned, p_failed, p_legacy}
         with mock.patch.object(app, "_kill_tree") as kill:
             api.shutdown()
         self.assertEqual({id(call.args[0]) for call in kill.call_args_list},
@@ -863,8 +863,8 @@ class ShutdownBarrierTests(unittest.TestCase):
             self.assertIn("关闭", res.get("text", ""), "%s 拒绝话术要说明正在关闭" % name)
             self.assertNotIn("error", res, "%s 拒绝不是组件码，不得带 error 字段" % name)
         self.assertEqual(popen_calls, [], "四类入口都不得走到 Popen")
-        self.assertFalse(api._checking)
-        self.assertFalse(api._listing)
+        self.assertFalse(api._coord.checking)
+        self.assertFalse(api._coord.listing)
         self.assertIsNone(api._plan, "关闭后不得创建计划")
 
     def test_shutdown_waits_for_inflight_creation_and_reaps_it(self):
@@ -940,12 +940,12 @@ class ShutdownBarrierTests(unittest.TestCase):
     def test_queued_check_refuses_creation_after_closing(self):
         """已排队的 check 在关闭后到达创建点：拒绝创建、恰一次取消终态。"""
         api = self._queued_refusal(lambda api: api._do_check(), "check")
-        self.assertFalse(api._checking, "finally 必须清「检查中」标记")
+        self.assertFalse(api._coord.checking, "finally 必须清「检查中」标记")
 
     def test_queued_list_refuses_creation_after_closing(self):
         """已排队的 list 在关闭后到达创建点：拒绝创建、恰一次取消终态。"""
         api = self._queued_refusal(lambda api: api._do_list(), "activities")
-        self.assertFalse(api._listing, "finally 必须清「拉列表」标记")
+        self.assertFalse(api._coord.listing, "finally 必须清「拉列表」标记")
 
     def test_plan_task_refuses_creation_after_closing(self):
         """计划任务在关闭后到达创建点：_run_plan_task 抛关闭拒绝（取消语义）。"""
@@ -1048,8 +1048,8 @@ class ShutdownBarrierTests(unittest.TestCase):
         plan = mock.Mock()
         api._plan = plan
         p_login, p_plan = _FakeProc(pid=1001), _FakeProc(pid=1002)
-        api._proc = p_login
-        api._plan_procs["task-01"] = p_plan
+        api._coord.proc = p_login
+        api._coord.plan_procs["task-01"] = p_plan
         kills = []
         barrier = threading.Barrier(2)
 
@@ -1240,8 +1240,8 @@ class ShutdownAcceptTests(unittest.TestCase):
         plan = mock.Mock()
         api._plan = plan
         p_login, p_plan = _FakeProc(pid=2001), _FakeProc(pid=2002)
-        api._proc = p_login
-        api._plan_procs["task-01"] = p_plan
+        api._coord.proc = p_login
+        api._coord.plan_procs["task-01"] = p_plan
         kills = []
         entered, release = threading.Event(), threading.Event()
 
@@ -1273,7 +1273,7 @@ class ShutdownAcceptTests(unittest.TestCase):
             self.assertTrue(d1.is_set() and d2.is_set(), "释放后两个调用都必须退出")
         plan.stop.assert_called_once_with()
         self.assertEqual(kills, [p_plan, p_login], "每个登记 PID 恰收一次")
-        self.assertTrue(api._shutdown_done_event.is_set(), "完成信号由收尾 finally 发出")
+        self.assertTrue(api._coord.shutdown_done_event.is_set(), "完成信号由收尾 finally 发出")
 
 
 class RuntimeCheckTests(unittest.TestCase):

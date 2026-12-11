@@ -98,12 +98,11 @@ class Coordinator:
 
 
 class CoordinatorFields:
-    """把协调对象的状态以拆分前的旧字段名暴露给组合根的显式代理。
+    """拆分前旧字段名的显式代理，只剩 app.py 里 _run_plan_task 的三处传参在用。
 
-    `Api` 继承本类后，`api._closing`、`api._plan_procs` 这些旧名字的读写
-    （含整表替换 `api._plan_procs = {...}`）语义与拆分前完全一致，动作代码
-    一行不用改；状态的**唯一**归属仍是 `Coordinator`。属性放在这里而不是
-    `app.py`，是为了不让纯转发的样板把外观文件再次撑大。
+    组合根与测试已直接读写 `api._coord`，新代码不要再写 `api._closing` 这类旧名。
+    本类暂留，是因为架构测试按类名核对 Api 的成员索引、发版测试按源码文本锁着
+    其中一处传参；组合根那一批连同这两条断言一起删。状态的唯一归属是 `Coordinator`。
     """
 
     # 组合根在实例上挂 Coordinator；这里只声明类型、不带值，让静态检查认得下面的转发属性。

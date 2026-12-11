@@ -49,6 +49,7 @@
 - 业务时钟也在构造时传：`Api(clock=...)`。用例要钉住当前时刻或切换可用与否，用 `fixtures/business_clock.py` 的 `OverridableClock` 包住原时钟再传进去，中途用 `clock.set(...)` 或 `with clock.override(...)` 改；不要再给 `api._clock_now`、`api._clock_ready` 打补丁。演示模式下业务时钟服务不读时钟，这时要钉时刻只能替换 `app.school_time_text`。
 - 起一次性 worker 的出口同理：传 `Api(..., run_worker=替身)`，替身收 `(args, timeout)`、返回 worker 回包字典；不传就是真实的 `WorkerService.run`。不要再给 `api._run` 或 `app.Api._run` 打补丁。用例中途要换回包就传 `PortSpy`；要先走真实出口，构造后把它的 `target` 设成 `api._worker_service.run`。
 - 窗口对象、托盘和 hidden、minimized、close_approved 三个标志只在 `api._desktop_window` 上，Api 不再代理 `_window` 等旧字段名，测试直接读写这个服务；托盘建不建得起来看 `app.make_tray_icon` 返回的托盘图标 `start()` 的结果，要模拟就替换这个工厂。
+- 忙碌位（closing、cancelling、checking、listing、advanced_busy）、worker 进程与进程登记表只在协调对象 `api._coord` 上，测试直接读写它，不要再用 `api._closing`、`api._plan_procs` 这类旧名；Api 上的旧名代理只为两条按名字锁着的断言暂留。
 
 ### 界面测试
 

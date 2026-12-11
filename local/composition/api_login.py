@@ -113,7 +113,7 @@ class ApiLoginMixin:
                     "text": "演示模式不联网：这里不会打开学校登录页。"
                             "要看真实登录，请不带 --demo 启动。"}
         with self._lock:
-            if self._closing:
+            if self._coord.closing:
                 # 不带 error 码：前端不得把关闭取消当成组件问题挂横幅
                 return {"ok": False, "text": "程序正在关闭，已取消本次登录"}
             if self._plan and self._plan.published_status() in {"running", "ready"}:

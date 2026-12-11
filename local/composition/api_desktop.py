@@ -232,8 +232,8 @@ class ApiDesktopMixin:
         if plan:
             return self.stop_plan(plan.plan_id)
         with self._lock:
-            proc = self._proc
-            tree = self._proc_tree
+            proc = self._coord.proc
+            tree = self._coord.proc_tree
         if tree is not None and tree.proc.poll() is None:
             tree.terminate()
             self._emit("log", "已请求停止")
@@ -242,10 +242,10 @@ class ApiDesktopMixin:
             # 受管树对应的进程早已退出（例如中继刚收尾）：不再回「已请求停止」。
             # 清掉旧树引用，并顺手收走可能残留的后代（Job 句柄关闭即整树结束）。
             with self._lock:
-                if self._proc_tree is tree:
-                    self._proc_tree = None
-                if self._proc is tree.proc:
-                    self._proc = None
+                if self._coord.proc_tree is tree:
+                    self._coord.proc_tree = None
+                if self._coord.proc is tree.proc:
+                    self._coord.proc = None
                 if self._relay_proc_tree is tree:
                     self._relay_proc_tree = None
             tree.terminate()

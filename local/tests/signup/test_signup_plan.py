@@ -413,8 +413,8 @@ class ApiBusyLockTests(unittest.TestCase):
         self.assertIn("先停止", plan_res["text"])
 
         api._plan = FakePlan("stopped")
-        api._proc = None
-        api._plan_procs = {}
+        api._coord.proc = None
+        api._coord.plan_procs = {}
         self.assertFalse(api._is_busy_locked(), "计划停止后必须解除占用")
 
     def test_run_plan_task_rewrites_past_open_time_to_now(self):
@@ -609,13 +609,13 @@ class WorkerStopLifecycleTests(unittest.TestCase):
             self.assertTrue(res["ok"], res)
             plan_id = res["plan_id"]
             budget = time.time() + 10
-            while time.time() < budget and (not api._plan_procs
+            while time.time() < budget and (not api._coord.plan_procs
                                             or (needs_grandchild and not pidfile.exists())):
                 time.sleep(0.02)
-            self.assertTrue(api._plan_procs, "worker 进程必须先跑起来")
+            self.assertTrue(api._coord.plan_procs, "worker 进程必须先跑起来")
             if needs_grandchild:
                 self.assertTrue(pidfile.exists(), "孙进程 pid 文件必须出现")
-            task_id = next(iter(api._plan_procs))
+            task_id = next(iter(api._coord.plan_procs))
             grandchild_pid = int(pidfile.read_text().strip()) if needs_grandchild else 0
         return patcher, captured, plan_id, task_id, grandchild_pid
 
@@ -631,7 +631,7 @@ class WorkerStopLifecycleTests(unittest.TestCase):
         patcher, captured, plan_id, task_id, grandchild_pid = \
             self._start_and_wait_worker(api, self.FAKE_WORKER)
 
-        proc = api._plan_procs[task_id]
+        proc = api._coord.plan_procs[task_id]
         t0 = time.time()
         with patcher:
             first = api.stop_plan(plan_id)
@@ -657,7 +657,7 @@ class WorkerStopLifecycleTests(unittest.TestCase):
         self.assertEqual(done[0]["status"], "stopped")
         task_states = {p["task_id"]: p["status"] for kind, p in captured if kind == "task"}
         self.assertEqual(task_states[task_id], "canceled")
-        self.assertEqual(api._plan_procs, {}, "计划结束后进程表必须清空")
+        self.assertEqual(api._coord.plan_procs, {}, "计划结束后进程表必须清空")
         self.assertFalse(api._is_busy_locked(), "结束后必须解除 busy 锁")
 
     def test_worker_failure_exit_code_is_preserved(self):
@@ -682,7 +682,7 @@ class WorkerStopLifecycleTests(unittest.TestCase):
         self.assertEqual(task["status"], "failed")
         self.assertEqual(task["code"], 2, "失败退出码 2 必须透传给界面")
         self.assertIn("名额已满", task["reason"])
-        self.assertEqual(api._plan_procs, {})
+        self.assertEqual(api._coord.plan_procs, {})
         self.assertFalse(api._is_busy_locked())
 
 

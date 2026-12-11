@@ -91,26 +91,26 @@ def put(api, column):
     每一列只设置门禁真正读到的那个字段；不改别的忙碌位，保证一格只考一个条件。
     """
     if column == "closing":
-        api._closing = True
+        api._coord.closing = True
     elif column == "cancelling":
-        api._cancelling = True
+        api._coord.cancelling = True
     elif column == "checking":
-        api._checking = True
+        api._coord.checking = True
         api._check_request_id = "rid-busy"
     elif column == "listing":
-        api._listing = True
+        api._coord.listing = True
         api._list_request_id = "rid-busy"
     elif column == "worker":
-        api._proc = _AliveProc()
+        api._coord.proc = _AliveProc()
     elif column == "plan":
         api._plan = _RunningPlan()
     elif column == "plan_procs":
         # 只摆计划任务进程登记表，不碰 _plan（构造后本来就是 None）：
         # login/grab 走 _spawn 的 G1、start_plan/cancel/组件下载安装/自动重登
         # 各自的门读 _plan_procs；check/list/移除/手机/手工重登/更新不读它
-        api._plan_procs = {"task-1": _AliveProc()}
+        api._coord.plan_procs = {"task-1": _AliveProc()}
     elif column == "advanced":
-        api._advanced_busy = True
+        api._coord.advanced_busy = True
     elif column == "tunnel":
         # app.py 里「Cloudflare 拉起隧道中」的字段名
         api._cloudflare_starting = True

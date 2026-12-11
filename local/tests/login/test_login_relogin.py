@@ -783,7 +783,7 @@ class BusyStartTests(_ApiCase):
         with mock.patch.object(self.local_app._credential_store, "load",
                                lambda *a, **k: {"username": _FAKE_USER,
                                                 "password": _FAKE_PASSWORD}):
-            self.api._listing = True
+            self.api._coord.listing = True
             self.api._auto_relogin.observe_check("expired")
             self.api._auto_relogin.tick()
             snapshot = self.api._auto_relogin.snapshot()
@@ -791,7 +791,7 @@ class BusyStartTests(_ApiCase):
             self.assertNotEqual(snapshot["state"], "backoff", "busy 不该进退避")
             self.assertEqual(snapshot["retry_in"], 0)
             self.assertEqual(relay.begin.call_args_list, [])
-            self.api._listing = False
+            self.api._coord.listing = False
             self.api._auto_relogin.tick()
             self.assertEqual(len(relay.begin.call_args_list), 1,
                              "拉列表一结束就该重试，不白等 60 秒")

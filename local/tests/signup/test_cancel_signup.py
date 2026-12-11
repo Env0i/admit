@@ -547,28 +547,29 @@ class ApiCancelSignupTests(unittest.TestCase):
 
     # ---- 互斥（X3）
     def test_busy_when_plan_running_refreshing_or_other_work(self):
+        coord = self.api._coord
         cases = [
-            ("plan_running", "_plan", _FakePlan("running"), None),
-            ("plan_running", "_plan", _FakePlan("ready"), None),
-            ("refreshing", "_listing", True, False),
-            ("refreshing", "_checking", True, False),
-            ("task_running", "_proc", _FakeProc(), None),
-            ("cancelling", "_cancelling", True, False),
+            ("plan_running", self.api, "_plan", _FakePlan("running"), None),
+            ("plan_running", self.api, "_plan", _FakePlan("ready"), None),
+            ("refreshing", coord, "listing", True, False),
+            ("refreshing", coord, "checking", True, False),
+            ("task_running", coord, "proc", _FakeProc(), None),
+            ("cancelling", coord, "cancelling", True, False),
         ]
-        for reason, attr, val, reset in cases:
+        for reason, owner, attr, val, reset in cases:
             with self.subTest(reason=reason, attr=attr):
-                setattr(self.api, attr, val)
+                setattr(owner, attr, val)
                 try:
                     got = self.api.cancel_signup("act-signed")
                 finally:
-                    setattr(self.api, attr, reset)
+                    setattr(owner, attr, reset)
                 self.assertEqual((got["ok"], got["kind"], got["reason"]), (False, "busy", reason))
                 self.assertTrue(got["message"])
         self.assertEqual(self.run_calls, [], "忙碌时不起 worker")
 
     def test_finished_plan_does_not_block(self):
         self.api._plan = _FakePlan("completed")
-        self.api._plan_procs["t"] = _FakeProc(alive=False)
+        self.api._coord.plan_procs["t"] = _FakeProc(alive=False)
         self.assertTrue(self.api.cancel_signup("act-signed")["ok"])
 
     def test_cancelling_blocks_refresh_login_and_start_plan(self):
@@ -597,13 +598,13 @@ class ApiCancelSignupTests(unittest.TestCase):
         self.assertFalse(seen["start"]["ok"])
         self.assertIn("在运行", seen["start"]["text"])
         # 取消结束后忙碌标记放开
-        self.assertFalse(self.api._cancelling)
+        self.assertFalse(self.api._coord.cancelling)
         self.assertFalse(self.api._is_busy())
 
     def test_busy_flag_is_released_when_the_worker_blows_up(self):
         self.worker_reply = RuntimeError("boom")
         self.assertEqual(self.api.cancel_signup("act-signed"), {"ok": False, "kind": "unknown"})
-        self.assertFalse(self.api._cancelling)
+        self.assertFalse(self.api._coord.cancelling)
         self.assertFalse(self.api._is_busy())
 
     # ---- 起 worker

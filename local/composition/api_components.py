@@ -127,7 +127,7 @@ class ApiComponentsMixin:
     # ---------- 更新（状态与用例在 application.desktop.update_service） ----------
     def _update_is_closing(self) -> bool:
         """读一个布尔值在 CPython 里是原子的；这里不拿 Api 锁，是为了不让「服务锁 → Api 锁」嵌套。"""
-        return bool(self._closing)
+        return bool(self._coord.closing)
 
     def check_update(self, request_id: str) -> dict:
         """只登记轻量后台查询，不在桥接线程等待网络，也不改变报名门禁。"""

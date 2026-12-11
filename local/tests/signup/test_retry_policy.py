@@ -785,7 +785,7 @@ class WorkerLifecycleTests(_WorkerCase):
         self.assertEqual(result["stop_reason"], "retry_duration")
         self.assertLessEqual(elapsed, 0.5 + self.GRACE + 2.0,
                              "静默不退出的 worker 必须被监督收走")
-        self.assertEqual(api._plan_procs, {})
+        self.assertEqual(api._coord.plan_procs, {})
 
     def test_slow_output_does_not_block_supervision(self):
         api, result, events, elapsed, _, _, _ = self._run_task("slow_output", retry_for=1)
@@ -793,7 +793,7 @@ class WorkerLifecycleTests(_WorkerCase):
         self.assertLessEqual(elapsed, 0.5 + self.GRACE + 2.0)
         self.assertTrue(any("tick" in str(payload) for kind, payload in events),
                         "慢输出仍要被读线程消费，不能卡住监督")
-        self.assertEqual(api._plan_procs, {})
+        self.assertEqual(api._coord.plan_procs, {})
 
     def test_parent_exit_with_grandchild_holding_pipe_ends_bounded(self):
         api, result, _, elapsed, pid_file, _, _ = self._run_task("parent_exit", retry_for=1)
@@ -802,7 +802,7 @@ class WorkerLifecycleTests(_WorkerCase):
                          "父已退出且无终态、也没有提交过：按重试时长收尾")
         self.assertLessEqual(elapsed, 0.5 + self.GRACE + 2.0,
                              "孙进程持管道不得把监控拖到永久等待")
-        self.assertEqual(api._plan_procs, {}, "进程表必须清空，否则 busy 永远不释放")
+        self.assertEqual(api._coord.plan_procs, {}, "进程表必须清空，否则 busy 永远不释放")
         self.assertTrue(pid_file.exists(), "装置应记录孙进程 PID")
         grandchild = int(pid_file.read_text(encoding="utf-8").strip())
         deadline = time.time() + 2.0
@@ -823,7 +823,7 @@ class WorkerLifecycleTests(_WorkerCase):
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["attempts"], 2)
         self.assertLess(elapsed, 3.0, "正常完成必须立刻撤销监督，不等 30 秒截止")
-        self.assertEqual(api._plan_procs, {})
+        self.assertEqual(api._coord.plan_procs, {})
 
     def test_cancel_and_deadline_together_return_once(self):
         api, result, _, elapsed, _, _, _ = self._run_task(
@@ -831,7 +831,7 @@ class WorkerLifecycleTests(_WorkerCase):
         self.assertIn(result["status"], {"canceled", "failed"},
                       "取消与截止同时到达只能有一个终态")
         self.assertLessEqual(elapsed, 0.5 + self.GRACE + 2.0)
-        self.assertEqual(api._plan_procs, {})
+        self.assertEqual(api._coord.plan_procs, {})
 
     def test_plan_done_once_and_busy_released(self):
         """整计划跑一遍：监督收走后 plan_done 恰一次、busy 解除。"""
@@ -861,7 +861,7 @@ class WorkerLifecycleTests(_WorkerCase):
                      {"success", "already_signed", "failed", "canceled"}]
         self.assertEqual(len(terminals), 1, "本场终态必须恰一次")
         self.assertFalse(api._is_busy(), "监督收走后 busy 必须解除")
-        self.assertEqual(api._plan_procs, {})
+        self.assertEqual(api._coord.plan_procs, {})
         # F5/bootstrap 要能恢复最后一个计划的结论：另存一份终态快照
         self.assertIsNone(api._plan, "当前计划仍按旧契约清空")
         self.assertIsNotNone(api._last_plan, "plan_done 后必须留下终态快照")
@@ -944,7 +944,7 @@ class WorkerOwnershipTests(_WorkerCase):
                     "job_marker", retry_for=1, expect_spawn_failure=True)
                 self.assertFalse(mark.exists(),
                                  "归属失败时 worker 主体不得执行（%s）" % name)
-                self.assertEqual(api._plan_procs, {}, "失败后进程表必须为空")
+                self.assertEqual(api._coord.plan_procs, {}, "失败后进程表必须为空")
                 self.assertFalse(api._is_busy(), "失败后不得留下忙状态")
 
     def test_cancel_before_spawn_completes_returns_single_terminal(self):
@@ -953,7 +953,7 @@ class WorkerOwnershipTests(_WorkerCase):
             "silent", retry_for=1, cancel_after=0.0)
         self.assertIn(result["status"], {"canceled", "failed"})
         self.assertLessEqual(elapsed, 0.5 + self.GRACE + 3.0)
-        self.assertEqual(api._plan_procs, {})
+        self.assertEqual(api._coord.plan_procs, {})
         self.assertEqual(result["attempts"], 0, "没有提交过就不能记次数")
 
     def test_deadline_already_passed_supervises_immediately(self):
@@ -961,7 +961,7 @@ class WorkerOwnershipTests(_WorkerCase):
         api, result, _, elapsed, _, _, _ = self._run_task("silent", retry_for=1)
         self.assertEqual(result["stop_reason"], "retry_duration")
         self.assertLessEqual(elapsed, 0.5 + self.GRACE + 2.0)
-        self.assertEqual(api._plan_procs, {})
+        self.assertEqual(api._coord.plan_procs, {})
 
 
 class StopPreservesFactsTests(_WorkerCase):

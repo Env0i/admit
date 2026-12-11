@@ -2237,6 +2237,9 @@ class _FakeApi:
 
     def __init__(self):
         self._lock = threading.RLock()
+        # 生产 Api 的忙碌位在协调对象 api._coord 上，被抽出的 login 经它读 closing；
+        # 替身自己就有 closing/checking 等属性，所以协调对象就是它自己
+        self._coord = self
         self._closing = False
         self._checking = False
         self._listing = False

@@ -524,14 +524,14 @@ class CheckGateContractTests(unittest.TestCase):
             self.assertIn(needle, res["text"], "%s 的拒绝理由要给出下一步" % result)
         # 检查进行中：同样拒绝，避免拿到半截结论就开始
         api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock()))
-        api._checking = True
+        api._coord.checking = True
         res = api.start_plan([dict(item) for item in items])
         self.assertFalse(res["ok"])
         self.assertIn("正在检查登录态", res["text"])
         # 上一轮 valid + 新一轮检查进行中：仍拒绝（refresh 不清旧 valid，门禁必须显式排除 checking）
         api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock()))
         api._last_check = {"result": "valid", "checked_at": 0.0}
-        api._checking = True
+        api._coord.checking = True
         res = api.start_plan([dict(item) for item in items])
         self.assertFalse(res["ok"], "新一轮检查完成前不得放行真实计划")
         self.assertIn("正在检查登录态", res["text"])

@@ -1723,7 +1723,7 @@ class PhoneReloginTakeoverTests(unittest.TestCase):
             self.api.check("r-1")
             for _ in range(500):
                 with self.api._lock:
-                    running = self.api._checking
+                    running = self.api._coord.checking
                 if running:
                     break
                 time.sleep(0.01)
@@ -1731,7 +1731,7 @@ class PhoneReloginTakeoverTests(unittest.TestCase):
             self.assertEqual(skipped.get("skipped"), "已在检查登录态")
             gate.set()
             for _ in range(500):
-                if len(calls) >= 2 and not self.api._checking:
+                if len(calls) >= 2 and not self.api._coord.checking:
                     break
                 time.sleep(0.01)
         finally:
@@ -3742,20 +3742,20 @@ class UpdateStagingProtectionTests(unittest.TestCase):
         """U10：受管树对应的进程早已退出，stop 不能再回「已请求停止」，并要清掉旧树。"""
         tree = mock.Mock()
         tree.proc.poll.return_value = 0
-        self.api._proc = tree.proc
-        self.api._proc_tree = tree
+        self.api._coord.proc = tree.proc
+        self.api._coord.proc_tree = tree
         result = self.api.stop()
         self.assertFalse(result["ok"], result)
         self.assertEqual(result["text"], "当前没有在跑的任务")
-        self.assertIsNone(self.api._proc_tree)
-        self.assertIsNone(self.api._proc)
+        self.assertIsNone(self.api._coord.proc_tree)
+        self.assertIsNone(self.api._coord.proc)
 
     def test_stop_still_terminates_a_live_worker_tree(self):
         tree = mock.Mock()
         tree.proc.poll.return_value = None
         tree.terminate.return_value = True
-        self.api._proc = tree.proc
-        self.api._proc_tree = tree
+        self.api._coord.proc = tree.proc
+        self.api._coord.proc_tree = tree
         self.assertEqual(self.api.stop(), {"ok": True})
         tree.terminate.assert_called_once_with()
 
@@ -3766,11 +3766,11 @@ class UpdateStagingProtectionTests(unittest.TestCase):
         with mock.patch.object(self.app, "worker_problem", return_value=""), \
                 mock.patch.object(self.app, "spawn_owned", return_value=tree):
             self.api._spawn_relay_worker(["relay-worker"])
-        self.assertIs(self.api._proc_tree, tree)
+        self.assertIs(self.api._coord.proc_tree, tree)
         self.api._relay = mock.Mock()
         self.api._relay.state.return_value = {}
         self.api._relay_finished()
-        self.assertIsNone(self.api._proc_tree)
+        self.assertIsNone(self.api._coord.proc_tree)
         tree.close.assert_called_once_with()
 
 

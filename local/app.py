@@ -417,10 +417,11 @@ class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDes
           _login_recovery.LoginFields, _activity_list_service.ActivityListFields,
           _plan_service.PlanFields, _clock_service.ClockFields,
           _relogin_entry.ReloginEntryFields, _autostart_service.AutostartFields, _diagnostic_service.DiagnosticFields):
-    # ---------- 协调对象字段的兼容代理 ----------
-    # 忙碌状态、进程登记表与关停 Event 已归 application.coordination.Coordinator；
-    # 旧字段名的显式 property + setter 由 CoordinatorFields 继承进来（含整表替换
-    # `api._plan_procs = {...}`），动作代码与夹具一行不用改。
+    # ---------- 协调对象字段 ----------
+    # 忙碌位、进程登记表与关停 Event 只在 application.coordination.Coordinator
+    # （self._coord）上，组合根与测试都直接读写它。CoordinatorFields 的旧名代理暂留，
+    # 只剩下面 _run_plan_task 的三处传参在用：发版测试按源码文本锁着其中一处，
+    # 架构测试按类名核对成员索引，组合根那一批连同这两条断言一起改。
 
     def __init__(self, clock=None, emit=None, log_event=None, terms_gate=None,
                  run_worker=None) -> None:

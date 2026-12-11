@@ -586,14 +586,14 @@ class UpdateBridgeTests(unittest.TestCase):
             self.assertFalse(self.api.check_update("bad id")["ok"])
             self.assertFalse(self.api.update_download("bad id")["ok"])
             self.assertFalse(self.api.update_launch("bad id")["ok"])
-            self.api._closing = True
+            self.api._coord.closing = True
             self.assertFalse(self.api.check_update("request")["ok"])
             self.assertFalse(self.api.update_download("request")["ok"])
             self.assertFalse(self.api.update_launch("request")["ok"])
         thread.assert_not_called()
 
     def test_closing_drops_result_event(self):
-        self.api._closing = True
+        self.api._coord.closing = True
         with patch.object(local_app, "check_latest_release", return_value={"state": "current"}):
             self.api._do_check_update("request")
         self.api._emit.assert_not_called()
