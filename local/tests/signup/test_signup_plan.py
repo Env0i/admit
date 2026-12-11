@@ -595,7 +595,7 @@ class WorkerStopLifecycleTests(unittest.TestCase):
         captured = []
         self.emit_spy.target = lambda kind, payload: captured.append((kind, payload))
         # 本测试只验证停止生命周期：先给一个 valid 的登录结论，越过登录门禁
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
 
         at = (datetime.now(BEIJING_TZ).replace(tzinfo=None) - timedelta(seconds=5)).strftime("%Y-%m-%d %H:%M:%S")
         row = activity("a", at, "2026-10-23 12:00:00", "2026-10-23 13:00:00")
@@ -1226,7 +1226,7 @@ class PlanAdmissionTests(unittest.TestCase):
                 "signed": False}
         item.update(override)
         api._activity_list.activities = {item["id"]: dict(item)}
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
         return item
 
     def _fake_coordinator(self, app):
@@ -1361,7 +1361,7 @@ class StartAdmissionConcurrencyTests(unittest.TestCase):
                 "act_start": "2099-01-03 09:00:00", "act_end": "2099-01-03 11:00:00",
                 "signed": False}
         api._activity_list.activities = {"a1": dict(item)}
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
         return item
 
     def _inst(self, plan_id):
@@ -1561,7 +1561,7 @@ class SignedResultReconciliationTests(unittest.TestCase):
                 "act_start": start, "act_end": end, "signed": False}
         item.update(override)
         api._activity_list.activities[aid] = dict(item)
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
         return item
 
     class _FakePlan:
@@ -1715,7 +1715,7 @@ class CoordinatorLockOrderTests(unittest.TestCase):
             "sign_end": "2099-01-02 09:00:00",
             "act_start": "2099-01-03 09:00:00", "act_end": "2099-01-03 11:00:00",
             "signed": False}}
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
         holder = {}
         release = threading.Event()
         if hold:

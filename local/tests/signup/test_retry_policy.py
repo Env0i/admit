@@ -281,7 +281,7 @@ class WorkerTelemetryFlowTests(unittest.TestCase):
         events = []
         self.emit_spy.target = lambda kind, payload: events.append((kind, payload))
         # 本类只验证重试策略链路：先给一个 valid 的登录结论，越过登录门禁
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
 
         original = local_app.worker_command
 
@@ -838,7 +838,7 @@ class WorkerLifecycleTests(_WorkerCase):
         events = []
         api = stop_auto_relogin_on_cleanup(self, self.app.Api(
             clock=TestWallClock(), emit=lambda kind, payload: events.append((kind, payload))))
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
         at = (datetime.now(BEIJING_TZ).replace(tzinfo=None) - timedelta(seconds=5)).strftime("%Y-%m-%d %H:%M:%S")
         sign_end = (datetime.now(BEIJING_TZ).replace(tzinfo=None) + timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
         row = activity("a1", at, "2026-10-23 12:00:00", "2026-10-23 13:00:00",

@@ -40,6 +40,7 @@ TESTS_DIR = Path(__file__).resolve().parents[1]
 if str(TESTS_DIR) not in sys.path:
     sys.path.insert(0, str(TESTS_DIR))
 from fixtures.business_clock import TestWallClock  # noqa: E402
+from fixtures import busy_states  # noqa: E402
 from fixtures.api_threads import stop_auto_relogin_on_cleanup  # noqa: E402
 from infrastructure.clock.time_contract import configure_time_source  # noqa: E402
 configure_time_source(time.time)   # 旧用例显式注入本机时钟；时钟用例自行注入 Fake
@@ -399,6 +400,19 @@ class LoginStateContractTests(unittest.TestCase):
         self.assertEqual(app._check_result({"session_present": True}, -1, "[X] 执行超时（90 秒）"), "unknown")
         self.assertEqual(app._check_result({"session_present": True}, 1, "[X] URLError timed out"), "unknown")
 
+    def test_bootstrap_reports_the_last_login_check(self):
+        """bootstrap 的「上次校验」取自登录服务里最近一次检查结论，界面据此显示登录态。"""
+        app = self._app()
+        api = busy_states.build(self)
+        # 生命周期单例构造即起心跳线程、飞书配置读真实 CONFIG_FILE：都换成隔离的替身
+        for name, value in (("CONFIG_FILE", app.DATA_DIR / "config.json"),
+                            ("get_lifecycle", lambda *a, **k: mock.Mock(snapshot=dict))):
+            patcher = mock.patch.object(app, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        api._login_recovery.last_check = {"result": "expired"}
+        self.assertEqual(api.bootstrap()["login"]["last_check_state"], "expired")
+
 
 class CheckGateContractTests(unittest.TestCase):
     """check 归因与开始门禁：网络异常不得误判 expired；未确认登录不能开始真实计划。"""
@@ -518,7 +532,7 @@ class CheckGateContractTests(unittest.TestCase):
                                ("none", "还没有登录"),
                                ("expired", "重新登录")):
             api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock()))
-            api._last_check = {"result": result, "checked_at": 0.0}
+            api._login_recovery.last_check = {"result": result, "checked_at": 0.0}
             res = api.start_plan([dict(item) for item in items])
             self.assertFalse(res["ok"], "%s 必须拒绝开始真实计划" % result)
             self.assertIn(needle, res["text"], "%s 的拒绝理由要给出下一步" % result)
@@ -530,7 +544,7 @@ class CheckGateContractTests(unittest.TestCase):
         self.assertIn("正在检查登录态", res["text"])
         # 上一轮 valid + 新一轮检查进行中：仍拒绝（refresh 不清旧 valid，门禁必须显式排除 checking）
         api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock()))
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
         api._coord.checking = True
         res = api.start_plan([dict(item) for item in items])
         self.assertFalse(res["ok"], "新一轮检查完成前不得放行真实计划")
@@ -544,7 +558,7 @@ class CheckGateContractTests(unittest.TestCase):
                              "demo 放行的只是登录门禁，不是所有校验")
         # valid：越过登录门禁，走到计划校验层
         api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock()))
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
         res = api.start_plan([dict(item) for item in items])
         self.assertFalse(res["ok"])
         self.assertNotIn("登录", res.get("text", ""))
@@ -553,7 +567,7 @@ class CheckGateContractTests(unittest.TestCase):
         """报名截止是硬门禁：已截止活动即使通过登录门禁也不能进入 worker。"""
         app = self._app()
         api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock()))
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
         past_end = (datetime.now() - timedelta(hours=1)).strftime("%Y-%m-%d %H:%M:%S")
         closed = {"id": "c1", "name": "已截止活动", "sign_start": "2000-01-01 09:00:00",
                   "sign_end": past_end, "act_start": "2099-01-03 09:00:00",

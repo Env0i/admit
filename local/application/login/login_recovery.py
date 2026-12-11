@@ -46,17 +46,24 @@ class LoginRecovery:
         self._coordination = coordination
         self._lock = lock
         self._ports = ports
+        # 最近一次 check 的四态结论：start_plan 的放行/拒绝只信它
         self.last_check: dict[str, Any] = {}
+        # 去重期间又被要求刷新的标记：本轮收尾时补查一次，重登成功后的刷新
+        # 不能被「已在检查」静默丢掉（只补一次，不排循环）
         self.check_again = False
+        # 在途请求 ID：去重跳过时界面才能对上账（R11）
         self.check_request_id = ""
         self.check_last = {"request_id": "", "payload": None}
         self.relay_proc_tree = None
+        # 最近一次自动登录发起时刻（单调钟）：成功/失败落盘日志时算整轮耗时
         self.auto_relogin_started_at = None
         self.relay_creds_source = ""
         self.pending_save = None
         self.once_creds_rejected = False
+        # 登录失效推飞书：本次运行里校验过有效，之后变成失效才推；同一次失效只推一次
         self.login_seen_valid = False
         self.expiry_pushed = False
+        # 同一段失效只落一次 login_expired_detected：检查每 60 秒一轮，不重复刷日志
         self.login_expired_logged = False
 
     def note_conclusion(self, conclusion):
@@ -264,65 +271,3 @@ class LoginRecovery:
             payload["recover_block"] = block
         payload.update(self._ports["auto_view"](result == "expired"))
         self._ports["emit"]("check", payload)
-
-
-class LoginFields:
-    # 组合根在实例上挂 LoginRecovery；这里只声明类型、不带值，让静态检查认得下面的转发属性。
-    _login_recovery: LoginRecovery
-
-    @property
-    def _relay_proc_tree(self): return self._login_recovery.relay_proc_tree
-    @_relay_proc_tree.setter
-    def _relay_proc_tree(self, value): self._login_recovery.relay_proc_tree = value
-    @property
-    def _auto_relogin_started_at(self): return self._login_recovery.auto_relogin_started_at
-    @_auto_relogin_started_at.setter
-    def _auto_relogin_started_at(self, value): self._login_recovery.auto_relogin_started_at = value
-    @property
-    def _relay_creds_source(self): return self._login_recovery.relay_creds_source
-    @_relay_creds_source.setter
-    def _relay_creds_source(self, value): self._login_recovery.relay_creds_source = value
-    @property
-    def _pending_save(self): return self._login_recovery.pending_save
-    @_pending_save.setter
-    def _pending_save(self, value): self._login_recovery.pending_save = value
-    @property
-    def _once_creds_rejected(self): return self._login_recovery.once_creds_rejected
-    @_once_creds_rejected.setter
-    def _once_creds_rejected(self, value): self._login_recovery.once_creds_rejected = value
-    @property
-    def _login_seen_valid(self): return self._login_recovery.login_seen_valid
-    @_login_seen_valid.setter
-    def _login_seen_valid(self, value): self._login_recovery.login_seen_valid = value
-    @property
-    def _expiry_pushed(self): return self._login_recovery.expiry_pushed
-    @_expiry_pushed.setter
-    def _expiry_pushed(self, value): self._login_recovery.expiry_pushed = value
-    @property
-    def _login_expired_logged(self): return self._login_recovery.login_expired_logged
-    @_login_expired_logged.setter
-    def _login_expired_logged(self, value): self._login_recovery.login_expired_logged = value
-    @property
-    def _last_check(self): return self._login_recovery.last_check
-    @_last_check.setter
-    def _last_check(self, value): self._login_recovery.last_check = value
-    @_last_check.deleter
-    def _last_check(self): del self._login_recovery.last_check
-    @property
-    def _check_again(self): return self._login_recovery.check_again
-    @_check_again.setter
-    def _check_again(self, value): self._login_recovery.check_again = value
-    @_check_again.deleter
-    def _check_again(self): del self._login_recovery.check_again
-    @property
-    def _check_request_id(self): return self._login_recovery.check_request_id
-    @_check_request_id.setter
-    def _check_request_id(self, value): self._login_recovery.check_request_id = value
-    @_check_request_id.deleter
-    def _check_request_id(self): del self._login_recovery.check_request_id
-    @property
-    def _check_last(self): return self._login_recovery.check_last
-    @_check_last.setter
-    def _check_last(self, value): self._login_recovery.check_last = value
-    @_check_last.deleter
-    def _check_last(self): del self._login_recovery.check_last

@@ -164,6 +164,18 @@ class EventPublisherTests(unittest.TestCase):
         self.assertEqual((got["skipped"], got["request_id"], got.get("result")),
                          ("已经在拉活动列表", "rid-1", {"items": [{"id": "act-1"}], "request_id": "rid-1"}))
 
+    def test_real_api_replays_the_last_check_result_to_a_merged_check(self):
+        """真实接线：推给窗口的登录检查结论补上在途请求 ID、记进登录服务，合并在途的检查能把它带回去。"""
+        api = busy_states.build(self)
+        api._desktop_window.window = SimpleNamespace(evaluate_js=lambda js: None)
+        api._login_recovery.check_request_id = "rid-c"
+        api._events.emit("check", {"state": "valid"})
+        api._coord.checking = True
+        self.addCleanup(setattr, api._coord, "checking", False)
+        got = api.check("rid-2")
+        self.assertEqual((got["skipped"], got["request_id"], got.get("result")),
+                         ("已在检查登录态", "rid-c", {"state": "valid", "request_id": "rid-c"}))
+
 
 class EventLogTests(unittest.TestCase):
     """日志出口：演示模式不写；学校时间取不到就退回本机时间；时间戳后接与 worker 同源的事件行。"""
@@ -3028,7 +3040,7 @@ class OnceCredentialAutoReloginTests(unittest.TestCase):
             {"kind": "failed", "flow_id": flow_id, "error": "bad_password"}))
         worker.stdout.close()
         self._wait(lambda: not self.api._relay.state()["live"], "这一场结束")
-        self._wait(lambda: self.api._once_creds_rejected, "收尾回调记下密码不对")
+        self._wait(lambda: self.api._login_recovery.once_creds_rejected, "收尾回调记下密码不对")
 
     # ---------- 资格 ----------
     def test_only_this_run_with_ocr_enabled_is_eligible(self):
@@ -3061,7 +3073,7 @@ class OnceCredentialAutoReloginTests(unittest.TestCase):
         sent = self._sent_credentials()
         self.assertEqual(sent["username"], self.ONCE_USER)
         self.assertEqual(sent["password"], self.ONCE_PASS)
-        self.assertEqual(self.api._relay_creds_source, "typed")
+        self.assertEqual(self.api._login_recovery.relay_creds_source, "typed")
         self.assertEqual(self.store.saves, 0, "只用这一次的账号不落盘")
         self.api._relay.cancel()
 
@@ -3074,7 +3086,7 @@ class OnceCredentialAutoReloginTests(unittest.TestCase):
         sent = self._sent_credentials()
         self.assertEqual(sent["username"], self.SAVED_USER, "两者都有时以保存的为准")
         self.assertEqual(sent["password"], self.SAVED_PASS)
-        self.assertEqual(self.api._relay_creds_source, "saved")
+        self.assertEqual(self.api._login_recovery.relay_creds_source, "saved")
         self.api._relay.cancel()
 
     # ---------- 学校说密码错 ----------
@@ -3122,7 +3134,7 @@ class OnceCredentialAutoReloginTests(unittest.TestCase):
         self.addCleanup(rebuilt.shutdown)
         self.api._relay = rebuilt
         old.shutdown()
-        self.assertEqual(self.api._relay_creds_source, "typed", "来源标签还在，账号已经没了")
+        self.assertEqual(self.api._login_recovery.relay_creds_source, "typed", "来源标签还在，账号已经没了")
         self.assertFalse(self.api._auto_relogin_eligible(), "中继服务重建后资格消失")
         self.api._relay = old
         self.assertFalse(old.has_staged(), "关闭收尾清掉了暂存")
@@ -3282,7 +3294,7 @@ class PhoneLoginRecoveringTests(unittest.TestCase):
         self.api._phone = FakePhoneService()
 
     def test_recovering_follows_the_last_school_check_and_silent_state(self):
-        self.api._last_check = {"result": "expired", "checked_at": time.time()}
+        self.api._login_recovery.last_check = {"result": "expired", "checked_at": time.time()}
         with mock.patch.object(self.api, "_silent_relogin_state", return_value=(True, "")):
             login = self.api._phone_raw_state()["login"]
         self.assertEqual(login["last_check_state"], "expired")
@@ -3292,7 +3304,7 @@ class PhoneLoginRecoveringTests(unittest.TestCase):
             self.assertIs(self.api._phone_raw_state()["login"]["recovering"], False)
 
     def test_no_recovering_when_the_school_did_not_say_expired(self):
-        self.api._last_check = {"result": "valid", "checked_at": time.time()}
+        self.api._login_recovery.last_check = {"result": "valid", "checked_at": time.time()}
         with mock.patch.object(self.api, "_silent_relogin_state",
                                side_effect=AssertionError("valid 时不该去读恢复条件")):
             login = self.api._phone_raw_state()["login"]

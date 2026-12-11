@@ -74,7 +74,7 @@ def build_phone_controller(api: Any, ns: Any) -> PhoneAccessController:
             "list_error": lambda: api._activity_list.pc_list_error,
             "plan_source": lambda plan_id: api._plan_manager.source_of(plan_id),
             "login_state": lambda: ns.login_state(api._clock),
-            "last_check": lambda: api._last_check,
+            "last_check": lambda: api._login_recovery.last_check,
             "last_check_fields": lambda value: ns._last_check_fields(value),
             "relogin_state": lambda: api._silent_relogin_state(),
             "clock_payload": lambda: api._clock_payload(),

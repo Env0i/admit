@@ -379,7 +379,7 @@ SENTINELS = {
 # ---------- 合并格的附加断言：合并的痕迹要真的留下 ----------
 
 def _merge_check_again(testcase, api, result):
-    testcase.assertTrue(api._check_again, "check 在途必须记下「本轮收尾再补查一次」")
+    testcase.assertTrue(api._login_recovery.check_again, "check 在途必须记下「本轮收尾再补查一次」")
 
 
 def _merge_list_skipped(testcase, api, result):
@@ -419,8 +419,8 @@ def _reset_busy_columns(api):
     api._coord.closing = False
     api._coord.cancelling = False
     api._coord.checking = False
-    api._check_again = False
-    api._check_request_id = ""
+    api._login_recovery.check_again = False
+    api._login_recovery.check_request_id = ""
     api._coord.listing = False
     api._activity_list.request_id = ""
     api._coord.proc = None

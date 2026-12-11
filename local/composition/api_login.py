@@ -28,7 +28,7 @@ class ApiLoginMixin:
         return _wiring_login.build_relogin_entry(self, _app_mod())
 
     def _make_relay_service(self):
-        self._relay_proc_tree = None
+        self._login_recovery.relay_proc_tree = None
         return _wiring_login.build_relay_service(self, _app_mod())
 
     def _make_auto_relogin(self):

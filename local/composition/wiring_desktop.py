@@ -32,9 +32,9 @@ from infrastructure.worker import worker_log as _worker_log
 def build_event_publisher(api: Any) -> EventPublisher:
     # 事件出口在 Api 构造的第一步就装：它读写的状态归后面才建的服务，端口一律调用时再取。
     ports: EventPublisherPorts = {
-        "check_request_id": lambda: api._check_request_id,
+        "check_request_id": lambda: api._login_recovery.check_request_id,
         "list_request_id": lambda: api._activity_list.request_id,
-        "remember_check": lambda value: setattr(api, "_check_last", value),
+        "remember_check": lambda value: setattr(api._login_recovery, "check_last", value),
         "remember_list": lambda value: setattr(api._activity_list, "last", value),
         "phone_relay_view": lambda: api._phone_relay_view(),
         "record_phone_event": lambda kind, payload: api._phone.record_event(kind, payload),

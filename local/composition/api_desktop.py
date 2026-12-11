@@ -43,23 +43,8 @@ class ApiDesktopMixin:
         赋值之间，这里按域收拢，调用点仍紧贴各自的服务装配。
         """
         if group == "login":
-            # 去重期间又被要求刷新的标记：本轮收尾时补查一次，重登成功后的刷新
-            # 不能被「已在检查」静默丢掉（只补一次，不排循环）
-            self._check_again = False
-            # 在途请求 ID：去重跳过时界面才能对上账（R11）
-            self._check_request_id = ""
-            self._check_last = {"request_id": "", "payload": None}
-            # 最近一次 check 的四态结论：start_plan 的放行/拒绝只信它
-            self._last_check: dict = {}
-            # 最近一次自动登录发起时刻（单调钟）：成功/失败落盘日志时算整轮耗时
-            self._auto_relogin_started_at = None
             # 上一次登录真实成功后由谁完成（auto_ocr / phone_manual）：只用于说明文案
             self._last_login_origin = ""
-            # 登录失效推飞书：本次运行里校验过有效，之后变成失效才推；同一次失效只推一次
-            self._login_seen_valid = False
-            self._expiry_pushed = False
-            # 同一段失效只落一次 login_expired_detected：检查每 60 秒一轮，不重复刷日志
-            self._login_expired_logged = False
             return
         self._phone_channel = ""
         # 隧道异常退出只报一次 exited，之后 status() 读到的就是 stopped：
@@ -162,7 +147,7 @@ class ApiDesktopMixin:
         login_info = ns.login_state(self._clock)
         # 上次校验时刻/结论：界面据此显示「上次校验」，不再倒推剩余时间（S3）
         with self._lock:
-            last_check = dict(self._last_check)
+            last_check = dict(self._login_recovery.last_check)
         login_info.update(ns._last_check_fields(last_check))
         login_info.update(self._auto_relogin.view(expired=last_check.get("result") == "expired"))
         return login_info, ns.get_lifecycle().snapshot()
@@ -235,8 +220,8 @@ class ApiDesktopMixin:
                     self._coord.proc_tree = None
                 if self._coord.proc is tree.proc:
                     self._coord.proc = None
-                if self._relay_proc_tree is tree:
-                    self._relay_proc_tree = None
+                if self._login_recovery.relay_proc_tree is tree:
+                    self._login_recovery.relay_proc_tree = None
             tree.terminate()
             tree.close()
             return {"ok": False, "text": "当前没有在跑的任务"}

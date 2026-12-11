@@ -77,7 +77,7 @@ def build_auto_join(api: Any, ns: Any) -> Any:
         "request_relogin": lambda: api._request_auto_relogin(),
         "runtime_facts": lambda: {"closing": api._coord.closing, "listing": api._coord.listing, "cancelling": api._coord.cancelling,
             "checking": api._coord.checking, "login_pending": bool((api._relay.state() or {}).get("live")),
-            "login_result": str((api._last_check or {}).get("result") or ""),
+            "login_result": str((api._login_recovery.last_check or {}).get("result") or ""),
             "relogin_ready": bool(api._silent_relogin_ready()[0]), "relogin_paused": bool(api._auto_relogin_paused()),
             "plan_snapshot": api._plan_manager.plan.snapshot() if api._plan_manager.plan else None}}
     # 端口表先落成带类型的局部变量再传：接错键、少必填键、lambda 形状不对都会在 mypy 里红。

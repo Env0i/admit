@@ -761,7 +761,7 @@ class AutoLoginFieldsTests(_ApiCase):
         with mock.patch.object(self.local_app, "login_state", lambda clock: {
                 "session_present": True, "session_expired": False, "hours_left": 1.0,
                 "saved_at": None, "estimated_expires_at": None, "estimate_reason": "ok"}), \
-                mock.patch.object(self.api, "_last_check", {"result": "valid"}):
+                mock.patch.object(self.api._login_recovery, "last_check", {"result": "valid"}):
             payload = self.api.bootstrap()
         self.assertEqual(payload["login"]["auto_state"], "idle")
         self.assertIn("auto_block", payload["login"])
@@ -907,7 +907,7 @@ class LogEventTests(_ApiCase):
         self.assertNotIn(_FAKE_CODE, text)
 
     def test_auto_success_and_backoff_are_written(self):
-        self.api._auto_relogin_started_at = 0.0
+        self.api._login_recovery.auto_relogin_started_at = 0.0
         with mock.patch.object(self.api, "check", lambda *a, **k: None):
             self.api._anchor_login_success("auto_ocr")
         text = self._log_text()
@@ -923,7 +923,7 @@ class LogEventTests(_ApiCase):
             log_event=lambda event, level="INFO", **fields: logged.append(event),
             terms_gate=lambda: None))
         self.addCleanup(api.shutdown)
-        api._auto_relogin_started_at = 0.0
+        api._login_recovery.auto_relogin_started_at = 0.0
         with mock.patch.object(api, "check", lambda *a, **k: None):
             api._anchor_login_success("auto_ocr")
         self.assertIn("auto_relogin_ok", logged)

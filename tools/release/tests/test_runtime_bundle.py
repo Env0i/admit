@@ -197,8 +197,8 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         self.assertEqual(payload["result"], "unknown",
                          "组件失败不得冒充登录四态里的 expired/none")
         self.assertEqual(payload["runtime_error"], "worker_missing")
-        self.assertEqual(api._last_check["result"], "unknown")
-        self.assertEqual(api._last_check["runtime_error"], "worker_missing")
+        self.assertEqual(api._login_recovery.last_check["result"], "unknown")
+        self.assertEqual(api._login_recovery.last_check["runtime_error"], "worker_missing")
         self.assertFalse(api._coord.checking, "finally 必须清「检查中」标记")
         self.assertEqual(cmd.call_args_list, [mock.call("check")],
                          "只允许分发 check，不得顺势调 list/login（零学校调用）")
@@ -357,7 +357,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         self.assertFalse(payload["ok"])
         self.assertNotIn("runtime_error", payload, "数据异常不得带组件码")
         self.assertIn("检查登录态没跑完", payload["text"])
-        self.assertEqual(api._last_check["runtime_error"], "")
+        self.assertEqual(api._login_recovery.last_check["runtime_error"], "")
         self.assertFalse(api._coord.checking, "finally 必须清「检查中」标记")
         logs = [payload for kind, payload in events if kind == "log"]
         self.assertTrue(any("AttributeError" in str(item) for item in logs),
@@ -379,7 +379,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         app = self.app
         ok_run = mock.Mock(return_value={"code": 0, "out": "[OK] 登录态还有 15 小时"})
         api, events = self._api_with_events(run_worker=ok_run)
-        api._last_check = {"result": "valid", "checked_at": 0.0, "runtime_error": ""}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0, "runtime_error": ""}
         api._coord.checking = True
         made = []
 
@@ -404,8 +404,8 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         self.assertEqual(len(checks), 1, "外层兜底仍恰一次终态")
         self.assertEqual(checks[0]["result"], "unknown")
         self.assertNotIn("runtime_error", checks[0], "外层兜底不是组件错误")
-        self.assertEqual(api._last_check["result"], "unknown", "后端判定必须同步撤销")
-        self.assertEqual(api._last_check["runtime_error"], "")
+        self.assertEqual(api._login_recovery.last_check["result"], "unknown", "后端判定必须同步撤销")
+        self.assertEqual(api._login_recovery.last_check["runtime_error"], "")
         self.assertFalse(api._coord.checking)
         self.assertFalse(res.get("ok"), "旧 valid 不得继续放行 start_plan")
         self.assertEqual(made, [], "拒绝路径不得构造协调器")
@@ -413,7 +413,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         with mock.patch.object(app, "PlanCoordinator", fake_coord):
             api._do_check()
             res2 = api.start_plan([dict(item)])
-        self.assertEqual(api._last_check["result"], "valid")
+        self.assertEqual(api._login_recovery.last_check["result"], "valid")
         self.assertTrue(res2.get("ok"), "正常校验恢复 valid 后按既有规则接纳")
 
     def test_login_worker_missing_returns_structured_no_busy(self):
@@ -449,7 +449,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
         self.assertTrue(checks[0].get("demo"))
         self.assertFalse(api._coord.checking)
         self.assertFalse(api._is_busy_locked())
-        self.assertEqual(api._last_check["result"], "demo")
+        self.assertEqual(api._login_recovery.last_check["result"], "demo")
         self.assertFalse(login["ok"], "演示模式不打开学校登录页")
         self.assertTrue(login.get("demo"))
         lists = [payload for kind, payload in events if kind == "activities"]
@@ -478,7 +478,7 @@ class ComponentFailureCloseoutTests(unittest.TestCase):
                 "act_start": "2099-01-03 09:00:00", "act_end": "2099-01-03 11:00:00",
                 "signed": False}
         api = stop_auto_relogin_on_cleanup(self, self.app.Api(clock=TestWallClock()))
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
         with mock.patch.object(self.app, "worker_problem", lambda: "worker_missing"):
             res = api.start_plan([dict(item)])
         self.assertFalse(res["ok"])
@@ -1003,7 +1003,7 @@ class ShutdownBarrierTests(unittest.TestCase):
                 plan_done.set()
 
         api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock(), emit=capture))
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
         # 已开放场次（instant_signup）：协调器立即启动任务线程——
         # 未来场次是 pre_register，真实调度会等到准备时刻，测试里永远到不了创建点
         item = {"id": "a1", "name": "活动", "sign_start": "2026-01-01 09:00:00",
@@ -1092,7 +1092,7 @@ class ShutdownAcceptTests(unittest.TestCase):
         """两请求都越过开头 busy 检查后在最终接纳点串行：恰一个接纳、一个拒绝、一个协调器启动。"""
         app = self.app
         api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock()))
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
         item = self._instant_item()
         # 计划接纳改为以本进程缓存为权威（R05）：先登记同源快照再开始。
         # 这里验证的是接纳/关闭交错，不是陈旧快照门禁（后者有专门用例）
@@ -1147,7 +1147,7 @@ class ShutdownAcceptTests(unittest.TestCase):
         """请求停在校验后、最终预留前，shutdown 先完成：放行后被拒、零启动、无新计划。"""
         app = self.app
         api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock()))
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
         item = self._instant_item()
         # 计划接纳改为以本进程缓存为权威（R05）：先登记同源快照再开始。
         # 这里验证的是接纳/关闭交错，不是陈旧快照门禁（后者有专门用例）
@@ -1184,7 +1184,7 @@ class ShutdownAcceptTests(unittest.TestCase):
         """已预留的协调器必须被 shutdown 快照看见并置停（预留与快照同锁）。"""
         app = self.app
         api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock()))
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
         item = self._instant_item()
         # 计划接纳改为以本进程缓存为权威（R05）：先登记同源快照再开始。
         # 这里验证的是接纳/关闭交错，不是陈旧快照门禁（后者有专门用例）
@@ -1202,7 +1202,7 @@ class ShutdownAcceptTests(unittest.TestCase):
         """coordinator.start 抛错：释放本人预留、下一次正常请求可开始、不清别的计划。"""
         app = self.app
         api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock()))
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
         item = self._instant_item()
         # 计划接纳改为以本进程缓存为权威（R05）：先登记同源快照再开始。
         # 这里验证的是接纳/关闭交错，不是陈旧快照门禁（后者有专门用例）
@@ -1430,7 +1430,7 @@ class PlanDoneCommitOrderTests(unittest.TestCase):
         api = stop_auto_relogin_on_cleanup(self, self.app.Api(clock=TestWallClock(),
                                                               emit=self.emit_spy))
         self.emit_spy.target = api._events.emit
-        api._last_check = {"result": "valid", "checked_at": 0.0}
+        api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
         item = self._item()
         api._activity_list.activities = {item["id"]: dict(item)}
         return api, item

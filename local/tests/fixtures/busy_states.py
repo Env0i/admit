@@ -96,7 +96,7 @@ def put(api, column):
         api._coord.cancelling = True
     elif column == "checking":
         api._coord.checking = True
-        api._check_request_id = "rid-busy"
+        api._login_recovery.check_request_id = "rid-busy"
     elif column == "listing":
         api._coord.listing = True
         api._activity_list.request_id = "rid-busy"
@@ -145,7 +145,7 @@ def stage_plan_activity(api):
 
 def stage_valid_check(api):
     """start_plan 的前置：最近一次 check 的结论是「学校接口确认有效」。"""
-    api._last_check = {"result": "valid", "checked_at": 0.0}
+    api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
     return api
 
 
