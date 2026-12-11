@@ -40,6 +40,7 @@ from domain.plan import plan_rules  # noqa: E402
 from domain.plan import unfinished_plan  # noqa: E402
 from domain.worker import log_events  # noqa: E402
 from fixtures.api_threads import PortSpy, stop_auto_relogin_on_cleanup  # noqa: E402
+from fixtures.business_clock import OverridableClock  # noqa: E402
 from infrastructure.clock import time_contract  # noqa: E402
 from infrastructure.desktop import single_instance  # noqa: E402
 from infrastructure.stores import unfinished_plan_store  # noqa: E402
@@ -474,7 +475,9 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
         self.emit_spy = PortSpy()
-        self.api = stop_auto_relogin_on_cleanup(self, local_app.Api(emit=self.emit_spy))
+        self.clock = OverridableClock(local_app._UnavailableClock())
+        self.api = stop_auto_relogin_on_cleanup(
+            self, local_app.Api(clock=self.clock, emit=self.emit_spy))
         self.api._phone = FakePhoneService()
 
     def _connect_tailscale(self, *, available=True, error="", state="connected"):
@@ -685,7 +688,7 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
             {"task_id": "t3", "status": "success", "sign_start": "2026-11-08 10:00:00"},
             {"task_id": "t4", "status": "submitting", "sign_start": "2026-11-08 10:00:00"},
         ])
-        with mock.patch.object(self.api, "_clock_ready", lambda: True):
+        with self.clock.override(ready=True):
             burden = self.api._close_plan_burden()
         self.assertEqual(burden["waiting_count"], 2, "已终态与正在提交的都不算「还没提交」")
         self.assertEqual(burden["next_batch_at"], "14:30:00")
@@ -695,10 +698,10 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         self.api._plan = self._PlanStub([
             {"task_id": "t1", "status": "waiting", "sign_start": "不是时间"},
         ])
-        with mock.patch.object(self.api, "_clock_ready", lambda: False):
+        with self.clock.override(ready=False):
             self.assertEqual(self.api._close_plan_burden(),
                              {"waiting_count": 1, "next_batch_at": ""})
-        with mock.patch.object(self.api, "_clock_ready", lambda: True):
+        with self.clock.override(ready=True):
             self.assertEqual(self.api._close_plan_burden(),
                              {"waiting_count": 1, "next_batch_at": ""})
         self.api._plan = None
@@ -713,7 +716,7 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         self.api._plan = self._PlanStub([
             {"task_id": "t1", "status": "waiting", "sign_start": "2026-11-08 14:30:00"},
         ])
-        with mock.patch.object(self.api, "_clock_ready", lambda: True):
+        with self.clock.override(ready=True):
             result = self.api.ask_window_close()
         self.assertTrue(result["ok"])
         self.assertEqual(events[0][0], "window_close_ask")
@@ -3182,13 +3185,17 @@ class PhonePcListErrorTests(unittest.TestCase):
         「现在显示的是 {HH:MM} 更新的列表」说的是手机正在展示的那份列表
         （来自最后一次成功刷新），不是失败发生的时刻；从没成功过才退失败时刻。
         时钟钉在两个相差一小时的时刻上，避免 HH:MM 粒度下两刻同分导致断言失真。"""
-        real_clock = self.api._clock_now
-        self.addCleanup(setattr, self.api, "_clock_now", real_clock)
-        self.api._clock_now = lambda: 1700000000.0          # 北京 2023-11-15 06:13
+        moment = {"now": 1700000000.0}          # 北京 2023-11-15 06:13
+        real_text = self.local_app.school_time_text
+        patch = mock.patch.object(
+            self.local_app, "school_time_text",
+            lambda epoch=None, now_fn=None: real_text(moment["now"] if epoch is None else epoch))
+        patch.start()
+        self.addCleanup(patch.stop)
         self.api._do_list_inner()          # DEMO：走成功分支，记下成功时刻
         ok_at = self.api._pc_list_ok_at
         self.assertRegex(ok_at, r"^\d{2}:\d{2}$", "成功时刻也是北京 HH:MM")
-        self.api._clock_now = lambda: 1700000000.0 + 3600   # 一小时后才失败
+        moment["now"] = 1700000000.0 + 3600   # 一小时后才失败
         self.api._note_pc_list_error("活动列表没能加载")
         error = self.api._phone_raw_state()["pc_list_error"]
         self.assertIsNotNone(error)
@@ -4941,14 +4948,15 @@ class ScoreBridgeContractTests(unittest.TestCase):
 
     def _real_mode(self, run_worker, plan=None):
         """真实模式：接线照旧，只把进程与时钟两处边界换成替身。"""
-        local_app, api = self._api(terms_gate=lambda *args, **kwargs: None)
+        import app as local_app
+        clock = OverridableClock(local_app._UnavailableClock(), now=self.NOW)
+        local_app, api = self._api(terms_gate=lambda *args, **kwargs: None, clock=clock)
         for patch in (
             mock.patch.object(local_app, "DEMO", False),
             mock.patch.object(local_app, "worker_problem", lambda: ""),
             mock.patch.object(local_app, "worker_command",
                               lambda *args: ["fake-worker"] + list(args)),
             mock.patch.object(api, "_run", run_worker),
-            mock.patch.object(api, "_clock_now", lambda: self.NOW),
         ):
             patch.start()
             self.addCleanup(patch.stop)
@@ -5018,8 +5026,9 @@ class ProcessBoundaryCommandTests(unittest.TestCase):
 
     def _real_mode(self):
         import app as local_app
+        clock = OverridableClock(local_app._UnavailableClock(), now=self.NOW)
         api = stop_auto_relogin_on_cleanup(
-            self, local_app.Api(terms_gate=lambda *args, **kwargs: None))
+            self, local_app.Api(terms_gate=lambda *args, **kwargs: None, clock=clock))
         seen = []
 
         def spawn(args, **kwargs):
@@ -5033,7 +5042,6 @@ class ProcessBoundaryCommandTests(unittest.TestCase):
             mock.patch.object(local_app, "DEMO", False),
             mock.patch.object(local_app, "worker_problem", lambda: None),
             mock.patch.object(local_app, "spawn_owned", spawn),
-            mock.patch.object(api, "_clock_now", lambda: self.NOW),
         ):
             patch.start()
             self.addCleanup(patch.stop)

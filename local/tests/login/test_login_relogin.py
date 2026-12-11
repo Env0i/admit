@@ -587,7 +587,7 @@ for _path in (str(LOCAL), str(TESTS)):
         sys.path.insert(0, _path)
 
 from fixtures.api_threads import stop_auto_relogin_on_cleanup  # noqa: E402
-from fixtures.business_clock import TestWallClock  # noqa: E402
+from fixtures.business_clock import OverridableClock, TestWallClock  # noqa: E402
 from infrastructure.clock.time_contract import configure_time_source  # noqa: E402
 
 configure_time_source(time.time)
@@ -637,9 +637,10 @@ class _ApiCase(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
         self.events = []
+        self.clock = OverridableClock(TestWallClock())
         self.api = stop_auto_relogin_on_cleanup(
             self, self.local_app.Api(
-                clock=TestWallClock(),
+                clock=self.clock,
                 emit=lambda kind, payload=None: self.events.append((kind, payload)),
                 terms_gate=lambda: None))
         self.addCleanup(self.api.shutdown)
@@ -1386,7 +1387,7 @@ class ReloginLateWiringTests(_ApiCase):
         plan.snapshot.return_value = {"tasks": [{"status": "queued", "sign_start": open_text}]}
         self.api._plan = plan
         self.addCleanup(setattr, self.api, "_plan", None)
-        self.api._clock_now = lambda: opens - 30
+        self.clock.set(now=opens - 30)
         self._fake_relay()
         # 走手输账号这一支：不碰保存的密码与本机凭据存储，门禁照样最先判
         answer = self.api.relogin_begin(_FAKE_USER, _FAKE_PASSWORD, False)

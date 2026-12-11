@@ -36,7 +36,7 @@ ROOT = LOCAL.parent
 TESTS_DIR = (Path(__file__).resolve().parents[3] / "local" / "tests")
 if str(TESTS_DIR) not in sys.path:
     sys.path.insert(0, str(TESTS_DIR))
-from fixtures.business_clock import TestWallClock  # noqa: E402
+from fixtures.business_clock import OverridableClock, TestWallClock  # noqa: E402
 from fixtures.api_threads import PortSpy, stop_auto_relogin_on_cleanup  # noqa: E402
 from infrastructure.clock.time_contract import configure_time_source  # noqa: E402
 configure_time_source(time.time)   # 旧用例显式注入本机时钟；新用例改注 FakeBusinessClock
@@ -510,8 +510,9 @@ class ListClockWaitTests(unittest.TestCase):
 
     def _api(self):
         events = []
+        self.clock = OverridableClock(TestWallClock())
         api = stop_auto_relogin_on_cleanup(self, self.app.Api(
-            clock=TestWallClock(), emit=lambda kind, payload=None: events.append((kind, payload))))
+            clock=self.clock, emit=lambda kind, payload=None: events.append((kind, payload))))
         return api, events
 
     def _run_reply(self, stderr=""):
@@ -527,7 +528,7 @@ class ListClockWaitTests(unittest.TestCase):
 
         with mock.patch.object(self.app, "LIST_CLOCK_WAIT_S", 1.0), \
                 mock.patch.object(self.app, "LIST_CLOCK_POLL_S", 0.05), \
-                mock.patch.object(api, "_clock_ready", ready), \
+                self.clock.override(ready=ready), \
                 mock.patch.object(api, "_run", lambda *a, **k: self._run_reply()):
             elapsed = self._timed(api._do_list)
         self.assertGreaterEqual(elapsed, 0.09, "校时没好时要先等，不立刻拉列表")
@@ -541,7 +542,7 @@ class ListClockWaitTests(unittest.TestCase):
         api, events = self._api()
         with mock.patch.object(self.app, "LIST_CLOCK_WAIT_S", 0.2), \
                 mock.patch.object(self.app, "LIST_CLOCK_POLL_S", 0.05), \
-                mock.patch.object(api, "_clock_ready", lambda: False), \
+                self.clock.override(ready=False), \
                 mock.patch.object(api, "_run", lambda *a, **k: self._run_reply()):
             elapsed = self._timed(api._do_list)
         self.assertGreaterEqual(elapsed, 0.15, "等不到也要等满上限")
@@ -552,7 +553,7 @@ class ListClockWaitTests(unittest.TestCase):
     def test_ready_clock_does_not_wait_or_warn(self):
         api, events = self._api()
         with mock.patch.object(self.app, "LIST_CLOCK_WAIT_S", 5.0), \
-                mock.patch.object(api, "_clock_ready", lambda: True), \
+                self.clock.override(ready=True), \
                 mock.patch.object(api, "_run", lambda *a, **k: self._run_reply()):
             elapsed = self._timed(api._do_list)
         self.assertLess(elapsed, 0.5, "时钟已就绪：立即拉列表")
@@ -563,7 +564,7 @@ class ListClockWaitTests(unittest.TestCase):
         api, _events = self._api()
         api._closing = True
         with mock.patch.object(self.app, "LIST_CLOCK_WAIT_S", 5.0), \
-                mock.patch.object(api, "_clock_ready", lambda: False), \
+                self.clock.override(ready=False), \
                 mock.patch.object(api, "_run", lambda *a, **k: self._run_reply()):
             elapsed = self._timed(api._do_list)
         self.assertLess(elapsed, 0.5, "关闭中不得把退出拖到 8 秒")
@@ -579,7 +580,7 @@ class ListClockWaitTests(unittest.TestCase):
                   "details_s=0.10 total_s=0.20 filter_time_source=school_date\n")
         with mock.patch.object(self.app, "LIST_CLOCK_WAIT_S", 1.0), \
                 mock.patch.object(self.app, "LIST_CLOCK_POLL_S", 0.2), \
-                mock.patch.object(api, "_clock_ready", ready), \
+                self.clock.override(ready=ready), \
                 mock.patch.object(api, "_run",
                                   lambda *a, **k: self._run_reply(stderr)):
             api._do_list()

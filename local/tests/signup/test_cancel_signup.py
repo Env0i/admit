@@ -33,7 +33,7 @@ from infrastructure.clock import time_contract  # noqa: E402
 from domain.signup import cancel_rules  # noqa: E402
 from domain.phone import phone_rules  # noqa: E402
 from fixtures.api_threads import PortSpy, stop_auto_relogin_on_cleanup  # noqa: E402
-from fixtures.business_clock import FakeBusinessClock  # noqa: E402
+from fixtures.business_clock import FakeBusinessClock, OverridableClock  # noqa: E402
 
 NOW = 1793100000.0     # 假「北京时间」锚点（与真实系统日期无关）
 SCHOOL_REPLY_TEXT = "活动已开始，不能取消"
@@ -486,9 +486,10 @@ class ApiCancelSignupTests(unittest.TestCase):
         self.events = []
         # 条款门禁替身：target 为空即放行，个别用例改 target 模拟没同意条款
         self.terms_gate = PortSpy()
+        self.clock = OverridableClock(local_app._UnavailableClock())
         self.api = stop_auto_relogin_on_cleanup(self, local_app.Api(
             emit=lambda kind, payload: self.events.append((kind, payload)),
-            terms_gate=self.terms_gate))
+            terms_gate=self.terms_gate, clock=self.clock))
         self.api._activities = {"act-signed": dict(self.ACTIVITY), "act-open": dict(self.OTHER)}
         self.run_calls = []
         self.worker_reply = {"code": 0, "out": "", "stderr": "",
@@ -581,8 +582,7 @@ class ApiCancelSignupTests(unittest.TestCase):
             seen["check"] = self.api.check("r-check")
             seen["login"] = self.api.login()
             seen["second_cancel"] = self.api.cancel_signup("act-signed")
-            with mock.patch.object(self.api, "_clock_ready", lambda: True), \
-                    mock.patch.object(self.api, "_clock_now", lambda: NOW):
+            with self.clock.override(ready=True, now=NOW):
                 seen["start"] = self.api.start_plan([{"id": "act-open"}])
             return {"code": 0, "out": "", "stderr": "",
                     "stdout": '{"ok": true, "kind": "cancelled"}'}

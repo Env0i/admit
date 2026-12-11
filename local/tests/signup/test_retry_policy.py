@@ -84,7 +84,7 @@ configure_time_source(time.time)   # 旧用例显式注入本机时钟；新用�
 
 from grab import attempts_allowed, compute_retry_window, retry_anchor
 from signup_plan import TaskSpec
-from fixtures.business_clock import TestWallClock  # noqa: E402
+from fixtures.business_clock import OverridableClock, TestWallClock  # noqa: E402
 from fixtures.api_threads import PortSpy, stop_auto_relogin_on_cleanup  # noqa: E402
 
 NOW = 1000.0
@@ -1164,8 +1164,9 @@ class _ServiceCase(unittest.TestCase):
              announce_deadline: "float | None" = None, clock_spy=None):
         """跑一场 fake worker；返回 (result, elapsed, events, captured_args)。"""
         events = []
+        clock = OverridableClock(TestWallClock())
         api = stop_auto_relogin_on_cleanup(self, self.app.Api(
-            clock=TestWallClock(), emit=lambda kind, payload: events.append((kind, payload))))
+            clock=clock, emit=lambda kind, payload: events.append((kind, payload))))
         cancel = threading.Event()
         captured = []
         original_env = self.app._env
@@ -1189,7 +1190,7 @@ class _ServiceCase(unittest.TestCase):
         with mock.patch.object(self.app, "worker_command", fake_command), \
                 mock.patch.object(self.app, "_env", fake_env):
             if clock_spy is not None:
-                with mock.patch.object(api, "_clock_now", clock_spy):
+                with clock.override(now=clock_spy):
                     if cancel_after is not None:
                         timer = threading.Timer(cancel_after, cancel.set)
                         timer.start()

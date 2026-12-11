@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import sys
@@ -190,6 +191,72 @@ class TestWallClock:
                 "state": self._quality, "epoch_s": self.now(), "tick_s": 0.0,
                 "sampled_tick_s": self.elapsed_s(), "uncertainty_s": 0.0,
                 "source": self.source, "age_s": 0.0, "reason": self.reason}
+
+
+class OverridableClock:
+    """包住一个业务时钟，用例可以改「当前时刻」或「是否可用」，其余读数照原时钟。
+
+    替代对 api._clock_now、api._clock_ready 打补丁：构造时传 Api(clock=OverridableClock(原时钟))，
+    用例里用 `with clock.override(ready=True):` 临时改，或 `clock.set(now=...)` 改到用例结束。
+    now 可传数字或无参函数；ready 可传布尔或无参函数（每次判可用都会调一次）。
+    bounds 照原时钟给，不跟改写走（与原先只替换 api._clock_now、api._clock_ready 时一样）；
+    只有强制可用而原时钟又给不出误差界时，才退回当前时刻的零误差界（读不到当前时刻就用 0）。
+    ready 传函数、原时钟又给不出误差界时，业务时钟服务每判一次可用会调它两次（state 一次、bounds 一次）。
+    演示模式下业务时钟服务不读时钟，这里的改写不生效。
+    """
+
+    _KEEP = object()
+
+    def __init__(self, base, *, now=None, ready=None):
+        self._base = base
+        self._now = None
+        self._ready = None
+        self.set(now=now, ready=ready)
+
+    def __getattr__(self, name):
+        return getattr(self._base, name)
+
+    def set(self, *, now=_KEEP, ready=_KEEP):
+        if now is not OverridableClock._KEEP:
+            self._now = now if now is None or callable(now) else (lambda value=float(now): value)
+        if ready is not OverridableClock._KEEP:
+            self._ready = ready
+        return self
+
+    @contextlib.contextmanager
+    def override(self, *, now=_KEEP, ready=_KEEP):
+        saved = (self._now, self._ready)
+        self.set(now=now, ready=ready)
+        try:
+            yield self
+        finally:
+            self._now, self._ready = saved
+
+    def _forced_ready(self):
+        if self._ready is None:
+            return None
+        return bool(self._ready() if callable(self._ready) else self._ready)
+
+    def now(self) -> float:
+        return self._base.now() if self._now is None else float(self._now())
+
+    def state(self) -> str:
+        forced = self._forced_ready()
+        if forced is None:
+            return self._base.state()
+        return "ready" if forced else "unavailable"
+
+    def bounds(self):
+        try:
+            return self._base.bounds()
+        except Exception:
+            if not self._forced_ready():
+                raise
+            try:
+                current = self.now()
+            except Exception:
+                current = 0.0
+            return current, current
 
 
 def write_snapshot(snapshot: dict, directory: str | None = None) -> str:
