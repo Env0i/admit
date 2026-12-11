@@ -91,8 +91,8 @@ def build_component_actions(api: Any, ns: Any) -> ComponentActions:
         save_prefs=lambda values: ns.update_prefs(values),
         ocr_key=ns._advanced_features.RELOGIN_OCR,
         reset_login=lambda: api._auto_relogin.reset(),
-        window=lambda: api._window,
-        select_file=lambda types: api._window.create_file_dialog(
+        window=lambda: api._desktop_window.window,
+        select_file=lambda types: api._desktop_window.window.create_file_dialog(
             ns.webview.FileDialog.OPEN, allow_multiple=False, file_types=types),
         phone_lock=api._phone_access_lock,
         service_for=lambda key: api._component_service_for(key),

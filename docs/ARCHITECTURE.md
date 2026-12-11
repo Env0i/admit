@@ -184,7 +184,7 @@ ui/（WebView 界面）→ app.py（Api 外观/组合根入口）→ application
 | application | `login/login_relay_service` / `login/login_relay_protocol` | 手机重登中继会话管理与协议行事件解析状态投影 | app.Api、手机访问 | domain + 注入端口 |
 | application | `login/relogin_entry` | 重登入口与自动重登门：四道前置门、自动发起与中继收敛、凭据的暂存与落盘时机；判断全在 `domain.login.login_rules` | app.Api 的重登方法（同名转发） | 协调锁、LoginRecovery 状态 + 注入端口 |
 | application | `login/terms_service` | 条款门禁（学校联网动作的最终防线）与同意、撤回两次偏好写入；版本判定先于取时间与写入，计划在跑时拒绝撤回 | app.Api 的 _terms_gate、accept_terms、withdraw_terms（同名转发） | domain + 注入端口（TermsPorts） |
-| application | `desktop/desktop_window` | 窗口外壳：关窗三选与偏好、隐藏与唤回、托盘、二次打开、计划结束通知；`_window` 等旧字段名由 `DesktopWindowFields` 代理 | app.Api 的窗口方法（同名转发）、`main()` 的 closing/minimized/restored 接线 | 协调锁 + 注入端口 |
+| application | `desktop/desktop_window` | 窗口外壳：关窗三选与偏好、隐藏与唤回、托盘、二次打开、计划结束通知；窗口状态只在本服务上（`api._desktop_window`），Api 不再代理旧字段名 | app.Api 的窗口方法（同名转发）、`main()` 的 closing/minimized/restored 接线 | 协调锁 + 注入端口 |
 | application | `score/score_service` / `worker/worker_score` | 只读查询的用例（条款门、演示、单飞、忙碌与取消与关闭与快开抢拒绝、起一次性 worker 并透传）与 score 子命令的解析、一行 JSON 输出；学校查询端口由 grab 注入 | app.Api.second_classroom、grab | domain + 注入端口 |
 | infrastructure | `stores/prefs_store` | ui.json 跨进程锁 + 原子读-合并-写 | app 外观、lifecycle_store | 无 |
 | infrastructure | `desktop/process_tree` | Windows Job Object 进程树所有权、taskkill 整树终止 | app 外观（spawn 端口） | 无 |

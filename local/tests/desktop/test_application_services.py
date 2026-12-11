@@ -480,6 +480,13 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
             self, local_app.Api(clock=self.clock, emit=self.emit_spy))
         self.api._phone = FakePhoneService()
 
+    def _tray_starts(self, ok):
+        """托盘图标替身：start() 按 ok 回答能不能建起来；通知与停止什么都不做。"""
+        tray = SimpleNamespace(start=lambda: ok, notify=lambda *a: None, stop=lambda: None)
+        patch = mock.patch.object(self.local_app, "make_tray_icon", lambda **kwargs: tray)
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def _connect_tailscale(self, *, available=True, error="", state="connected"):
         from unittest import mock
 
@@ -536,7 +543,7 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         window = mock.Mock()
         window.minimize = mock.Mock()
         window.destroy = mock.Mock()
-        self.api._window = window
+        self.api._desktop_window.window = window
         result = self.api.request_window_close("remember_minimize")
         self.assertTrue(result["ok"], result)
         self.assertTrue(result["remembered"])
@@ -554,9 +561,9 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         window.hide = mock.Mock()
         window.minimize = mock.Mock()
         window.destroy = mock.Mock()
-        self.api._window = window
+        self.api._desktop_window.window = window
         # 托盘建不起来也不能算保存失败：手机页还连着，照样能从手机叫回界面
-        self.api._ensure_tray = lambda: False
+        self._tray_starts(False)
         self.api._phone.live = True
         result = self.api.request_window_close("remember_hide")
         self.assertTrue(result["ok"], result)
@@ -566,7 +573,7 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         window.hide.assert_called_once()
         window.destroy.assert_not_called()
         window.minimize.assert_not_called()
-        self.assertTrue(self.api._close_approved is False,
+        self.assertTrue(self.api._desktop_window.close_approved is False,
                         "隐藏不是退出，关闭标记必须保持 False")
         self.assertEqual(self.json.loads(self.prefs_path.read_text(encoding="utf-8"))
                          ["window"]["close_action"], "hide")
@@ -578,8 +585,8 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         """托盘没有、手机也没连着：藏起来就再也叫不回来，宁可不藏。"""
         window = mock.Mock()
         window.hide = mock.Mock()
-        self.api._window = window
-        self.api._ensure_tray = lambda: False
+        self.api._desktop_window.window = window
+        self._tray_starts(False)
         self.api._phone.live = False
         result = self.api.hide_window()
         self.assertFalse(result["ok"], result)
@@ -591,13 +598,13 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         """记住偏好只省一次询问，不改「能不能藏」：门禁照样先过。"""
         window = mock.Mock()
         window.hide = mock.Mock()
-        self.api._window = window
-        self.api._ensure_tray = lambda: False
+        self.api._desktop_window.window = window
+        self._tray_starts(False)
         result = self.api.request_window_close("remember_hide")
         self.assertFalse(result["ok"], result)
         self.assertEqual(result["error"], "hide_unavailable")
         window.hide.assert_not_called()
-        self.assertFalse(self.api._close_approved, "拒绝隐藏不是退出")
+        self.assertFalse(self.api._desktop_window.close_approved, "拒绝隐藏不是退出")
         self.assertFalse(self.prefs_path.exists(),
                          "隐藏没成功就不能把「以后都隐藏」写进偏好")
 
@@ -608,8 +615,8 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
             encoding="utf-8")
         window = mock.Mock()
         window.hide = mock.Mock()
-        self.api._window = window
-        self.api._ensure_tray = lambda: False
+        self.api._desktop_window.window = window
+        self._tray_starts(False)
         result = self.api.request_window_close("remember_hide")
         self.assertFalse(result["ok"], result)
         self.assertEqual(self._prefs_block_window().get("close_action"), "minimize")
@@ -618,8 +625,8 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         """已经藏起来了就别再翻回来：只是这次没记住，要说清楚。"""
         window = mock.Mock()
         window.hide = mock.Mock()
-        self.api._window = window
-        self.api._ensure_tray = lambda: True
+        self.api._desktop_window.window = window
+        self._tray_starts(True)
         with mock.patch.object(self.local_app, "update_prefs", lambda *a, **k: False):
             result = self.api.request_window_close("remember_hide")
         self.assertTrue(result["ok"], result)
@@ -638,8 +645,8 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
     def test_tray_alone_is_enough_to_hide(self):
         window = mock.Mock()
         window.hide = mock.Mock()
-        self.api._window = window
-        self.api._ensure_tray = lambda: True
+        self.api._desktop_window.window = window
+        self._tray_starts(True)
         self.api._phone.live = False
         result = self.api.hide_window()
         self.assertTrue(result["ok"], result)
@@ -655,9 +662,9 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
                 raise AssertionError("exit 不该走最小化")
 
             def destroy(self):
-                seen["approved"] = api._close_approved
+                seen["approved"] = api._desktop_window.close_approved
 
-        self.api._window = _Window()
+        self.api._desktop_window.window = _Window()
         result = self.api.request_window_close("exit")
         self.assertTrue(result["ok"], result)
         self.assertTrue(seen.get("approved"), "必须先把关闭标记置位，closing 才会放行")
@@ -712,7 +719,7 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         """BE1 只增不改：旧字段原样在场，waiting_count/next_batch_at 随载荷出去。"""
         events = []
         self.emit_spy.target = lambda kind, payload: events.append((kind, dict(payload)))
-        self.api._ensure_tray = lambda: False
+        self._tray_starts(False)
         self.api._plan = self._PlanStub([
             {"task_id": "t1", "status": "waiting", "sign_start": "2026-11-08 14:30:00"},
         ])
@@ -732,15 +739,15 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         """BE2：隐藏成功恰弹一次托盘通知，标题与正文逐字（CW10）。"""
         window = mock.Mock()
         window.hide = mock.Mock()
-        self.api._window = window
-        self.api._ensure_tray = lambda: True
+        self.api._desktop_window.window = window
+        self._tray_starts(True)
         notifies = []
 
         class _Tray:
             def notify(self, title, text):
                 notifies.append((title, text))
 
-        self.api._tray = _Tray()
+        self.api._desktop_window.tray = _Tray()
         result = self.api.hide_window()
         self.assertTrue(result["ok"], result)
         self.assertEqual(notifies, [("窗口已隐藏，工具在后台运行",
@@ -751,10 +758,10 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         """BE2：托盘没建起来（_tray 为 None）不弹也不抛，隐藏照常成功。"""
         window = mock.Mock()
         window.hide = mock.Mock()
-        self.api._window = window
-        self.api._ensure_tray = lambda: False
+        self.api._desktop_window.window = window
+        self._tray_starts(False)
         self.api._phone.live = True
-        self.api._tray = None
+        self.api._desktop_window.tray = None
         result = self.api.hide_window()
         self.assertTrue(result["ok"], result)
         self.assertFalse(result["tray"], "托盘没建起来要如实告诉界面")
@@ -763,14 +770,14 @@ class PhoneChannelPreferenceTests(unittest.TestCase):
         """BE2：notify 抛错只吞掉，不影响隐藏结果与返回值。"""
         window = mock.Mock()
         window.hide = mock.Mock()
-        self.api._window = window
-        self.api._ensure_tray = lambda: True
+        self.api._desktop_window.window = window
+        self._tray_starts(True)
 
         class _BadTray:
             def notify(self, title, text):
                 raise RuntimeError("tray gone")
 
-        self.api._tray = _BadTray()
+        self.api._desktop_window.tray = _BadTray()
         result = self.api.hide_window()
         self.assertTrue(result["ok"], result)
         self.assertTrue(result["hidden"])
@@ -1164,7 +1171,7 @@ class AdvancedComponentDialogTests(unittest.TestCase):
                 return None
 
         window = _Window()
-        self.api._window = window
+        self.api._desktop_window.window = window
         for key in ("phone_control", "relogin_ocr"):
             self.api.pick_advanced_component(key)
         self.assertEqual(window.types, [("组件包 (*.zip)",)] * 2)
@@ -1436,7 +1443,7 @@ class WindowCloseHandlingTests(unittest.TestCase):
 
     class _Api:
         def __init__(self, plan_running=False):
-            self._close_approved = False
+            self._desktop_window = SimpleNamespace(close_approved=False)
             self._plan_running = plan_running
             self.asked = 0
 
@@ -1477,7 +1484,7 @@ class WindowCloseHandlingTests(unittest.TestCase):
         allowed, queued, api, _ = self._handle({"close_action": "exit"})
         self.assertTrue(allowed)
         self.assertEqual(queued, [])
-        self.assertTrue(api._close_approved, "退出要先置放行标记，否则又会被自己的守卫拦下")
+        self.assertTrue(api._desktop_window.close_approved, "退出要先置放行标记，否则又会被自己的守卫拦下")
 
     def test_remembered_minimize_is_deferred_too(self):
         allowed, queued, api, window = self._handle({"close_action": "minimize"})
@@ -1493,7 +1500,7 @@ class WindowCloseHandlingTests(unittest.TestCase):
     def test_approved_close_lets_the_window_go(self):
         local_app = self._app()
         api = self._Api()
-        api._close_approved = True
+        api._desktop_window.close_approved = True
         queued = []
         allowed = local_app.handle_window_close(api, self._Window(), defer=queued.append)
         self.assertTrue(allowed)
@@ -3537,15 +3544,15 @@ class WindowVisibilityTests(unittest.TestCase):
         self.api = stop_auto_relogin_on_cleanup(self, local_app.Api())
 
     def test_reports_hidden_true_when_window_is_in_the_tray(self):
-        self.api._window_hidden = True
+        self.api._desktop_window.hidden = True
         self.assertEqual(self.api.window_visibility(), {"hidden": True})
 
     def test_reports_hidden_false_when_window_is_shown(self):
-        self.api._window_hidden = False
+        self.api._desktop_window.hidden = False
         self.assertEqual(self.api.window_visibility(), {"hidden": False})
 
     def test_returns_only_the_hidden_key(self):
-        self.api._window_hidden = True
+        self.api._desktop_window.hidden = True
         self.assertEqual(set(self.api.window_visibility()), {"hidden"})
 
 
@@ -3563,7 +3570,8 @@ class DesktopWindowMemoryTests(unittest.TestCase):
         logs = []
         fake = type("Window", (), {"hide": lambda self: None, "show": lambda self: None,
                                    "restore": lambda self: None})()
-        ports = {"ensure_tray": lambda: True, "phone_live": lambda: True,
+        tray = SimpleNamespace(start=lambda: True, notify=lambda *a: None, stop=lambda: None)
+        ports = {"tray_factory": lambda **kwargs: tray, "phone_live": lambda: True,
                  "log": logs.append, "webview_memory": memory}
         win = DesktopWindow(lock=coord.lock, coordination=coord, ports=ports)
         win.window = fake

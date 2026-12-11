@@ -341,11 +341,11 @@ def handle_window_close(api, window, *, defer=None) -> bool:
     """
     app = _app_mod()
     defer = defer or app.defer_close_action
-    if getattr(api, "_close_approved", False):
+    if api._desktop_window.close_approved:
         return True
     action = app.resolve_close_action(app.load_prefs(), api.plan_active_for_close())
     if action == "exit":
-        api._close_approved = True
+        api._desktop_window.close_approved = True
         return True
     if action == "hide":
         defer(api.hide_window)

@@ -37,7 +37,7 @@
 
 服务的端口表用 `TypedDict` 声明（自动加入是 `AutoJoinPorts`，计划准入是 `PlanAdmissionPorts`，条款授权是 `TermsPorts`，登录检查是 `LoginRecoveryPorts`，重登入口是 `ReloginEntryPorts`，取消报名是 `SignupCancellationPorts`，worker 监督是 `WorkerServicePorts`，活动列表是 `ActivityListPorts`，组件操作的三张子表是 `ComponentPhonePorts`、`ComponentLoginPorts`、`ComponentPackagePorts`，手机通道控制是 `PhoneControllerPorts`，自动启动是 `AutostartPorts`，诊断包是 `DiagnosticPorts`，关停收尾是 `DesktopLifecyclePorts`，业务时钟是 `ClockServicePorts`，窗口外壳是 `DesktopWindowPorts`，成绩查询是 `ScorePorts`），组合根把端口表字面量先赋给带类型的局部变量（或由带返回注解的辅助函数返回）再传给构造函数；`local/composition/` 下八个 `wiring_*.py` 因此都在 mypy 范围内，`wiring_plan.py` 按严格档，其余按默认档（只查带注解的函数）。`application/desktop` 也按 `check_untyped_defs` 纳管，服务一侧取错键或调用参数个数不对同样会报。服务按 `get` 取的可缺省端口写成「必填基类加 `total=False` 子类」两段（如 `ActivityListPorts` 的 `after_list`）。新增或改名端口要同时改 `TypedDict` 和接线，少一处、多一个键或 lambda 形状不对，mypy 都会报错。带关键字参数或默认参数的端口用带 `__call__` 的 `Protocol`，按位置传的参数用 `/` 限定；例外是接线里的 lambda 带 `**kwargs` 时，mypy 认不出它满足带 `/` 的签名，这种端口不加 `/`，参数名与 lambda 保持一致（如 `SpawnPort`）。
 
-组合根经 `api` 引用 Api 时，`local/tests/architecture/test_layer_boundaries.py` 的 `CompositionWiringNameTests` 静态核对 `api.<名字>`、`setattr`/`getattr`/`hasattr`/`delattr` 的字符串名字都是 Api 的成员（成员来自 Api、五个 Mixin 与十个 `*Fields` 的类体和 self 赋值），以及直接调用 Api 方法的参数个数与关键字名；不查值的类型，也不查 `api._服务.方法` 这一层，所以端口和服务的形状仍靠 `TypedDict` 与服务自己的测试。端口表改成先赋给局部变量或由辅助函数返回时，锁图守卫（`test_concurrency_guards.py` 的 `_resolve_port_table`）会还原它；换成别的写法时要同时教会它，否则端口锁追踪会静默变成空集，`ScannerSelfTests` 里有一道用例逐组核对。
+组合根经 `api` 引用 Api 时，`local/tests/architecture/test_layer_boundaries.py` 的 `CompositionWiringNameTests` 静态核对 `api.<名字>`、`setattr`/`getattr`/`hasattr`/`delattr` 的字符串名字都是 Api 的成员（成员来自 Api、五个 Mixin 与九个 `*Fields` 的类体和 self 赋值），以及直接调用 Api 方法的参数个数与关键字名；不查值的类型，也不查 `api._服务.方法` 这一层，所以端口和服务的形状仍靠 `TypedDict` 与服务自己的测试。端口表改成先赋给局部变量或由辅助函数返回时，锁图守卫（`test_concurrency_guards.py` 的 `_resolve_port_table`）会还原它；换成别的写法时要同时教会它，否则端口锁追踪会静默变成空集，`ScannerSelfTests` 里有一道用例逐组核对。
 
 ## 测试细则
 
@@ -48,6 +48,7 @@
 - 条款门禁也在构造时传：要放行或模拟没同意，传 `Api(..., terms_gate=替身)`，替身返回 None 即放行。接线目前仍经 lambda 晚绑定取门禁，构造后再改 `api._terms_gate` 暂时还会生效，但以后接线会改成直接拿，测试不要依赖。用例中途要换就传 `PortSpy`；要先走真实门禁，构造后把它的 `target` 设成 `api._terms.gate`。生产只有 `main()` 构造 Api，不传这个参数。
 - 业务时钟也在构造时传：`Api(clock=...)`。用例要钉住当前时刻或切换可用与否，用 `fixtures/business_clock.py` 的 `OverridableClock` 包住原时钟再传进去，中途用 `clock.set(...)` 或 `with clock.override(...)` 改；不要再给 `api._clock_now`、`api._clock_ready` 打补丁。演示模式下业务时钟服务不读时钟，这时要钉时刻只能替换 `app.school_time_text`。
 - 起一次性 worker 的出口同理：传 `Api(..., run_worker=替身)`，替身收 `(args, timeout)`、返回 worker 回包字典；不传就是真实的 `WorkerService.run`。不要再给 `api._run` 或 `app.Api._run` 打补丁。用例中途要换回包就传 `PortSpy`；要先走真实出口，构造后把它的 `target` 设成 `api._worker_service.run`。
+- 窗口对象、托盘和 hidden、minimized、close_approved 三个标志只在 `api._desktop_window` 上，Api 不再代理 `_window` 等旧字段名，测试直接读写这个服务；托盘建不建得起来看 `app.make_tray_icon` 返回的托盘图标 `start()` 的结果，要模拟就替换这个工厂。
 
 ### 界面测试
 

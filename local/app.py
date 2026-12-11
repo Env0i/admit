@@ -416,7 +416,7 @@ class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDes
           _coordination.CoordinatorFields, _phone_service.PhoneFields,
           _login_recovery.LoginFields, _activity_list_service.ActivityListFields,
           _plan_service.PlanFields, _clock_service.ClockFields,
-          _relogin_entry.ReloginEntryFields, _desktop_window.DesktopWindowFields, _autostart_service.AutostartFields, _diagnostic_service.DiagnosticFields):
+          _relogin_entry.ReloginEntryFields, _autostart_service.AutostartFields, _diagnostic_service.DiagnosticFields):
     # ---------- 协调对象字段的兼容代理 ----------
     # 忙碌状态、进程登记表与关停 Event 已归 application.coordination.Coordinator；
     # 旧字段名的显式 property + setter 由 CoordinatorFields 继承进来（含整表替换
@@ -738,7 +738,7 @@ def main() -> int:
         js_api=api, width=width, height=height, min_size=(min_w, min_h),
         background_color="#E9EEF6", hidden=hidden,
     )
-    api._window = window
+    api._desktop_window.window = window
     api.schedule_phone_restore(window)
     if instance_guard is not None:
         # 窗口对象有了再开唤回监听：show()/evaluate_js 会等窗口真正显示、加载完

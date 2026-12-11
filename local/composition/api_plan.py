@@ -262,7 +262,7 @@ class ApiPlanMixin:
 
     # ---------- 窗口外壳（实现在 application.desktop_window） ----------
     # 签名与方法名是界面契约与 main() 的接线点，这里只保留转发；
-    # 窗口、托盘与三个标志的归属见该服务，旧字段名由 DesktopWindowFields 代理。
+    # 窗口、托盘与三个标志只在该服务上（api._desktop_window），Api 不再代理旧字段名。
     def plan_active_for_close(self) -> bool:
         return self._desktop_window.plan_active_for_close()
 

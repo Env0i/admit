@@ -230,8 +230,8 @@ proposed（原重构目标与工程终点保留。第 0 步和第 1 步已合入
 
 | 计划 | 范围 | 测试改写点 | 风险与注意 |
 |---|---|---|---|
-| 1 · 桌面与横切依赖收尾 | ① 时钟 `_clock_now`/`_clock_ready` 改注入（单独一个子补丁）；② 起进程 `_run` 改注入；③ 窗口、托盘与桌面生命周期状态（`_window`、`_ensure_tray`、`_closing`、`_window_hidden`）归 `DesktopWindow` | 约 65 | 测试原来只换「当前时刻」，注入时钟会连带改变「时钟可用」判断，要逐条核对；窗口由 `main()` 运行时赋入，走服务方法而非构造注入 |
-| 2 · 计划、活动列表、成绩 | `_plan`、`_activities`、`_listing`、`_plan_procs`、`_proc` 归各自服务，持锁胶水随状态搬走 | 约 60 | 计划锁与协调锁层级（锁序守卫 L3/L4） |
+| 1 · 桌面与横切依赖收尾 | ① 时钟 `_clock_now`/`_clock_ready` 改注入（单独一个子补丁）；② 起进程 `_run` 改注入；③ 窗口、托盘状态（`_window`、`_ensure_tray`、`_window_hidden`）归 `DesktopWindow`；`_closing` 与协调对象其余忙碌位同表，改到计划 2 | 约 65 | 测试原来只换「当前时刻」，注入时钟会连带改变「时钟可用」判断，要逐条核对；窗口由 `main()` 运行时赋入，走服务方法而非构造注入 |
+| 2 · 计划、活动列表、成绩 | `_plan`、`_activities`、`_listing`、`_plan_procs`、`_proc`、`_closing` 归各自服务，持锁胶水随状态搬走 | 约 60 | 计划锁与协调锁层级（锁序守卫 L3/L4） |
 | 3 · 登录 | `_last_check`、`_relay`、`_auto_relogin`、`_checking` 归登录服务 | 约 55 | 凭据锁 L1 与中继锁 L5 |
 | 4 · 手机与组件 | `_phone`、`_cloudflare`、`_advanced_busy` 等 | 约 20 | 手机访问锁 L2，组件端口锁追踪 |
 | 5 · 组合根 | bootstrap 替代 `build_*(api, ns)`，lambda 改直接引用，删 Mixin | 约 15 | 开工前要用户定两件事：`test_ui_main_window` 里 4 条按源码文本锁住接线写法的断言怎么改；测试对 `app.X` 打补丁（依赖接线经 `ns` 现取）是否保留 |

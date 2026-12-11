@@ -38,7 +38,7 @@ def build_event_publisher(api: Any) -> EventPublisher:
         "remember_list": lambda value: setattr(api, "_list_last", value),
         "phone_relay_view": lambda: api._phone_relay_view(),
         "record_phone_event": lambda kind, payload: api._phone.record_event(kind, payload),
-        "window": lambda: api._window}
+        "window": lambda: api._desktop_window.window}
     return EventPublisher(ports)
 
 
@@ -144,7 +144,6 @@ def build_desktop_window(api: Any, ns: Any) -> DesktopWindow:
                "update_prefs": lambda patch: ns.update_prefs(patch),
                "resolve_close_action": lambda prefs, running: ns.resolve_close_action(
                    prefs, running),
-               "ensure_tray": lambda: api._ensure_tray(),
                "phone_running": lambda: api._phone.is_running(),
                "phone_live": lambda: api._phone.has_live_session(),
                "clock_now": lambda: api._clock_now(),
@@ -154,6 +153,6 @@ def build_desktop_window(api: Any, ns: Any) -> DesktopWindow:
                "plan_done_notice": lambda tasks: ns._plan_service.plan_done_notice(tasks),
                "tray_factory": lambda **kwargs: ns.make_tray_icon(**kwargs),
                "webview_memory": lambda low: ns._webview_memory.set_memory_level(
-                   getattr(api, "_window", None), low)}
+                   api._desktop_window.window, low)}
     return ns._desktop_window.DesktopWindow(
         lock=api._lock, coordination=api._coord, ports=ports)

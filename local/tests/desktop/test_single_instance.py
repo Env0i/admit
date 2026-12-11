@@ -398,14 +398,14 @@ class ApiSecondOpenTests(unittest.TestCase):
     def test_second_open_restores_window_and_emits_banner_and_log(self):
         api = self._api(FakeBusinessClock(epoch=NOW))
         window = _MemoryWindow()
-        api._window = window
-        api._window_hidden = True
-        api._window_minimized = True
+        api._desktop_window.window = window
+        api._desktop_window.hidden = True
+        api._desktop_window.minimized = True
         api._on_second_open()
         # 复用 show_window：藏到后台和最小化都叫回来
         self.assertEqual(window.calls[:2], ["show", "restore"])
-        self.assertFalse(api._window_hidden)
-        self.assertFalse(api._window_minimized)
+        self.assertFalse(api._desktop_window.hidden)
+        self.assertFalse(api._desktop_window.minimized)
         self.assertEqual(self.events, [
             ("second_open", {"at": NOW}),
             ("log", "又打开了一次，已切回这个窗口"),
@@ -413,21 +413,21 @@ class ApiSecondOpenTests(unittest.TestCase):
 
     def test_second_open_without_clock_sends_null_at(self):
         api = self._api()          # 未注入时钟：显式不可用，不回退墙钟
-        api._window = _MemoryWindow()
+        api._desktop_window.window = _MemoryWindow()
         with mock.patch.object(local_app, "DEMO", False):
             api._on_second_open()
         self.assertEqual(self.events[0], ("second_open", {"at": None}))
 
     def test_second_open_still_emits_when_window_fails(self):
         api = self._api(FakeBusinessClock(epoch=NOW))
-        api._window = _MemoryWindow(fail_show=True)
+        api._desktop_window.window = _MemoryWindow(fail_show=True)
         api._on_second_open()
         self.assertEqual([kind for kind, _ in self.events], ["second_open", "log"])
 
     def test_real_emit_pushes_second_open_to_on_backend(self):
         api = stop_auto_relogin_on_cleanup(self, local_app.Api(clock=FakeBusinessClock(epoch=NOW)))
         window = _MemoryWindow()
-        api._window = window
+        api._desktop_window.window = window
         with mock.patch.object(local_app, "phone_log", lambda *_a, **_k: None):
             api._on_second_open()
         scripts = [c[1] for c in window.calls if isinstance(c, tuple)]
@@ -457,7 +457,6 @@ class _FakeMainApi:
 
     def __init__(self, clock=None):
         self.clock = clock
-        self._window = None
         self.second_open = threading.Event()
         self.shutdown_called = False
         # 真实 Api 上这几个对象的替身：建窗口时隐藏、每次核对启动项、后台提醒都要用
@@ -493,6 +492,7 @@ class MainWiringTests(_TempDirCase):
         super().setUp()
         _FakeMainApi.instances = []
         self.created = []
+        self.windows = []
         self.started = []
         self.on_start = None
         self.k_main = FakeKernel32(self.registry)
@@ -506,6 +506,7 @@ class MainWiringTests(_TempDirCase):
         def create_window(*args, **kwargs):
             window = SimpleNamespace()
             self.created.append((args, kwargs))
+            self.windows.append(window)
             return window
 
         def start(debug=False):
@@ -621,6 +622,13 @@ class MainWiringTests(_TempDirCase):
         api._autostart.on_startup.assert_called_once()
         api._autostart.after_window_hidden.assert_not_called()
         api._desktop_window.mark_hidden_launch.assert_not_called()
+
+    def test_main_hands_the_new_window_to_the_desktop_window_service(self):
+        """建好的窗口交给窗口服务：Api 不再代理旧字段名，写到别处时关窗、托盘与选文件都拿不到窗口。"""
+        rc = local_app.main()
+        self.assertEqual(rc, 0)
+        api = _FakeMainApi.instances[0]
+        self.assertIs(api._desktop_window.window, self.windows[0])
 
     def test_background_start_creates_the_window_hidden(self):
         with mock.patch.object(sys, "argv", ["app.py", "--background"]):

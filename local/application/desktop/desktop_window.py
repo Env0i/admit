@@ -5,9 +5,9 @@
 经端口拿：application 层不 import webview、tray_icon 或任何 infrastructure
 模块，组合根负责把这些接上。
 
-状态归属：`window` / `tray` / `hidden` / `minimized` / `close_approved` 随本
-服务走，Api 上保留旧字段名的 property 代理，`main()` 里 `api._window = window`
-的写法与各动作读 `api._window` 的语义都不变。关停屏障仍归
+状态归属：`window` / `tray` / `hidden` / `minimized` / `close_approved` 只在本
+服务上，Api 不再代理旧字段名；`main()` 建好窗口后写 `api._desktop_window.window`，
+接线与测试也都直接读写本服务。关停屏障仍归
 `application.desktop_lifecycle`，这里只管窗口本身。
 
 @author Env0i
@@ -34,7 +34,6 @@ class _DesktopWindowPortsBase(TypedDict):
     load_prefs: Callable[[], Any]
     update_prefs: Callable[[Any], Any]
     resolve_close_action: Callable[[Any, bool], Any]
-    ensure_tray: Callable[[], Any]
     phone_running: Callable[[], bool]
     phone_live: Callable[[], bool]
     clock_now: Callable[[], float]
@@ -121,7 +120,7 @@ class DesktopWindow:
         plan_running = self.plan_active_for_close()
         action = self._ports["resolve_close_action"](self._ports["load_prefs"](), plan_running)
         try:
-            tray_ok = bool(self._ports["ensure_tray"]())
+            tray_ok = bool(self._ensure_tray())
         except Exception:  # noqa: BLE001 - 托盘建不起来按不可用
             tray_ok = False
         try:
@@ -197,7 +196,7 @@ class DesktopWindow:
         托盘图标，或者至少还有一条未过期的手机会话。两样都没有就拒绝隐藏——
         把窗口藏成再也打不开的样子，比不让它隐藏糟糕得多。
         """
-        tray = self._ports["ensure_tray"]()
+        tray = self._ensure_tray()
         if not tray:
             if not self._ports["phone_live"]():
                 return {"ok": False, "error": "hide_unavailable",
@@ -258,7 +257,7 @@ class DesktopWindow:
         self.hidden = True
         self._webview_memory(True)
         try:
-            tray = bool(self._ports["ensure_tray"]())
+            tray = bool(self._ensure_tray())
         except Exception:  # noqa: BLE001 - 托盘建不起来按没有处理
             tray = False
         if not tray:
@@ -365,45 +364,3 @@ class DesktopWindow:
                 tray.stop()
             except Exception:  # noqa: BLE001 - 停托盘失败不影响退出
                 pass
-
-
-class DesktopWindowFields:
-    """窗口与托盘旧字段名的显式代理（Api 继承，动作代码与夹具一行不改）。"""
-
-    # 组合根在实例上挂 DesktopWindow；这里只声明类型、不带值，让静态检查认得下面的代理。
-    _desktop_window: DesktopWindow
-
-    @property
-    def _window(self): return self._desktop_window.window
-
-    @_window.setter
-    def _window(self, value) -> None:
-        self._desktop_window.window = value
-
-    @property
-    def _tray(self): return self._desktop_window.tray
-
-    @_tray.setter
-    def _tray(self, value) -> None:
-        self._desktop_window.tray = value
-
-    @property
-    def _window_hidden(self) -> bool: return self._desktop_window.hidden
-
-    @_window_hidden.setter
-    def _window_hidden(self, value: bool) -> None:
-        self._desktop_window.hidden = value
-
-    @property
-    def _window_minimized(self) -> bool: return self._desktop_window.minimized
-
-    @_window_minimized.setter
-    def _window_minimized(self, value: bool) -> None:
-        self._desktop_window.minimized = value
-
-    @property
-    def _close_approved(self) -> bool: return self._desktop_window.close_approved
-
-    @_close_approved.setter
-    def _close_approved(self, value: bool) -> None:
-        self._desktop_window.close_approved = value
