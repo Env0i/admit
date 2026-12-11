@@ -94,7 +94,7 @@ def build_login_recovery(api: Any, ns: Any) -> LoginRecovery:
                "component_error": lambda exc: ns._component_error(exc),
                "worker_problem": lambda code: ns.WORKER_PROBLEM_TEXT.get(
                    code, "程序组件启动失败，请重新下载完整版本"),
-               "login_state": lambda: ns.login_state(api._clock),
+               "login_state": lambda: ns.login_state(api._clock_service.clock),
                "build_event": lambda *args: ns._login_service.build_check_event(*args),
                "last_check_fields": lambda state: ns._last_check_fields(state),
                "auto_view": lambda expired: api._auto_relogin.view(expired=expired),
@@ -131,7 +131,7 @@ def build_relogin_entry(api: Any, ns: Any) -> ReloginEntry:
                "worker_command": lambda *args: ns.worker_command(*args),
                "clock_now": lambda: api._clock_now(),
                "epoch_of": lambda task: ns.school_epoch(str(task.get("sign_start") or "")),
-               "clock_bounds": lambda: api._clock.bounds(),
+               "clock_bounds": lambda: api._clock_service.clock.bounds(),
                "session_token": lambda: str(ns.json.loads(
                    ns.SESSION_FILE.read_text(encoding="utf-8")).get("token") or "").strip(),
                "save_anchor": lambda token, epoch, uncertainty: (

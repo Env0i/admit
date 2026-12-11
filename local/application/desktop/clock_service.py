@@ -137,21 +137,3 @@ class ClockService:
                     requested_for = plan.plan_id
             except Exception:
                 continue
-
-
-class ClockFields:
-    # 组合根在实例上挂 ClockService；这里只声明类型、不带值，让静态检查认得下面的转发。
-    _clock_service: ClockService
-
-    @property
-    def _clock(self): return self._clock_service.clock
-    @_clock.setter
-    def _clock(self, value): self._clock_service.clock = value
-    @property
-    def _clock_syncing(self): return self._clock_service.syncing
-    @_clock_syncing.setter
-    def _clock_syncing(self, value): self._clock_service.syncing = value
-    @property
-    def _clock_monitor_started(self): return self._clock_service.monitor_started
-    @_clock_monitor_started.setter
-    def _clock_monitor_started(self, value): self._clock_service.monitor_started = value

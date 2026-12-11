@@ -124,7 +124,7 @@ class ApiDesktopMixin:
             lifecycle_info = {"close_quality": "unknown", "closed_for_s": None,
                               "last_heartbeat_at": None, "demo": True}
             return login_info, lifecycle_info
-        login_info = ns.login_state(self._clock)
+        login_info = ns.login_state(self._clock_service.clock)
         # 上次校验时刻/结论：界面据此显示「上次校验」，不再倒推剩余时间（S3）
         with self._lock:
             last_check = dict(self._login_recovery.last_check)
