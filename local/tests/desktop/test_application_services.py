@@ -3793,6 +3793,53 @@ class UpdateStagingProtectionTests(unittest.TestCase):
         self.api._coord.proc_tree = tree
         self.assertEqual(self.api.stop(), {"ok": True})
         tree.terminate.assert_called_once_with()
+        self.api._emit.assert_any_call("log", "已请求停止")
+
+    def test_stop_prefers_the_running_plan(self):
+        """有计划时「停止」停的是计划（按它的 plan_id），不去碰单个 worker 的树。"""
+        plan = mock.Mock(plan_id="p9")
+        self.api._plan_manager.plan = plan
+        self.addCleanup(setattr, self.api._plan_manager, "plan", None)
+        tree = mock.Mock()
+        tree.proc.poll.return_value = None
+        self.api._coord.proc_tree = tree
+        self.addCleanup(setattr, self.api._coord, "proc_tree", None)
+        self.assertEqual(self.api.stop(), {"ok": True, "text": "已停止计划"})
+        plan.stop.assert_called_once_with()
+        tree.terminate.assert_not_called()
+
+    def test_stop_kills_a_bare_worker_process(self):
+        """没有受管树、只登记了进程时按整棵进程树终止，并告诉界面已请求停止。"""
+        proc = mock.Mock()
+        proc.poll.return_value = None
+        self.api._coord.proc = proc
+        self.addCleanup(setattr, self.api._coord, "proc", None)
+        with mock.patch.object(self.app, "_kill_tree") as kill:
+            self.assertEqual(self.api.stop(), {"ok": True})
+        kill.assert_called_once_with(proc)
+        self.api._emit.assert_any_call("log", "已请求停止")
+
+    def test_stop_with_nothing_alive_kills_nothing(self):
+        proc = mock.Mock()
+        proc.poll.return_value = 0
+        self.api._coord.proc = proc
+        self.addCleanup(setattr, self.api._coord, "proc", None)
+        with mock.patch.object(self.app, "_kill_tree") as kill:
+            self.assertEqual(self.api.stop(), {"ok": False, "text": "当前没有在跑的任务"})
+        kill.assert_not_called()
+
+    def test_stop_with_an_exited_relay_tree_drops_the_relay_slot_too(self):
+        """中继的树已经退出：清协调对象与登录恢复两处引用，再收走残留后代并关句柄。"""
+        tree = mock.Mock()
+        tree.proc.poll.return_value = 0
+        self.api._coord.proc = tree.proc
+        self.api._coord.proc_tree = tree
+        self.api._login_recovery.relay_proc_tree = tree
+        self.addCleanup(setattr, self.api._login_recovery, "relay_proc_tree", None)
+        self.assertFalse(self.api.stop()["ok"])
+        self.assertIsNone(self.api._login_recovery.relay_proc_tree)
+        tree.terminate.assert_called_once_with()
+        tree.close.assert_called_once_with()
 
     def test_relay_finish_drops_its_tree_even_if_process_has_not_exited_yet(self):
         """U10：中继刚 terminate、进程还没退时，收尾也要清掉并关闭这一场的树。"""

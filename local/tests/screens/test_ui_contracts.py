@@ -2579,14 +2579,6 @@ out.push({
                       "checking 必须显式禁用开始：新一轮检查不清旧 valid，不排除会放行未确认期")
         self.assertIn("S.demo", body, "demo 模式必须能绕过登录门禁继续视觉演示")
 
-    def test_bootstrap_carries_demo_flag(self):
-        py = _api_function_file("bootstrap").read_text(encoding="utf-8")
-        start = py.index("def bootstrap")
-        # 切片到同一文件里的下一个方法为止；搬家后 help 不再紧跟在 bootstrap 后面
-        body = py[start:py.index("    def ", start)]
-        self.assertTrue(body.strip(), "bootstrap 切片不能为空，切片口径要跟着搬家的落点改")
-        self.assertIn('"demo"', body, "bootstrap 载荷必须带 demo 标记，前端门禁才能放行演示")
-
     def test_backend_start_plan_rejects_unconfirmed_login(self):
         """后端最终防线：非 demo 且最近 check 结论不是 valid 时拒绝。"""
         py = read("application/plan/plan_admission.py")
@@ -7053,15 +7045,6 @@ class TermsConsentContractTests(unittest.TestCase):
         self.assertIn("terms_accepted_at", source)
         for banned in ("SESSION_FILE", "STORAGE_STATE", "storage_state", "grab.log", "log"):
             self.assertNotIn(banned, source, "terms_state 不得触碰登录文件或日志")
-
-    def test_bootstrap_carries_terms_snapshot(self):
-        """bootstrap 载荷必须带 terms 快照（terms_state(prefs)），界面据此判定门禁。"""
-        import ast
-
-        node = _api_function_node("bootstrap")
-        source = ast.unparse(node)
-        self.assertIn("'terms': terms_state(prefs)", source,
-                      "bootstrap 必须把 terms_state(prefs) 放进载荷")
 
     def test_accept_terms_writes_prefs_transaction_only(self):
         """accept_terms：经 update_prefs 原子事务写两个键；不碰登录文件与日志。"""

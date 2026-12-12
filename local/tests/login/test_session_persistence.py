@@ -333,6 +333,13 @@ class MigrationBootstrapContractTests(unittest.TestCase):
                     mock.patch.object(app, "SESSION_FILE", tmp / "session.json"), \
                     mock.patch.object(app, "DEMO", True):
                 api = stop_auto_relogin_on_cleanup(self, app.Api(clock=TestWallClock()))
+                prefs = {"terms_version": "1.0.0", "terms_accepted_at": "2026-10-27 09:00:00"}
+                with mock.patch.object(app, "load_prefs", lambda: dict(prefs)):
+                    boot = api.bootstrap()
+                self.assertIs(boot["demo"], True, "bootstrap 载荷必须带 demo 标记，前端门禁才能放行演示")
+                self.assertEqual(boot["prefs"], prefs)
+                self.assertEqual(boot["terms"]["accepted_version"], "1.0.0",
+                                 "bootstrap 载荷必须带按偏好算出的条款快照，界面据此判定门禁")
                 with mock.patch.object(app, "migration_record", lambda: None):
                     self.assertIsNone(api.bootstrap()["migration"],
                                       "没发生迁移时 bootstrap.migration 必须是 None")
@@ -411,7 +418,56 @@ class LoginStateContractTests(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
         api._login_recovery.last_check = {"result": "expired"}
-        self.assertEqual(api.bootstrap()["login"]["last_check_state"], "expired")
+        payload = api.bootstrap()
+        self.assertEqual(payload["login"]["last_check_state"], "expired")
+        self.assertIs(payload["demo"], False, "真实模式不得带演示放行标记")
+
+    def test_bootstrap_payload_carries_each_source(self):
+        """首屏与 F5 重载只靠 bootstrap 这一份载荷恢复：每个字段都要取自自己的来源。"""
+        app = self._app()
+        api = busy_states.build(self)
+        lifecycle = {"close_quality": "clean", "closed_for_s": 3}
+        clocks = []
+
+        def login_state(clock=None):
+            clocks.append(clock)
+            return {"session_present": True}
+
+        for name, value in (("CONFIG_FILE", app.DATA_DIR / "config.json"),
+                            ("get_lifecycle", lambda *a, **k: mock.Mock(snapshot=lambda: dict(lifecycle))),
+                            ("APP_VERSION", "9.8.7"),
+                            ("login_state", login_state),
+                            ("_feishu_webhook", lambda: "https://hook.invalid/bootstrap")):
+            patcher = mock.patch.object(app, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        api._login_recovery.last_check = {"result": "expired"}
+        payload = api.bootstrap()
+        self.assertEqual(payload["version"], "9.8.7")
+        self.assertEqual(payload["help"], api.help())
+        self.assertEqual(payload["advanced_features"], api.advanced_features_state())
+        self.assertEqual(payload["business_clock"].get("state"), "ready", "业务时钟快照不得丢")
+        self.assertEqual(payload["feishu_webhook"], "https://hook.invalid/bootstrap")
+        self.assertEqual(payload["lifecycle"], lifecycle)
+        self.assertTrue(clocks and clocks[-1] is not None, "登录快照必须按业务时钟算")
+        self.assertNotEqual(payload["login"].get("auto_state"), "idle",
+                            "上次校验已失效时，自动重登视图要按失效算")
+
+    def test_bootstrap_finished_plan_gets_its_source_without_rewriting_it(self):
+        """已结束的计划也随 bootstrap 恢复：补上发起端，但不改写共享的终态快照。"""
+        app = self._app()
+        api = busy_states.build(self)
+        for name, value in (("CONFIG_FILE", app.DATA_DIR / "config.json"),
+                            ("get_lifecycle", lambda *a, **k: mock.Mock(snapshot=dict))):
+            patcher = mock.patch.object(app, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        finished = {"plan_id": "p-done", "state": "done"}
+        api._plan_manager.last_plan = finished
+        plan = api.bootstrap()["plan"]
+        self.assertEqual(plan["plan_id"], "p-done")
+        self.assertEqual(plan["source"], "desktop", "没登记发起端的计划按桌面端算")
+        self.assertEqual(finished, {"plan_id": "p-done", "state": "done"}, "终态快照被 bootstrap 改写了")
 
 
 class CheckGateContractTests(unittest.TestCase):
