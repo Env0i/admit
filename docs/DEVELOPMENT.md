@@ -55,6 +55,7 @@
 - 登录检查的结论、在途请求 ID 与最近一次结果、去重补查标记、登录失效推送标记、中继进程树等只在 `api._login_recovery` 上（`last_check`、`check_request_id`、`check_last`、`check_again` 等，去掉旧名的下划线），Api 不再代理 `_last_check` 等旧名；上一次登录由谁完成也在它上面（`last_login_origin`）。
 - 手机通道、隧道退出提示与「正在启动」标记只在 `api._phone_controller` 上（`channel`、`exit_notice`、`starting`），Api 不再代理 `_phone_channel` 等旧名，也不再有 `_init_runtime_fields`。
 - 业务时钟对象只在 `api._clock_service` 上（`clock`、`syncing`、`monitor_started`），Api 不再代理 `_clock` 等旧名；取当前时刻仍走 `api._clock_now()`。
+- 手动登录与单场报名在 `api._school_actions`（`application/worker/school_actions.py`）里：先判演示与条款门禁再起 worker，登录在协调锁内经 `Coordinator.plan_active_locked` 读计划状态；Api 的 `login`、`grab` 只剩一行转发。
 
 ### 界面测试
 

@@ -2243,6 +2243,9 @@ class _FakeApi:
     def _do_list(self):
         self._listing = False
 
+    def plan_active_locked(self):
+        return bool(self._plan and self._plan.published_status() in {"ready", "running"})
+
     def _spawn(self, args, label, kind="grab"):
         self.spawned.append({"args": list(args), "label": label, "kind": kind})
         return {"ok": True}
@@ -2341,6 +2344,14 @@ def build_api(prefs: dict, demo: bool = False) -> _FakeApi:
         lock=api._lock, coordination=api, activity_list=listing, login=login,
         ports={"terms_gate": api._terms_gate, "start_inner": api._start_plan_inner})
     api._start_requests = api._plan_manager.start_requests
+    tree = ast.parse(_read("application/worker/school_actions.py"))
+    actions_class = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "SchoolActions")
+    actions_module = ast.fix_missing_locations(ast.Module(body=[actions_class], type_ignores=[]))
+    exec(compile(actions_module, "<terms-actions>", "exec"), namespace)  # noqa: S102
+    api._school_actions = namespace["SchoolActions"](
+        coordination=api, lock=api._lock,
+        ports={"demo": lambda: namespace["DEMO"], "terms_gate": api._terms_gate,
+               "worker_command": namespace["worker_command"], "spawn": api._spawn})
     return api
 
 

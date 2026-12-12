@@ -27,6 +27,9 @@ class ApiPlanMixin:
     def _published_plan_state(self):
         return self._plan.published_status() if self._plan else ""
 
+    def _make_school_actions(self):
+        return _wiring_plan.build_school_actions(self, _app_mod())
+
     def _make_activity_list(self):
         return _wiring_activity.build_activity_list(self, _app_mod())
 
@@ -135,22 +138,7 @@ class ApiPlanMixin:
 
     def grab(self, activity_id: str, name: str, at: str = "",
              headed: bool = False) -> dict:
-        ns = _app_mod()
-        if ns.DEMO:
-            # 演示模式绝不起真实 worker：grab 是学校动作，demo 只给离线结论
-            # （与计划协调器里的 demo runner 同一口径，不绕过条款门禁）
-            return {"ok": False, "demo": True,
-                    "text": "演示模式不联网：这里不会真正提交报名。"}
-        # 条款门禁：单场报名直接打学校接口，未获授权不起 worker
-        gate = self._terms_gate()
-        if gate is not None:
-            return gate
-        args = ns.worker_command("grab", "--activity-id", activity_id, "--name", name)
-        if at:
-            args += ["--at", at]
-        if headed:
-            args.append("--headed")
-        return self._spawn(args, "等待并抢报名：%s" % name, kind="grab")
+        return self._school_actions.grab(activity_id, name, at, headed)
 
     START_KEEP = 32
 

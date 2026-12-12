@@ -106,23 +106,7 @@ class ApiLoginMixin:
 
     # ---------- 动作 ----------
     def login(self) -> dict:
-        ns = _app_mod()
-        if ns.DEMO:
-            # 演示模式不打开学校登录页、不写 session（R20）
-            return {"ok": False, "demo": True,
-                    "text": "演示模式不联网：这里不会打开学校登录页。"
-                            "要看真实登录，请不带 --demo 启动。"}
-        with self._lock:
-            if self._coord.closing:
-                # 不带 error 码：前端不得把关闭取消当成组件问题挂横幅
-                return {"ok": False, "text": "程序正在关闭，已取消本次登录"}
-            if self._plan and self._plan.published_status() in {"running", "ready"}:
-                return {"ok": False, "text": "报名计划正在运行，先停止计划再登录"}
-        # 条款门禁：登录要打开学校登录页并写回会话，未获授权不起 worker
-        gate = self._terms_gate()
-        if gate is not None:
-            return gate
-        return self._spawn(ns.worker_command("login"), "登录", kind="login")
+        return self._school_actions.login()
 
     def _commit_pending_save(self) -> None:
         return self._relogin_entry._commit_pending_save()

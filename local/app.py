@@ -446,6 +446,7 @@ class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDes
         self._worker_service = self._make_worker_service()
         # 起一次性 worker 的出口：测试在构造时传 run_worker 换掉真进程；生产不传，用 WorkerService.run。
         self._run = run_worker if run_worker is not None else self._worker_service.run
+        self._school_actions = self._make_school_actions()
         self._desktop_lifecycle = self._make_desktop_lifecycle()
         # 独立北京时间（决策 012）：生产 main 注入 BusinessClock，未注入时显式不可用，测试须注入 Fake。
         self._clock_service = self._make_clock_service(clock)

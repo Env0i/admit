@@ -12,10 +12,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from application.worker.school_actions import SchoolActions
+
 if TYPE_CHECKING:
     from application.plan.auto_join_types import AutoJoinPorts
     from application.ports import PlanAdmissionPorts
     from application.signup.signup_cancellation import SignupCancellationPorts
+    from application.worker.school_actions import SchoolActionPorts
     from application.worker.worker_service import WorkerServicePorts
 
 
@@ -37,6 +40,15 @@ def build_signup_cancellation(api: Any, ns: Any) -> Any:
     return ns._signup_cancellation.SignupCancellation(
         lock=api._lock, coordination=api._coord, activity_list=api._activity_list,
         busy_text=api.CANCEL_BUSY_TEXT, ports=ports)
+
+
+def build_school_actions(api: Any, ns: Any) -> Any:
+    ports: SchoolActionPorts = {
+        "demo": lambda: bool(ns.DEMO),
+        "terms_gate": lambda: api._terms_gate(),
+        "worker_command": lambda *args: ns.worker_command(*args),
+        "spawn": lambda args, label, kind: api._spawn(args, label, kind=kind)}
+    return SchoolActions(coordination=api._coord, lock=api._lock, ports=ports)
 
 
 def build_worker_service(api: Any, ns: Any) -> Any:

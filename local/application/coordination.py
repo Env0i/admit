@@ -80,6 +80,10 @@ class Coordinator:
             return True
         return any(proc.poll() is None for proc in self.plan_procs.values())
 
+    def plan_active_locked(self) -> bool:
+        """计划已发布为 ready/running。调用方持 lock；只读锁外发布的状态（P2-1）。"""
+        return self._plan_state() in {"ready", "running"}
+
     def cancel_busy_reason_locked(self) -> str:
         """G2：取消能不能开始，返回占用原因，空串表示空闲。调用方持 lock。"""
         if self.closing:
