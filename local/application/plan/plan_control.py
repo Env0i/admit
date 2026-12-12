@@ -72,6 +72,14 @@ class PlanControl:
             self._ports["auto_join"]().note_cancel(str(plan_id), str(task_id))
         return {"ok": ok, "text": "已请求取消这一场" if ok else "这一场已经结束"}
 
+    def stop_current(self) -> "dict | None":
+        """有计划就按它的 plan_id 停；没有回 None，由 worker 服务去停单个任务。"""
+        with self._lock:
+            plan = self._admission.plan
+        if not plan:
+            return None
+        return self.stop_plan(plan.plan_id)
+
     def stop_plan(self, plan_id: str) -> dict:
         with self._lock:
             plan = self._admission.plan

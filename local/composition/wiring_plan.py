@@ -76,7 +76,8 @@ def build_worker_service(api: Any, ns: Any) -> Any:
                "emit": api._emit,
                "observe_relay": lambda line: api._relay.observe_line(line),
                "done_result": lambda *args: ns._login_service.done_result(*args),
-               "anchor_login": lambda: api._anchor_login_success()}
+               "anchor_login": lambda: api._anchor_login_success(),
+               "stop_plan": lambda: api._plan_control.stop_current()}
     return ns._worker_service.WorkerService(
         lock=api._lock, coordination=api._coord, login=api._login_recovery, ports=ports)
 

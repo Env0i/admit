@@ -608,6 +608,7 @@ SERVICE_FILES = (
     "application/activity/activity_list_service.py",
     "application/plan/plan_admission.py",
     "application/plan/plan_control.py",
+    "application/desktop/desktop_bootstrap.py",
     "application/signup/signup_cancellation.py",
     "application/worker/worker_service.py",
     "application/worker/school_actions.py",
@@ -649,7 +650,7 @@ SERVICE_CLASSES = (
     "Coordinator", "ComponentActions", "PhoneAccessController", "LoginRecovery", "ActivityListService", "LoginRelayService", "AutoReloginMonitor", "PhoneAccessService",
     "AdvancedComponentService", "UpdateService", "PlanCoordinator", "PlanAdmission", "SignupCancellation",
     "WorkerService", "DesktopLifecycle", "ClockService", "ReloginEntry", "DesktopWindow",
-    "SchoolActions", "PlanControl",
+    "SchoolActions", "PlanControl", "DesktopBootstrap",
 )
 
 # 三条旧重入已改为持锁调用不再取锁的停机入口；后续不得新增同号重入。
@@ -776,7 +777,7 @@ def _lock_id(expr: ast.AST, owner: str | None, module: str) -> str | None:
         if base == "self" and owner in ("LoginRecovery", "ActivityListService", "PlanAdmission", "SignupCancellation",
                                          "WorkerService", "DesktopLifecycle", "ClockService",
                                          "ReloginEntry", "DesktopWindow", "SchoolActions",
-                                         "PlanControl") and attr == "_lock":
+                                         "PlanControl", "DesktopBootstrap") and attr == "_lock":
             return "Api._lock"
         if base == "self" and owner == "ReloginEntry" and attr == "_credential_lock":
             return "Api._credential_lock"
@@ -928,6 +929,8 @@ class _LockGraph:
                 return self._known("SchoolActions")
             if _dotted(value.func) == "self._make_plan_control":
                 return self._known("PlanControl")
+            if _dotted(value.func) == "self._make_desktop_bootstrap":
+                return self._known("DesktopBootstrap")
             # __init__ 里原本直接写的构造已改成 _make_ 转发（组装搬进 local/composition/）：
             # 认这些名字，Api 属性 → 服务类的对照表才不会少条目。
             if _dotted(value.func) == "self._make_update_service":
@@ -1144,11 +1147,21 @@ def _rule_one_services(graph: _LockGraph) -> dict[str, list[tuple]]:
                 if key == ("application/plan/plan_control.py", "PlanControl"):
                     for lock in _component_port_locks(graph, call, "_make_plan_control", "PlanControl"):
                         _judge(record, label, call.lineno, holding, lock)
-                # 计划控制经 self._admission 调计划准入（同一把协调锁）：方法体里拿的锁按调用点算
+                if key == ("application/desktop/desktop_bootstrap.py", "DesktopBootstrap"):
+                    for lock in _component_port_locks(graph, call, "_make_desktop_bootstrap", "DesktopBootstrap"):
+                        _judge(record, label, call.lineno, holding, lock)
+                # 计划控制与启动快照经 self._admission 调计划准入（同一把协调锁）：方法体里拿的锁按调用点算
                 if len(parts) == 3 and parts[:2] == [base, "_admission"]:
                     admission_key = graph._known("PlanAdmission")
                     if admission_key and parts[2] in graph.methods(admission_key):
                         for lock in graph.closure_locks(admission_key, parts[2]):
+                            _judge(record, label, call.lineno, holding, lock)
+                # 持登录恢复的服务经 self._login 调它（它的 _lock 就是协调锁）：方法体里拿的锁按调用点算
+                if (len(parts) == 3 and parts[:2] == [base, "_login"]
+                        and key[1] in ("PlanAdmission", "WorkerService", "DesktopBootstrap")):
+                    login_key = graph._known("LoginRecovery")
+                    if login_key and parts[2] in graph.methods(login_key):
+                        for lock in graph.closure_locks(login_key, parts[2]):
                             _judge(record, label, call.lineno, holding, lock)
                 # 服务经 self._coord 调协调对象：方法体里拿的锁按调用点算（协调锁与 Api 锁同号同锁）
                 if len(parts) == 3 and parts[:2] == [base, "_coord"] and parts[2] in graph.methods(coord_key):
@@ -1311,8 +1324,16 @@ def _rule_two(graph: _LockGraph) -> list[tuple[str, str]]:
         found = []
         for call in _calls_in(node):
             dotted = _dotted(call.func)
-            if dotted.startswith(("self._coord.", "self._admission.")) and len(dotted.split(".")) == 3:
+            if dotted.startswith(("self._coord.", "self._admission.", "self._login.")) and len(dotted.split(".")) == 3:
                 found.append((owner, dotted))
+            # 持协调锁调端口：启动快照的端口一律不许；emit 端口背后是 Api._emit，
+            # 搬出 Api 前规则二按 self._phone.record_event 算，搬出后照旧算。
+            # 其余服务持锁调端口的既有点留给计划 5D 统一收。
+            func = call.func
+            if (isinstance(func, ast.Subscript) and _dotted(func.value) == "self._ports"
+                    and isinstance(func.slice, ast.Constant)
+                    and (key[1] == "DesktopBootstrap" or func.slice.value == "emit")):
+                found.append((owner, "self._ports[%r]" % func.slice.value))
             parts = dotted.split(".")
             if len(parts) == 2 and parts[0] == "self" and parts[1] not in seen:
                 target = graph.methods(key).get(parts[1])
@@ -1321,7 +1342,7 @@ def _rule_two(graph: _LockGraph) -> list[tuple[str, str]]:
         return found
 
     for class_name in ("PlanAdmission", "SignupCancellation", "WorkerService", "DesktopLifecycle", "ClockService",
-                       "SchoolActions", "PlanControl"):
+                       "SchoolActions", "PlanControl", "DesktopBootstrap"):
         key = graph._known(class_name)
         if key is None:
             continue
@@ -1705,6 +1726,7 @@ class PhoneAccessService:
             ("_make_worker_service", "WorkerService", ("ports",)),
             ("_make_school_actions", "SchoolActions", ("ports",)),
             ("_make_plan_control", "PlanControl", ("ports",)),
+            ("_make_desktop_bootstrap", "DesktopBootstrap", ("ports",)),
         )
         for factory_name, class_name, groups in cases:
             factory = _factory_body(graph, factory_name)

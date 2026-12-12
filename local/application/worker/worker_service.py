@@ -34,6 +34,8 @@ class WorkerServicePorts(TypedDict):
     observe_relay: Callable[[str], object]
     done_result: Callable[[str, Any, list[str]], tuple[bool, str]]
     anchor_login: Callable[[], object]
+    # 有计划时停计划并回结论；没有计划回 None
+    stop_plan: Callable[[], "dict | None"]
 
 
 class WorkerService:
@@ -163,3 +165,34 @@ class WorkerService:
         for proc in procs:
             if id(proc) not in covered:
                 self._ports["kill_tree"](proc)
+
+    def stop_current(self):
+        """「停止」按钮：有计划先停计划；否则停掉单个 worker（含中继）的受管树或裸进程。"""
+        stopped = self._ports["stop_plan"]()
+        if stopped is not None:
+            return stopped
+        with self._lock:
+            proc = self._coord.proc
+            tree = self._coord.proc_tree
+        if tree is not None and tree.proc.poll() is None:
+            tree.terminate()
+            self._ports["emit"]("log", "已请求停止")
+            return {"ok": True}
+        if tree is not None:
+            # 受管树对应的进程早已退出（例如中继刚收尾）：不再回「已请求停止」。
+            # 清掉旧树引用，并顺手收走可能残留的后代（Job 句柄关闭即整树结束）。
+            with self._lock:
+                if self._coord.proc_tree is tree:
+                    self._coord.proc_tree = None
+                if self._coord.proc is tree.proc:
+                    self._coord.proc = None
+                if self._login.relay_proc_tree is tree:
+                    self._login.relay_proc_tree = None
+            tree.terminate()
+            tree.close()
+            return {"ok": False, "text": "当前没有在跑的任务"}
+        if proc and proc.poll() is None:
+            self._ports["kill_tree"](proc)
+            self._ports["emit"]("log", "已请求停止")
+            return {"ok": True}
+        return {"ok": False, "text": "当前没有在跑的任务"}

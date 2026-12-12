@@ -18,6 +18,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from application.desktop.clock_service import ClockService, ClockServicePorts
+from application.desktop.desktop_bootstrap import DesktopBootstrap, DesktopBootstrapPorts
 from application.desktop.desktop_lifecycle import DesktopLifecycle, DesktopLifecyclePorts
 from application.desktop.desktop_window import DesktopWindow, DesktopWindowPorts
 from application.desktop.diagnostic_service import DiagnosticPorts, DiagnosticService
@@ -156,3 +157,20 @@ def build_desktop_window(api: Any, ns: Any) -> DesktopWindow:
                    api._desktop_window.window, low)}
     return ns._desktop_window.DesktopWindow(
         lock=api._lock, coordination=api._coord, ports=ports)
+
+
+def build_desktop_bootstrap(api: Any, ns: Any) -> DesktopBootstrap:
+    ports: DesktopBootstrapPorts = {
+               "demo": lambda: ns.DEMO, "version": lambda: ns.APP_VERSION,
+               "load_prefs": lambda: ns.load_prefs(), "terms_state": lambda prefs: ns.terms_state(prefs),
+               "clock_payload": lambda: api._clock_payload(), "help": lambda: api.help(),
+               "advanced_features": lambda: api.advanced_features_state(),
+               "migration": lambda: ns.migration_record(), "feishu_webhook": lambda: ns._feishu_webhook(),
+               "retry_options": lambda: ns._retry_options_payload(),
+               "plan_snapshot": lambda: api._plan_control.bootstrap_snapshot(),
+               "update_snapshot": lambda: api._updates.snapshot(),
+               "login_state": lambda: ns.login_state(api._clock_service.clock),
+               "last_check_fields": lambda last_check: ns._last_check_fields(last_check),
+               "relogin_view": lambda expired: api._auto_relogin.view(expired=expired),
+               "lifecycle_snapshot": lambda: ns.get_lifecycle().snapshot()}
+    return DesktopBootstrap(lock=api._lock, admission=api._plan_manager, login=api._login_recovery, ports=ports)

@@ -57,6 +57,7 @@
 - 业务时钟对象只在 `api._clock_service` 上（`clock`、`syncing`、`monitor_started`），Api 不再代理 `_clock` 等旧名；取当前时刻仍走 `api._clock_now()`。
 - 手动登录与单场报名在 `api._school_actions`（`application/worker/school_actions.py`）里：先判演示与条款门禁再起 worker，登录在协调锁内经 `Coordinator.plan_active_locked` 读计划状态；Api 的 `login`、`grab` 只剩一行转发。
 - 取消单场、停止计划、追加场次、启动快照与开始成功后结束自动加入编辑暂停在 `api._plan_control`（`application/plan/plan_control.py`）里；它持协调锁只读 `PlanAdmission.plan` 与协调对象的忙碌位，测试要换计划照旧设 `api._plan_manager.plan`。
+- bootstrap 载荷由 `api._desktop_bootstrap`（`application/desktop/desktop_bootstrap.py`）拼装，字段来源都经端口取，测试对 `app.X` 打补丁照旧生效；「停止」按钮走 `WorkerService.stop_current`，有计划时经端口转 `PlanControl.stop_current`。
 
 ### 界面测试
 

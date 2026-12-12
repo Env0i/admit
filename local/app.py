@@ -452,6 +452,7 @@ class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDes
         # 独立北京时间（决策 012）：生产 main 注入 BusinessClock，未注入时显式不可用，测试须注入 Fake。
         self._clock_service = self._make_clock_service(clock)
         self._desktop_window = self._make_desktop_window()  # 窗口由 main() 在 create_window 后赋入
+        self._desktop_bootstrap = self._make_desktop_bootstrap()
         self._diagnostics = _wiring_desktop.build_diagnostic_service(self, _APP)
         self._credential_lock = threading.Lock()
         self._phone_access_lock = threading.Lock()
