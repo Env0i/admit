@@ -1205,6 +1205,117 @@ class BurstPolicyFreezeTests(unittest.TestCase):
                          "deadline 只能单调变大，迟到的更小值不得改小")
 
 
+class ApiPlanControlTests(unittest.TestCase):
+    """计划控制的桥接契约（真实接线）：取消单场、追加场次与开始成功后的自动加入收尾。
+
+    数据目录、自动加入记录、配置、凭据与会话文件都换到临时目录：自动加入的状态
+    会经端口读飞书配置与凭据是否保存，不能碰本机真实文件；开始成功会占防休眠令牌，
+    换成替身，免得进程级令牌留到别的用例。
+    """
+
+    def setUp(self):
+        sys.path.insert(0, str(LOCAL))
+        try:
+            import app as local_app
+        except Exception as exc:
+            self.skipTest("无法导入 local/app.py：%s" % exc)
+        finally:
+            sys.path.pop(0)
+        self.app = local_app
+        tmp = tempfile.TemporaryDirectory(prefix="campus-plan-control-")
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        for name, value in (("DATA_DIR", root), ("AUTO_JOIN_FILE", root / "auto_join.json"),
+                            ("CONFIG_FILE", root / "config.json"), ("CREDENTIAL_FILE", root / "cred.bin"),
+                            ("SESSION_FILE", root / "session.json"), ("UI_STATE_FILE", root / "ui_state.json"),
+                            ("LOG_FILE", root / "grab.log"), ("LOG_LOCK_FILE", root / "grab.log.lock"),
+                            ("DEVICE_FILE", root / "devices.json"), ("PHONE_LOG", root / "phone.log"),
+                            ("KEEP_AWAKE", mock.Mock())):
+            patcher = mock.patch.object(local_app, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.api = stop_auto_relogin_on_cleanup(self, local_app.Api(clock=TestWallClock()))
+        self.addCleanup(self.api.shutdown)
+
+    def _use_plan(self, plan):
+        self.api._plan_manager.plan = plan
+        self.addCleanup(setattr, self.api._plan_manager, "plan", None)
+
+    def test_cancel_task_checks_the_plan_and_remembers_a_declined_rule_pick(self):
+        plan = mock.Mock(plan_id="p1")
+        plan.cancel_task.side_effect = lambda task_id: task_id == "t1"
+        plan.snapshot.return_value = {"status": "running", "tasks": [
+            {"task_id": "t1", "activity_id": "a9", "origin": "rule"}]}
+        self._use_plan(plan)
+        self.assertEqual(self.api.cancel_task("p2", "t1"), {"ok": False, "text": "计划已经结束"})
+        self.assertEqual(self.api.cancel_task("p1", "t2"), {"ok": False, "text": "这一场已经结束"})
+        self.assertEqual(self.api.cancel_task("p1", "t1"), {"ok": True, "text": "已请求取消这一场"})
+        record = self.app._auto_join_store.load(self.app.AUTO_JOIN_FILE)
+        self.assertEqual(record["declined"], ["a9"], "规则选中的场次被用户取消后，规则不得再把它选回来")
+
+    def test_append_without_a_running_plan_adds_nothing(self):
+        self.assertEqual(self.api.append_to_plan("a1")["error"], "no_running_plan")
+        many = self.api.append_many_to_plan(["a1", "a2"])
+        self.assertFalse(many["ok"])
+        self.assertEqual([row["id"] for row in many["skipped"]], ["a1", "a2"])
+        self.assertEqual({row["error"] for row in many["skipped"]}, {"no_running_plan"})
+        self.assertEqual(self.api.append_many_to_plan([])["text"], "先至少勾选一场活动")
+
+    def test_user_append_still_checks_login(self):
+        plan = mock.Mock(plan_id="p1")
+        plan.published_status.return_value = "running"
+        plan.snapshot.return_value = {"status": "running", "tasks": []}
+        self._use_plan(plan)
+        self.api._login_recovery.last_check = {"result": "expired"}
+        got = self.api.append_to_plan("a1")
+        self.assertFalse(got["ok"])
+        self.assertIn("登录态已失效", got["text"], "用户手动追加先过登录门禁；只有规则来源才放到报名进程里补登录")
+        many = self.api.append_many_to_plan(["a1"])
+        self.assertIn("登录态已失效", many["skipped"][0]["text"], "多场追加同样按用户来源过登录门禁")
+
+    def test_stop_plan_checks_the_plan_then_stops_it_and_its_workers(self):
+        plan = mock.Mock(plan_id="p1")
+        self._use_plan(plan)
+        stopped = []
+        plan.stop.side_effect = lambda: stopped.append("plan")
+        tree = mock.Mock(proc=object())
+        tree.terminate.side_effect = lambda: stopped.append("tree") or True
+        self.api._coord.plan_trees["t1"] = tree
+        self.addCleanup(self.api._coord.plan_trees.pop, "t1", None)
+        self.assertEqual(self.api.stop_plan("p2"), {"ok": False, "text": "当前没有这个计划"})
+        self.assertEqual(stopped, [], "别的计划号不得停掉正在跑的报名进程")
+        self.assertEqual(self.api.stop_plan("p1"), {"ok": True, "text": "已停止计划"})
+        self.assertEqual(stopped, ["plan", "tree"],
+                         "先置停协调器再终止进程树：反过来，等待中的批次可能在杀完后又被拉起")
+
+    def test_bootstrap_reports_busy_while_a_worker_runs(self):
+        alive = mock.Mock()
+        alive.poll.return_value = None
+        self.api._coord.proc = alive
+        self.addCleanup(setattr, self.api._coord, "proc", None)
+        # 生命周期单例一构造就起心跳线程，这里换成只给快照的替身
+        with mock.patch.object(self.app, "get_lifecycle", lambda *a, **k: mock.Mock(snapshot=dict)):
+            payload = self.api.bootstrap()
+        self.assertTrue(payload["busy"], "有任务在跑时重载页面要拿到忙碌态")
+
+    def test_only_a_successful_start_ends_auto_join_editing(self):
+        self.assertTrue(self.api.auto_join_editing(True)["paused"])
+        self.assertFalse(self.api.start_plan([{"id": "missing"}])["ok"])
+        self.assertTrue(self.api.auto_join_state()["paused"], "没开起来的计划不得结束编辑暂停")
+        self.api._activity_list.activities = {"a1": {
+            "id": "a1", "name": "活动", "sign_start": "2026-01-01 09:00:00",
+            "sign_end": "2099-01-02 09:00:00", "act_start": "2099-01-03 09:00:00",
+            "act_end": "2099-01-03 11:00:00", "signed": False}}
+        self.api._login_recovery.last_check = {"result": "valid", "checked_at": 0.0}
+        inst = mock.Mock(plan_id="plan-1")
+        inst.snapshot.return_value = {"status": "running"}
+        with mock.patch.object(self.app, "PlanCoordinator", return_value=inst):
+            res = self.api.start_plan([{"id": "a1"}])
+        self.addCleanup(setattr, self.api._plan_manager, "plan", None)
+        self.assertTrue(res["ok"], res)
+        self.assertFalse(self.api.auto_join_state()["paused"], "计划开起来后自动加入要立刻恢复，不再停在编辑暂停里")
+
+
 class PlanAdmissionTests(unittest.TestCase):
     """R05/R11：计划接纳只信本进程缓存，并且同一 request_id 只接纳一次。"""
 
