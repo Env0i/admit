@@ -443,6 +443,7 @@ class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDes
         self._signup_cancellation = self._make_signup_cancellation()
         self._score = self._make_score_service()
         self._plan_manager = self._make_plan_manager()
+        self._plan_control = self._make_plan_control()
         self._worker_service = self._make_worker_service()
         # 起一次性 worker 的出口：测试在构造时传 run_worker 换掉真进程；生产不传，用 WorkerService.run。
         self._run = run_worker if run_worker is not None else self._worker_service.run

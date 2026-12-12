@@ -607,6 +607,7 @@ SERVICE_FILES = (
     "application/login/login_recovery.py",
     "application/activity/activity_list_service.py",
     "application/plan/plan_admission.py",
+    "application/plan/plan_control.py",
     "application/signup/signup_cancellation.py",
     "application/worker/worker_service.py",
     "application/worker/school_actions.py",
@@ -648,7 +649,7 @@ SERVICE_CLASSES = (
     "Coordinator", "ComponentActions", "PhoneAccessController", "LoginRecovery", "ActivityListService", "LoginRelayService", "AutoReloginMonitor", "PhoneAccessService",
     "AdvancedComponentService", "UpdateService", "PlanCoordinator", "PlanAdmission", "SignupCancellation",
     "WorkerService", "DesktopLifecycle", "ClockService", "ReloginEntry", "DesktopWindow",
-    "SchoolActions",
+    "SchoolActions", "PlanControl",
 )
 
 # 三条旧重入已改为持锁调用不再取锁的停机入口；后续不得新增同号重入。
@@ -774,7 +775,8 @@ def _lock_id(expr: ast.AST, owner: str | None, module: str) -> str | None:
                 return aliases[attr]
         if base == "self" and owner in ("LoginRecovery", "ActivityListService", "PlanAdmission", "SignupCancellation",
                                          "WorkerService", "DesktopLifecycle", "ClockService",
-                                         "ReloginEntry", "DesktopWindow", "SchoolActions") and attr == "_lock":
+                                         "ReloginEntry", "DesktopWindow", "SchoolActions",
+                                         "PlanControl") and attr == "_lock":
             return "Api._lock"
         if base == "self" and owner == "ReloginEntry" and attr == "_credential_lock":
             return "Api._credential_lock"
@@ -924,6 +926,8 @@ class _LockGraph:
                 return self._known("DesktopWindow")
             if _dotted(value.func) == "self._make_school_actions":
                 return self._known("SchoolActions")
+            if _dotted(value.func) == "self._make_plan_control":
+                return self._known("PlanControl")
             # __init__ 里原本直接写的构造已改成 _make_ 转发（组装搬进 local/composition/）：
             # 认这些名字，Api 属性 → 服务类的对照表才不会少条目。
             if _dotted(value.func) == "self._make_update_service":
@@ -1137,6 +1141,15 @@ def _rule_one_services(graph: _LockGraph) -> dict[str, list[tuple]]:
                 if key == ("application/worker/school_actions.py", "SchoolActions"):
                     for lock in _component_port_locks(graph, call, "_make_school_actions", "SchoolActions"):
                         _judge(record, label, call.lineno, holding, lock)
+                if key == ("application/plan/plan_control.py", "PlanControl"):
+                    for lock in _component_port_locks(graph, call, "_make_plan_control", "PlanControl"):
+                        _judge(record, label, call.lineno, holding, lock)
+                # 计划控制经 self._admission 调计划准入（同一把协调锁）：方法体里拿的锁按调用点算
+                if len(parts) == 3 and parts[:2] == [base, "_admission"]:
+                    admission_key = graph._known("PlanAdmission")
+                    if admission_key and parts[2] in graph.methods(admission_key):
+                        for lock in graph.closure_locks(admission_key, parts[2]):
+                            _judge(record, label, call.lineno, holding, lock)
                 # 服务经 self._coord 调协调对象：方法体里拿的锁按调用点算（协调锁与 Api 锁同号同锁）
                 if len(parts) == 3 and parts[:2] == [base, "_coord"] and parts[2] in graph.methods(coord_key):
                     for lock in graph.closure_locks(coord_key, parts[2]):
@@ -1298,7 +1311,7 @@ def _rule_two(graph: _LockGraph) -> list[tuple[str, str]]:
         found = []
         for call in _calls_in(node):
             dotted = _dotted(call.func)
-            if dotted.startswith("self._coord.") and len(dotted.split(".")) == 3:
+            if dotted.startswith(("self._coord.", "self._admission.")) and len(dotted.split(".")) == 3:
                 found.append((owner, dotted))
             parts = dotted.split(".")
             if len(parts) == 2 and parts[0] == "self" and parts[1] not in seen:
@@ -1308,7 +1321,7 @@ def _rule_two(graph: _LockGraph) -> list[tuple[str, str]]:
         return found
 
     for class_name in ("PlanAdmission", "SignupCancellation", "WorkerService", "DesktopLifecycle", "ClockService",
-                       "SchoolActions"):
+                       "SchoolActions", "PlanControl"):
         key = graph._known(class_name)
         if key is None:
             continue
@@ -1690,6 +1703,8 @@ class PhoneAccessService:
             ("_make_component_actions", "ComponentActions", ("phone", "login", "component")),
             ("_make_phone_controller", "PhoneAccessController", ("ports",)),
             ("_make_worker_service", "WorkerService", ("ports",)),
+            ("_make_school_actions", "SchoolActions", ("ports",)),
+            ("_make_plan_control", "PlanControl", ("ports",)),
         )
         for factory_name, class_name, groups in cases:
             factory = _factory_body(graph, factory_name)

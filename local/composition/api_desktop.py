@@ -89,7 +89,7 @@ class ApiDesktopMixin:
         # 再回 Api 锁内确认这份快照仍属于当前计划并重新计算 busy。这样既不会
         # 出现「busy=true 但 plan 是上一份终态快照」，也不在持 Api 锁时取
         # 协调器锁（P2-1 锁序）。
-        snapshot, busy = self._bootstrap_plan_snapshot()
+        snapshot, busy = self._plan_control.bootstrap_snapshot()
         with self._lock:
             payload["busy"] = busy
             generation = self._plan_generation

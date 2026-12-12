@@ -1,7 +1,7 @@
 """Api 的计划、报名与取消桥接方法（从 local/app.py 的 Api 拆出）。
 
-本文件收 ApiPlanMixin：计划构建、开始/停止/取消、活动列表转发、报名结果回写、
-二课查询与忙碌判定。
+本文件收 ApiPlanMixin：计划、报名、取消、活动列表与二课查询的桥接转发，以及
+忙碌判定；计划控制的逻辑在 application.plan.plan_control。
 
 pywebview 按 dir(obj) 收集公开方法，Mixin 继承的普通实例方法与 Api 自有方法
 等价暴露；因此这里只许普通实例方法，不许公开 @staticmethod、公开内部类或带
@@ -42,32 +42,11 @@ class ApiPlanMixin:
     def _make_plan_manager(self):
         return _wiring_plan.build_plan_manager(self, _app_mod())
 
+    def _make_plan_control(self):
+        return _wiring_plan.build_plan_control(self, _app_mod())
+
     def _make_auto_join(self):
         return _wiring_plan.build_auto_join(self, _app_mod())
-
-    def _bootstrap_plan_snapshot(self) -> tuple["dict | None", bool]:
-        """锁外取计划快照，再锁内确认归属；返回 (快照, busy)。
-
-        取快照期间计划可能被替换或结束：重读最多三次，最终以 Api 锁内的
-        当前计划/终态快照为准，不返回已过期计划。
-        """
-        for _ in range(3):
-            with self._lock:
-                plan = self._plan
-            if plan is None:
-                with self._lock:
-                    return self._last_plan, self._is_busy_locked()
-            try:
-                snapshot = plan.snapshot()
-            except Exception:
-                snapshot = None
-            with self._lock:
-                # 只有「这份快照仍属于当前计划」时才连 busy 一起返回：
-                # 否则重新读，避免把旧计划的运行态配上新计划的忙态
-                if self._plan is plan:
-                    return snapshot, self._is_busy_locked()
-        with self._lock:
-            return self._last_plan, self._is_busy_locked()
 
     def list_activities(self, request_id: str='') -> dict:
         return self._activity_list.list_activities(request_id)
@@ -170,20 +149,10 @@ class ApiPlanMixin:
 
     def _start_plan_inner(self, items: list[dict], headed: bool,
                           retry_policy: dict | None, request_id: str = "") -> dict:
-        res = self._plan_manager.start_plan_inner(items, headed, retry_policy, request_id)
-        if isinstance(res, dict) and res.get("ok") and hasattr(self, "_auto_join"):
-            self._auto_join.editing(False)
-        return res
+        return self._plan_control.start_inner(items, headed, retry_policy, request_id)
 
     def cancel_task(self, plan_id: str, task_id: str) -> dict:
-        with self._lock:
-            plan = self._plan
-        if not plan or plan.plan_id != str(plan_id):
-            return {"ok": False, "text": "计划已经结束"}
-        ok = plan.cancel_task(str(task_id))
-        if ok:
-            self._auto_join.note_cancel(str(plan_id), str(task_id))
-        return {"ok": ok, "text": "已请求取消这一场" if ok else "这一场已经结束"}
+        return self._plan_control.cancel_task(plan_id, task_id)
 
     def auto_join_state(self) -> dict: return self._auto_join.state()
 
@@ -194,24 +163,13 @@ class ApiPlanMixin:
     def auto_join_unpick(self, activity_id: str = "") -> dict: return self._auto_join.unpick(activity_id)
 
     def append_to_plan(self, activity_id: str = "") -> dict:
-        ns = _app_mod()
-        return ns._plan_append.append_to_running_plan(self._plan_manager, [{"id": str(activity_id or "")}], source="user")
+        return self._plan_control.append(activity_id)
 
     def append_many_to_plan(self, activity_ids: list[str] | None = None) -> dict:
-        ns = _app_mod()
-        return ns._plan_append.append_each(self._plan_manager, list(activity_ids or []), source="user")
+        return self._plan_control.append_many(activity_ids)
 
     def stop_plan(self, plan_id: str) -> dict:
-        with self._lock:
-            plan = self._plan
-        if not plan or plan.plan_id != str(plan_id):
-            return {"ok": False, "text": "当前没有这个计划"}
-        # 幂等：重复停止同一个计划也返回 ok。顺序必须是「先置停协调器，
-        # 再杀还活着的 worker」——反过来杀，等待中的批次可能在杀完之后
-        # 又被拉起来。树终止不等 Playwright 自然超时，确认后立即生效。
-        plan.stop()
-        self._terminate_plan_procs()
-        return {"ok": True, "text": "已停止计划"}
+        return self._plan_control.stop_plan(plan_id)
 
     def _terminate_plan_procs(self) -> None:
         return self._worker_service.terminate_plan_procs()
