@@ -2130,8 +2130,6 @@ LOCAL = Path(__file__).resolve().parents[2]
 TEST_TERMS = "2026-11-30-r8"
 
 SCHOOL_METHODS = ("check", "list_activities", "login", "grab", "start_plan")
-# 手机能发起的学校动作：都经同一组 Api 方法，门禁必须在方法里而不是在手机页
-PHONE_SCHOOL_METHODS = ("check", "list_activities", "start_plan", "phone_relogin_begin")
 HELPER_METHODS = ("_remember_start", "_start_replay")
 # 明确不在门禁范围内的公开桥接：停止/取消、帮助、数据目录、更新检查、偏好与同意
 NON_SCHOOL_METHODS = ("stop_plan", "cancel_task", "cancel_start_request",
@@ -2156,25 +2154,6 @@ def _function_node(name: str):
                     if isinstance(item, ast.FunctionDef) and item.name == name)
     assert len(hits) == 1, "函数 %s 应恰好定义一处，实得 %d 处" % (name, len(hits))
     return hits[0]
-
-
-# 工厂搬到 local/composition/ 之后，terms_gate 的接线要在迁出后的 build_* 里核对。
-# 元组依次是：文件、函数名、函数体里代表 Api 的形参名（wiring 用 api，留在 app.py 的用 self）。
-FACTORY_TARGETS = {
-    "_make_login_recovery": ("composition/wiring_login.py", "build_login_recovery", "api"),
-    "_make_activity_list": ("composition/wiring_activity.py", "build_activity_list", "api"),
-    "_make_plan_manager": ("composition/wiring_plan.py", "build_plan_manager", "api"),
-    "_make_phone_controller": ("composition/wiring_phone.py", "build_phone_controller", "api"),
-}
-
-
-def _factory_source(name: str) -> str:
-    """按 FACTORY_TARGETS 取工厂实现源码；迁出后读 wiring，未迁的仍读 app.py。"""
-    rel, func, _recv = FACTORY_TARGETS[name]
-    tree = ast.parse(_read(rel))
-    node = next(item for item in ast.walk(tree)
-                if isinstance(item, ast.FunctionDef) and item.name == func)
-    return ast.unparse(node)
 
 
 def _school_action_node(name: str):
@@ -2505,32 +2484,12 @@ class NonSchoolActionContractTests(unittest.TestCase):
             self.assertNotIn("_terms_gate", source,
                              "%s 不是学校网络动作，不得被条款门禁误伤" % name)
 
-    def test_school_methods_all_call_the_gate(self):
-        for name in SCHOOL_METHODS:
-            source = ast.unparse(_school_action_node(name))
-            self.assertIn("terms_gate", source,
-                          "%s 是学校网络动作，必须有后端授权兜底" % name)
-        for factory in ("_make_login_recovery", "_make_activity_list"):
-            recv = FACTORY_TARGETS[factory][2]
-            self.assertIn("'terms_gate': lambda request_id: %s._terms_gate(request_id)" % recv,
-                          _factory_source(factory))
-        recv = FACTORY_TARGETS["_make_plan_manager"][2]
-        self.assertIn("'terms_gate': lambda: %s._terms_gate()" % recv,
-                      _factory_source("_make_plan_manager"))
-
-    def test_phone_school_actions_go_through_the_gate(self):
-        for name in PHONE_SCHOOL_METHODS:
-            source = ast.unparse(_school_action_node(name))
-            self.assertIn("terms_gate", source,
-                          "手机动作 %s 访问学校，门禁必须在后端方法里" % name)
+    def test_phone_snapshot_terms_ok_shares_the_desktop_gate(self):
         tree = ast.parse(_read("application/phone/phone_service.py"))
         state = ast.unparse(next(n for n in ast.walk(tree)
                                  if isinstance(n, ast.FunctionDef) and n.name == "raw_state"))
         self.assertIn("'terms_ok': self._ports['terms_gate']() is None", state,
                       "手机快照的 terms_ok 必须和电脑门禁同源")
-        recv = FACTORY_TARGETS["_make_phone_controller"][2]
-        self.assertIn("'terms_gate': lambda: %s._terms_gate()" % recv,
-                      _factory_source("_make_phone_controller"))
 
 
 def build_accept_api(prefs: dict, *, update_ok: bool = True, calls=None):

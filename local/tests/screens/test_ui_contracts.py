@@ -6087,7 +6087,8 @@ out.push({ listeners, beforeConfirm, sent });
         self.assertNotIn("Application.Run(form)", tray)
         self.assertIn("def hide_window(self) -> dict", app_py)
         self.assertIn("def show_window(self) -> dict", app_py)
-        self.assertIn("def _ensure_tray(self) -> bool", app_py)
+        self.assertIn("def _ensure_tray(self) -> bool",
+                      (LOCAL / "application" / "desktop" / "desktop_window.py").read_text(encoding="utf-8"))
         self.assertIn('"show_window": set()',
                       (LOCAL / "domain" / "phone" / "phone_rules.py").read_text(encoding="utf-8"))
         mobile = (LOCAL / "ui" / "m" / "index.html").read_text(encoding="utf-8")

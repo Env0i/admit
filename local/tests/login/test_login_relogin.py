@@ -1398,6 +1398,51 @@ class ReloginLateWiringTests(_ApiCase):
         self.assertEqual(answer.get("error"), "plan_late", "离开放 30 秒还在排队，电脑上不该再起手动登录")
 
 
+class WorkerEntryTests(_ApiCase):
+    """单场报名与手动登录经真实接线起 worker：参数与任务种类原样带到 worker 和完成事件。"""
+
+    def _run_until_done(self, call):
+        spawned = []
+
+        # 退出码非 0：登录按失败收尾，不去读写会话与时间锚点；完成事件照样带任务种类
+        class _Proc:
+            stdout: list = []
+            returncode = 1
+            pid = 4343
+
+            def wait(self, timeout=None):
+                return 0
+
+            def poll(self):
+                return 0
+
+        def spawn(args, **kwargs):
+            spawned.append(list(args))
+            return mock.Mock(proc=_Proc())
+
+        with mock.patch.object(self.local_app, "spawn_owned", spawn), \
+                mock.patch.object(self.local_app, "worker_problem", lambda: ""), \
+                mock.patch.object(self.local_app, "worker_command", lambda *a: ["W"] + list(a)):
+            got = call()
+            deadline = time.monotonic() + 5
+            while got.get("ok") and time.monotonic() < deadline and (
+                    not any(k == "done" for k, _ in self.events) or self.api._coord.proc is not None):
+                time.sleep(0.01)
+        self.assertTrue(got.get("ok"), got)
+        return spawned, self._payload("done")
+
+    def test_grab_and_login_carry_their_arguments_and_kind_to_the_worker(self):
+        spawned, done = self._run_until_done(
+            lambda: self.api.grab("a1", "活动", "2026-11-07 09:00:00", True))
+        self.assertEqual(spawned, [["W", "grab", "--activity-id", "a1", "--name", "活动",
+                                    "--at", "2026-11-07 09:00:00", "--headed"]])
+        self.assertEqual(done["kind"], "grab")
+        self.events.clear()
+        spawned, done = self._run_until_done(self.api.login)
+        self.assertEqual(spawned, [["W", "login"]])
+        self.assertEqual(done["kind"], "login", "手动登录完成要按登录收尾（成功时写会话时间锚点）")
+
+
 class DefaultTermsGateTests(_ApiCase):
     """生产构造（不传 terms_gate）用条款服务自己的门禁：没同意当前版本，学校动作一律被拦。"""
 
@@ -1409,6 +1454,23 @@ class DefaultTermsGateTests(_ApiCase):
         self.assertEqual(got["error"], "terms_required")
         self.assertEqual(got["request_id"], "c-1")
         self.assertEqual(api.list_activities("l-1")["error"], "terms_required")
+
+    def test_default_gate_blocks_every_other_school_action_without_consent(self):
+        """手动登录、单场报名、开始计划与手机重登同样先过生产门禁：没同意就拦下，不起任何进程；
+        手机快照的 terms_ok 与电脑门禁同源。登录态快照换成空的，不读本机会话文件。"""
+        refuse = mock.Mock(side_effect=AssertionError("条款没同意不得起进程"))
+        with mock.patch.object(self.local_app, "spawn_owned", refuse), \
+                mock.patch.object(self.local_app, "spawn_owned_worker", refuse), \
+                mock.patch.object(self.local_app, "login_state", lambda clock=None: {}):
+            api = stop_auto_relogin_on_cleanup(self, self.local_app.Api(
+                clock=TestWallClock(), emit=lambda kind, payload=None: None))
+            self.addCleanup(api.shutdown)
+            for got in (api.login(), api.grab("a1", "活动"), api.start_plan([{"id": "a1"}]),
+                        api.phone_relogin_begin()):
+                self.assertEqual(got.get("error"), "terms_required", got)
+            self.assertEqual(api.list_activities("l-2").get("request_id"), "l-2")
+            self.assertFalse(api._phone_controller.raw_state()["terms_ok"], "手机快照的 terms_ok 必须和电脑门禁同源")
+        refuse.assert_not_called()
 
 
 if __name__ == "__main__":
