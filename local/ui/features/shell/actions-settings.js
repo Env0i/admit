@@ -19,6 +19,8 @@ import { paintFeishuRow } from "./view-feishu.js";
 import { paintAutoJoinSettings } from "./view-auto-join.js";
 import { paintAutostartRow } from "./view-autostart.js";
 import { applyAutoJoinState } from "../plan/state-auto-join.js";
+import { ingestTerms } from "../terms/actions.js";
+import { paintLogin } from "../login/view.js";
 
 function applyAutostartPayload(st) {
   if (!st || typeof st !== "object" || typeof S === "undefined") return;
@@ -128,7 +130,10 @@ async function withdrawTerms() {
     return;
   }
   /* 回执里的条款快照就是后端事实：门禁立刻按它关上，界面不另算 */
-  if (typeof window.ingestTerms === "function") window.ingestTerms(result.terms);
+  /* 撤回后只让条款横幅重新出现（terms-consent §4），不自动弹首次说明框：
+   * 那个框按 Esc 会记成「拒绝这一版」，也会和下面把焦点还给设置按钮打架 */
+  S.terms.prompted = true;
+  ingestTerms(result.terms);
   addLog("已撤回使用条款同意；保存的账号和登录信息没有删除");
   /* 照原型 Main.dc.html:1968 撤回成功后直接关掉设置抽屉（交由顶部横幅与运行记录说明），并把焦点还给设置按钮 */
   closeSettings(true);
@@ -351,7 +356,7 @@ function wireChecklistAndProgram() {
       S.collapsedBanner = S.bannerTopKey || "";
       paintBanners();
       if (typeof paintClockStatus === "function") paintClockStatus();
-      if (typeof window.paintLogin === "function") window.paintLogin();
+      paintLogin();
     }
   });
 }

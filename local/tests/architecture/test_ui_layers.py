@@ -867,5 +867,43 @@ class UiStateSingleWriterTests(unittest.TestCase):
                 self.assertFalse(self._matches(self._strip_comments(sample)), "不该命中：" + sample)
 
 
+class WindowGlobalGuardTests(unittest.TestCase):
+    """生产脚本里「typeof window.X === 'function' 才调」的名字，生产脚本自己必须挂过。
+
+    迁成模块后名字不再自动挂到 window 上；只有测试夹具（ui_legacy_surface.js）还挂，
+    测试全绿而真窗口里这一步被悄悄跳过（撤回条款后界面仍显示已同意就是这样漏的）。
+    浏览器自带的 window 方法不算。
+    """
+
+    BUILTIN = {"addEventListener", "removeEventListener", "open", "setTimeout", "requestAnimationFrame"}
+    GUARD = re.compile(r"typeof\s+window\.(\w+)\s*===?\s*[\"']function[\"']")
+    ASSIGN = re.compile(r"(?<![.\w$])window\.(\w+)\s*=(?!=)")
+
+    def _unassigned(self, sources):
+        guarded, assigned = {}, set()
+        for name, text in sources:
+            text = UiStateSingleWriterTests._strip_comments(text)
+            for hit in self.GUARD.finditer(text):
+                guarded.setdefault(hit.group(1), set()).add(name)
+            assigned |= set(self.ASSIGN.findall(text))
+        return {k: sorted(v) for k, v in guarded.items() if k not in assigned and k not in self.BUILTIN}
+
+    def test_guarded_window_names_are_installed_by_production(self):
+        sources = [(p.relative_to(LOCAL).as_posix(), p.read_text(encoding="utf-8"))
+                   for p in sorted((LOCAL / "ui").rglob("*.js"))]
+        self.assertGreater(len(sources), 20, "local/ui 下没扫到脚本，路径可能不对")
+        self.assertEqual({}, self._unassigned(sources),
+                         "这些名字只有测试夹具挂在 window 上，生产里会被悄悄跳过；改成 import 直接调")
+
+    def test_checker_flags_a_name_nobody_installs(self):
+        missing = self._unassigned([("a.js", 'if (typeof window.foo === "function") window.foo();')])
+        self.assertEqual({"foo": ["a.js"]}, missing)
+        self.assertEqual({}, self._unassigned([("a.js", '// if (typeof window.foo === "function") window.foo();')]))
+        self.assertEqual({"foo": ["a.js"]}, self._unassigned([("a.js", 'if (typeof window.foo === "function") x();'),
+                                                              ("b.js", "/* window.foo = foo; */ obj.window.foo = 1;")]))
+        self.assertEqual({}, self._unassigned([("a.js", 'if (typeof window.foo === "function") window.foo();'),
+                                               ("b.js", "window.foo = foo;")]))
+
+
 if __name__ == "__main__":
     unittest.main()
