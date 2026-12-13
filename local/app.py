@@ -105,7 +105,7 @@ from application.worker import worker_service as _worker_service
 from application.desktop import desktop_lifecycle as _desktop_lifecycle
 from application.desktop import desktop_window as _desktop_window
 from application.desktop import clock_service as _clock_service
-from application.desktop import update_service as _update_service, autostart_service as _autostart_service, diagnostic_service as _diagnostic_service
+from application.desktop import update_service as _update_service
 from application.settings import feishu_settings as _feishu_settings
 
 # 服务组装搬进 local/composition/：工厂从这里按名字取常量、函数与导入别名，
@@ -116,11 +116,7 @@ from composition import wiring_phone as _wiring_phone
 from composition import wiring_plan as _wiring_plan
 from composition import wiring_score as _wiring_score
 from composition import startup_background as _startup_background, wiring_autostart as _wiring_autostart
-from composition.api_plan import ApiPlanMixin
-from composition.api_login import ApiLoginMixin
-from composition.api_phone import ApiPhoneMixin
-from composition.api_components import ApiComponentsMixin
-from composition.api_desktop import ApiDesktopMixin
+from composition.api_facade import ApiFacade
 
 _APP = sys.modules[__name__]
 
@@ -412,8 +408,7 @@ LIST_CLOCK_WAIT_S = 8.0
 LIST_CLOCK_POLL_S = 0.25
 
 
-class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDesktopMixin,
-          _autostart_service.AutostartFields, _diagnostic_service.DiagnosticFields):
+class Api(ApiFacade):
     # 忙碌位、进程登记表与关停 Event 只在 application.coordination.Coordinator
     # （self._coord）上，计划状态只在 self._plan_manager 上，组合根与测试都直接读写它们。
 

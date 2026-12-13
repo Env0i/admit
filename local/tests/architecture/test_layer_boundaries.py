@@ -655,9 +655,7 @@ class CompositionWiringNameTests(unittest.TestCase):
         sources = [(p.relative_to(LOCAL).as_posix(), p.read_text(encoding="utf-8")) for p in paths]
         problems, stats = _api_reference_problems(sources, members, callables)
         self.assertEqual([], problems, "组装层引用了 Api 不存在的成员或参数传错：%r" % (problems,))
-        self.assertGreaterEqual(len(class_names), 6, "成员索引只解析到 %d 个类" % len(class_names))
-        for name in ("Api", "ApiLoginMixin", "AutostartFields"):
-            self.assertIn(name, class_names)
+        self.assertEqual(["Api", "ApiFacade"], sorted(class_names), "成员索引要解析到 Api 与门面基类")
         self.assertGreaterEqual(stats["refs"], 100, "引用统计只有 %d 处" % stats["refs"])
         self.assertGreaterEqual(stats["calls"], 50, "调用核对只有 %d 处" % stats["calls"])
 

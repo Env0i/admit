@@ -2144,7 +2144,7 @@ def _read(rel: str) -> str:
 def _function_node(name: str):
     """按名取函数/方法节点：先找 app.py，再按文件名顺序找 composition/api_*.py。
 
-    Api 的桥接方法按域拆进 Mixin 后，这里仍取真实实现求值；同一个名字若在两处
+    Api 的桥接方法收进门面 composition/api_facade.py 后，这里仍取真实实现求值；同一个名字若在两处
     出现，说明搬家没搬干净（两处实现会各自漂移），直接失败而不是静默读旧副本。
     """
     hits = []

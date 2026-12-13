@@ -21,16 +21,6 @@ from typing import Any, TypedDict
 from domain.desktop import diagnostic_sanitizer as sanitizer
 
 
-class DiagnosticFields:
-    """Api 暴露的薄转发壳。"""
-
-    # 组合根在实例上挂 DiagnosticService；这里只声明类型、不带值，让静态检查认得下面的转发。
-    _diagnostics: DiagnosticService
-
-    def export_diagnostics(self) -> dict:
-        return self._diagnostics.export()
-
-
 def _safe_file_meta(path: Path) -> dict:
     try:
         st = Path(path).stat()

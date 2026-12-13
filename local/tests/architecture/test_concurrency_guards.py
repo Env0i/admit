@@ -860,12 +860,12 @@ class _LockGraph:
         self._mixin_methods = self._merge_mixins()
 
     def _merge_mixins(self) -> dict[str, ast.AST]:
-        """把 Api 基类里的 Mixin 方法并进 ("app.py", "Api")。
+        """把 Api 基类（local/composition/api_*.py 里的门面）的方法并进 ("app.py", "Api")。
 
-        local/composition/api_*.py 里的 Mixin 方法在运行期就是 Api 的方法：锁必须
-        按 Api 归属统计，不能漏也不能重复。同名方法出现在 Api 与任一 Mixin 时直接
-        报错——静默覆盖会让被盖掉的那个方法的 with 不被计数。合并后 Mixin 类从
-        classes 里删掉，不再作为独立类参与 acquisitions / blocks / service_keys。
+        门面方法在运行期就是 Api 的方法：锁必须按 Api 归属统计，不能漏也不能重复。
+        同名方法出现在 Api 与门面时直接报错——静默覆盖会让被盖掉的那个方法的 with
+        不被计数。合并后门面类从 classes 里删掉，不再作为独立类参与
+        acquisitions / blocks / service_keys。
         """
         api_cls = self.classes.get(self.api_key)
         if api_cls is None:
@@ -876,15 +876,14 @@ class _LockGraph:
         merged: dict[str, ast.AST] = {}
         for key in [k for k in self.classes if k != self.api_key]:
             module, name = key
-            if not (name.endswith("Mixin") and name in bases
-                    and module.startswith("composition/api_")):
+            if not (name in bases and module.startswith("composition/api_")):
                 continue
             for node in self.classes[key].body:
                 if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     continue
                 if node.name in own or node.name in merged:
                     raise AssertionError(
-                        "Api 与 Mixin 方法重名，锁图归属不清：%s %s" % (name, node.name))
+                        "Api 与门面方法重名，锁图归属不清：%s %s" % (name, node.name))
                 merged[node.name] = node
             del self.classes[key]
         return merged
@@ -1481,7 +1480,7 @@ def _load_graph() -> _LockGraph:
     trees = {"app.py": _parse(APP_FILE)}
     for rel in SERVICE_FILES:
         trees[rel] = _parse(LOCAL_DIR / rel)
-    # Api 的桥接方法按域拆进 local/composition/api_*.py 的 Mixin：文件一并解析，
+    # Api 的桥接方法在 local/composition/api_facade.py 的门面基类里：文件一并解析，
     # 方法由 _LockGraph 并进 ("app.py", "Api")，锁归属按 Api 统计，不重复也不丢。
     for path in sorted((LOCAL_DIR / "composition").glob("api_*.py")):
         rel = path.relative_to(LOCAL_DIR).as_posix()

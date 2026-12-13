@@ -181,25 +181,3 @@ class AutostartService:
             return ""
         return dt.datetime.fromtimestamp(moment, unfinished.SCHOOL_TZ).strftime(
             "%Y-%m-%d %H:%M:%S")
-
-
-class AutostartFields:
-    """界面桥接：五个方法名是界面契约，实现在上面的服务里。"""
-
-    # 组合根在实例上挂 AutostartService；这里只声明类型、不带值，让静态检查认得下面的转发。
-    _autostart: AutostartService
-
-    def autostart_state(self) -> dict:
-        return self._autostart.state()
-
-    def set_autostart(self, on: bool = False, confirmed: bool = False) -> dict:
-        return self._autostart.set_enabled(bool(on), bool(confirmed))
-
-    def fix_autostart_entry(self) -> dict:
-        return self._autostart.fix_entry()
-
-    def unfinished_plan_notice(self) -> dict:
-        return self._autostart.notice()
-
-    def dismiss_unfinished_plan(self) -> dict:
-        return self._autostart.dismiss()

@@ -200,15 +200,15 @@ ui/（WebView 界面）→ app.py（Api 外观/组合根入口）→ application
 | interface | `ui/views/**` | DOM 呈现（list/board/login/clock/clock-pop/log/selection/terms/help/update） | render/tick 与 controller 调用 | state 投影；terms/update 的 DOM 查询与呈现全部在此；原则上只依赖 state、不发桥接请求、不调控制器，存量例外同样记在 `tools/code_shape/ui_layer_allow.json`；迁成模块的视图文件将是 `ui/features/<功能>/view*.js`（共用结果条呈现在 `ui/features/shell/view-result.js`，引导呈现在 `ui/features/shell/view-tour.js`，引导编排在 `ui/features/shell/actions-tour.js`）；过渡期普通脚本先跑、模块后跑，两边经 window 上挂的名字互调；模块的层规则与检查见 `tools/code_shape/README.md` |
 
 组合根分两层：`app.py` 只放 Api 的类声明与少数被发版/界面测试按源码钉住的方法（构造、
-帮助、许可证、偏好保存、单场计划任务），以及条款版本号与启动入口（条款门禁与同意、撤回在 application.login.terms_service）；Api 的其余桥接方法按登录、
-计划、手机、组件、桌面五个域放在 `local/composition/api_plan.py`、`api_login.py`、
-`api_phone.py`、`api_components.py`、`api_desktop.py` 的对应 Mixin 里。全部服务的组装体
+帮助、许可证、偏好保存、单场计划任务），以及条款版本号与启动入口（条款门禁与同意、撤回在 application.login.terms_service）；Api 的其余桥接方法都在
+`local/composition/api_facade.py` 的门面基类 `ApiFacade` 里，按计划、登录、手机、组件、
+桌面分段。全部服务的组装体
 与端口接线也在 `local/composition/`（按功能分文件，测试会按 `app.X` 换掉的名字和
 `app.py` 自己定义的常量、函数经 app 模块对象取，补丁照常生效，其余直接导入）。
 
-Mixin 里只剩一行转发到服务；服务由 `Api.__init__` 直接写
+门面方法只转发到服务；服务由 `Api.__init__` 直接写
 `self._x = _wiring_m.build_x(self, _APP)` 构造（锁图守卫按这一行穿透进 wiring
-文件）；新增桥接方法放进按域对应的 Mixin，新功能的接线写进 composition。
+文件）；新增桥接方法放进门面对应的段，新功能的接线写进 composition。
 
 组合根的**装配期副作用恰两处**：`composition/wiring_plan.py` 的 `build_auto_join`
 （开关打开时恢复自动加入，起守护线程）与 `composition/wiring_login.py` 的
@@ -251,7 +251,7 @@ controller/view DOM 分离不在本轮范围。
 
 三条规则：**①** 持等级 N 的锁只许再拿等级更高的锁——Api 与各服务类内部都适用（服务类里
 经同类方法调用的取锁同样追进去）；**②** 持协调锁（等级 4）期间不调用可能回调协调器或等待
-其他用例的服务。忙碌判定读取 `self._plan.published_status()`：它只读 `PlanCoordinator` 在锁外
+其他用例的服务。忙碌判定读取 `self._plan_manager.plan.published_status()`：它只读 `PlanCoordinator` 在锁外
 发布的不可变状态缓存（`_status_cache`），不取任何锁。计划接纳还会经 `ClockService.ready` 读取
 `BusinessClock.state()` 与 `bounds()`；这两个内存状态查询各自短暂持有业务时钟内部状态锁，
 不执行网络校时，也不回调协调锁。网络采样、等待及快照发布不在该协调锁临界区进行；
@@ -454,7 +454,7 @@ controller/view DOM 分离不在本轮范围。
 - **启动顺序**（`local/composition/startup_background.py`）：`main()` 建完窗口、挂好第二次启动监听后调 `bootstrap`。它是后台启动且条款已同意时先藏窗（`window.hide()` 同时把桌面窗口状态置隐藏）；安装版发现启动项指向的不是当前版本，就用分离进程转交 `versions/<当前版本>/<程序名> --background` 后自己退出；然后核对并修正启动项；最后记一条「本次启动要清掉的记录」并在 `atexit` 里清掉没跑完的计划记录。第二份实例若带 `--background`，在 `main()` 的单实例分支里安静退出，不再唤回第一份（`second_instance`）。
 - **`--background` 与 `--demo` 同时给以演示为准**（演示模式不藏窗、不做学校动作）；条款没同意时不藏窗、也一律显示窗口。
 - **没跑完的计划记录**：计划运行中每次 `plan` 事件把「还没到开放时间、也不是终态」的场次（`id`、名称、开放时刻，最多 20 场）原子写进数据目录的 `plan_unfinished.json`；计划结束（`plan_done`）或工具正常退出时清掉。进程崩溃或断电时文件留着，下次后台启动在窗口藏起来之后再提醒：托盘通知一条，配了飞书再发一条（同一轮只提醒一次，`notified` 记在文件里）。记录里的场次到点后不再提醒，正常关闭（`close_quality` 为 `clean`）不提醒。编排在 `local/application/desktop/autostart_service.py`，规则在 `local/domain/plan/unfinished_plan.py`。
-- **客户端桥接**：`autostart_state`、`set_autostart`、`fix_autostart_entry`、`unfinished_plan_notice`、`dismiss_unfinished_plan` 都经 `AutostartFields` mixin 薄转发到 `AutostartService`（见 UI_SPEC §5.1、§5.26）；偏好键 `autostart` 存 `ui.json`（`{enabled, confirmed_at}`）。
+- **客户端桥接**：`autostart_state`、`set_autostart`、`fix_autostart_entry`、`unfinished_plan_notice`、`dismiss_unfinished_plan` 都经 `ApiFacade` 薄转发到 `AutostartService`（见 UI_SPEC §5.1、§5.26）；偏好键 `autostart` 存 `ui.json`（`{enabled, confirmed_at}`）。
 
 ## 发版与更新
 

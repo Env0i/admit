@@ -37,7 +37,7 @@
 
 服务的端口表用 `TypedDict` 声明（自动加入是 `AutoJoinPorts`，计划准入是 `PlanAdmissionPorts`，条款授权是 `TermsPorts`，登录检查是 `LoginRecoveryPorts`，重登入口是 `ReloginEntryPorts`，取消报名是 `SignupCancellationPorts`，worker 监督是 `WorkerServicePorts`，活动列表是 `ActivityListPorts`，组件操作的三张子表是 `ComponentPhonePorts`、`ComponentLoginPorts`、`ComponentPackagePorts`，手机通道控制是 `PhoneControllerPorts`，自动启动是 `AutostartPorts`，诊断包是 `DiagnosticPorts`，关停收尾是 `DesktopLifecyclePorts`，业务时钟是 `ClockServicePorts`，窗口外壳是 `DesktopWindowPorts`，成绩查询是 `ScorePorts`），组合根把端口表字面量先赋给带类型的局部变量（或由带返回注解的辅助函数返回）再传给构造函数；`local/composition/` 下八个 `wiring_*.py` 因此都在 mypy 范围内，`wiring_plan.py` 按严格档，其余按默认档（只查带注解的函数）。`application/desktop` 也按 `check_untyped_defs` 纳管，服务一侧取错键或调用参数个数不对同样会报。服务按 `get` 取的可缺省端口写成「必填基类加 `total=False` 子类」两段（如 `ActivityListPorts` 的 `after_list`）。新增或改名端口要同时改 `TypedDict` 和接线，少一处、多一个键或 lambda 形状不对，mypy 都会报错。带关键字参数或默认参数的端口用带 `__call__` 的 `Protocol`，按位置传的参数用 `/` 限定；例外是接线里的 lambda 带 `**kwargs` 时，mypy 认不出它满足带 `/` 的签名，这种端口不加 `/`，参数名与 lambda 保持一致（如 `SpawnPort`）。
 
-组合根经 `api` 引用 Api 时，`local/tests/architecture/test_layer_boundaries.py` 的 `CompositionWiringNameTests` 静态核对 `api.<名字>`、`setattr`/`getattr`/`hasattr`/`delattr` 的字符串名字都是 Api 的成员（成员来自 Api、五个 Mixin 与四个 `*Fields` 的类体和 self 赋值），以及直接调用 Api 方法的参数个数与关键字名；不查值的类型，也不查 `api._服务.方法` 这一层，所以端口和服务的形状仍靠 `TypedDict` 与服务自己的测试。端口表改成先赋给局部变量或由辅助函数返回时，锁图守卫（`test_concurrency_guards.py` 的 `_resolve_port_table`）会还原它；换成别的写法时要同时教会它，否则端口锁追踪会静默变成空集，`ScannerSelfTests` 里有一道用例逐组核对。
+组合根经 `api` 引用 Api 时，`local/tests/architecture/test_layer_boundaries.py` 的 `CompositionWiringNameTests` 静态核对 `api.<名字>`、`setattr`/`getattr`/`hasattr`/`delattr` 的字符串名字都是 Api 的成员（成员来自 Api 与门面基类 `ApiFacade` 的类体和 self 赋值），以及直接调用 Api 方法的参数个数与关键字名；不查值的类型，也不查 `api._服务.方法` 这一层，所以端口和服务的形状仍靠 `TypedDict` 与服务自己的测试。端口表改成先赋给局部变量或由辅助函数返回时，锁图守卫（`test_concurrency_guards.py` 的 `_resolve_port_table`）会还原它；换成别的写法时要同时教会它，否则端口锁追踪会静默变成空集，`ScannerSelfTests` 里有一道用例逐组核对。
 
 ## 测试细则
 
@@ -49,9 +49,9 @@
 - 业务时钟也在构造时传：`Api(clock=...)`。用例要钉住当前时刻或切换可用与否，用 `fixtures/business_clock.py` 的 `OverridableClock` 包住原时钟再传进去，中途用 `clock.set(...)` 或 `with clock.override(...)` 改；不要再给 `api._clock_now`、`api._clock_ready` 打补丁。演示模式下业务时钟服务不读时钟，这时要钉时刻只能替换 `app.school_time_text`。
 - 起一次性 worker 的出口同理：传 `Api(..., run_worker=替身)`，替身收 `(args, timeout)`、返回 worker 回包字典；不传就是真实的 `WorkerService.run`。不要再给 `api._run` 或 `app.Api._run` 打补丁。用例中途要换回包就传 `PortSpy`；要先走真实出口，构造后把它的 `target` 设成 `api._worker_service.run`。
 - 窗口对象、托盘和 hidden、minimized、close_approved 三个标志只在 `api._desktop_window` 上，Api 不再代理 `_window` 等旧字段名，测试直接读写这个服务；托盘建不建得起来看 `app.make_tray_icon` 返回的托盘图标 `start()` 的结果，要模拟就替换这个工厂。
-- 忙碌位（closing、cancelling、checking、listing、advanced_busy）、worker 进程与进程登记表只在协调对象 `api._coord` 上，测试直接读写它，不要再用 `api._closing`、`api._plan_procs` 这类旧名；Api 上的旧名代理只为两条按名字锁着的断言暂留。
+- 忙碌位（closing、cancelling、checking、listing、advanced_busy）、worker 进程与进程登记表只在协调对象 `api._coord` 上，测试直接读写它，不要再用 `api._closing`、`api._plan_procs` 这类旧名，Api 上已没有这些代理。
 - 活动缓存、列表在途请求 ID 与最近一次结果、电脑侧拉列表失败与成功时刻只在 `api._activity_list` 上（`activities`、`request_id`、`last`、`pc_list_error`、`pc_list_ok_at`），Api 不再代理 `_activities` 等旧名。
-- 当前计划、最近一份终态快照与开始请求登记只在 `api._plan_manager` 上（`plan`、`last_plan`、`start_requests`、`start_order` 等），测试与接线直接读写它。Api 自己的方法里仍写 `self._plan`：锁图守卫按这个写法解析「持协调锁只许调 `published_status`」并冻结放行表，组合根那一批连同守卫一起改。
+- 当前计划、最近一份终态快照与开始请求登记只在 `api._plan_manager` 上（`plan`、`last_plan`、`start_requests`、`start_order` 等），测试、接线与 Api 自己的方法都直接读写它；锁图守卫把 `self._plan_manager.plan.<方法>()` 按 PlanCoordinator 解析，「持协调锁只许调 `published_status`」照旧冻结。
 - 登录检查的结论、在途请求 ID 与最近一次结果、去重补查标记、登录失效推送标记、中继进程树等只在 `api._login_recovery` 上（`last_check`、`check_request_id`、`check_last`、`check_again` 等，去掉旧名的下划线），Api 不再代理 `_last_check` 等旧名；上一次登录由谁完成也在它上面（`last_login_origin`）。
 - 手机通道、隧道退出提示与「正在启动」标记只在 `api._phone_controller` 上（`channel`、`exit_notice`、`starting`），Api 不再代理 `_phone_channel` 等旧名，也不再有 `_init_runtime_fields`。
 - 业务时钟对象只在 `api._clock_service` 上（`clock`、`syncing`、`monitor_started`），Api 不再代理 `_clock` 等旧名；取当前时刻仍走 `api._clock_now()`。
@@ -59,7 +59,7 @@
 - 取消单场、停止计划、追加场次、启动快照与开始成功后结束自动加入编辑暂停在 `api._plan_control`（`application/plan/plan_control.py`）里；它持协调锁只读 `PlanAdmission.plan` 与协调对象的忙碌位，测试要换计划照旧设 `api._plan_manager.plan`。
 - bootstrap 载荷由 `api._desktop_bootstrap`（`application/desktop/desktop_bootstrap.py`）拼装，字段来源都经端口取，测试对 `app.X` 打补丁照旧生效；「停止」按钮走 `WorkerService.stop_current`，有计划时经端口转 `PlanControl.stop_current`。
 - 更新的检查、下载、启动安装走 `api._update_actions`（`application/desktop/update_actions.py`），测试要直接跑线程任务就调它的 `run_check`、`run_download`；打开数据目录与飞书设置归 `DesktopWindow`，前端握手留痕归 `DesktopBootstrap.front_ready`，关停时清「没跑完」记录是 `DesktopLifecycle` 的 `clear_unfinished` 端口。
-- 新服务在 `Api.__init__` 里写 `self._x = _wiring_m.build_x(self, _APP)`，锁图守卫按这一行找装配函数，不要再加 `_make_*` 工厂；接线端口和 Mixin 调服务直接写 `api._服务.方法()`，不再给 Api 加只转一行的私有方法。
+- 新服务在 `Api.__init__` 里写 `self._x = _wiring_m.build_x(self, _APP)`，锁图守卫按这一行找装配函数，不要再加 `_make_*` 工厂；接线端口和门面调服务直接写 `api._服务.方法()`，不再给 Api 加只转一行的私有方法。
 - `composition/wiring_*.py` 只经 `ns` 取两类名字：测试会按 `app.X` 换掉的，和 `app.py` 自己定义的常量、函数；其余模块与函数直接导入。新测试要补丁 `app.X` 之前先确认接线经 `ns` 取它，否则补丁不生效；测试拿假 `ns` 直接调的函数（`startup_background` 整个文件、`notify_login_expired`、`build_terms_service`）整段仍经 `ns`。直接导入、但还没纳入类型检查的模块记在 `pyproject.toml` 的 `follow_imports = "silent"` 名单里，纳管一个删一个。
 
 ### 界面测试
