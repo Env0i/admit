@@ -3505,7 +3505,7 @@ class VersionSwitchSelectionTests(unittest.TestCase):
         return local_app
 
     def _download(self, local_app, *, switch_available, payload_effect=None):
-        """跑一次 _do_update_download，返回 (api, 安装器下载替身, 版本包下载替身)。"""
+        """跑一次更新下载的线程任务，返回 (api, 安装器下载替身, 版本包下载替身)。"""
         from fixtures.business_clock import TestWallClock
         api = stop_auto_relogin_on_cleanup(self, local_app.Api(clock=TestWallClock(),
                                                                emit=mock.Mock()))
@@ -3530,7 +3530,7 @@ class VersionSwitchSelectionTests(unittest.TestCase):
                         local_app.updater, "download_payload",
                         side_effect=payload_effect
                         or AssertionError("不应下载版本目录包")) as payload_download:
-                    api._do_update_download("dl-1", installer)
+                    api._update_actions.run_download("dl-1", installer)
         return api, installer_download, payload_download
 
     def test_unavailable_environment_downloads_installer_only(self):

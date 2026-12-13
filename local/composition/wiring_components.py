@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from infrastructure.update import component_release as _component_release
 from application.components.component_actions import (
     ComponentActions, ComponentLoginPorts, ComponentPackagePorts, ComponentPhonePorts,
 )
@@ -32,20 +33,42 @@ def component_login_ports(api: Any, ns: Any) -> ComponentLoginPorts:
             "clear_staged": lambda: api._relay.clear_staged()}
 
 
+def _component_service_kwargs(api: Any, ns: Any, feature, resolver, install, commit) -> dict:
+    return {
+        "feature": feature, "root": ns.DATA_DIR, "download": ns.updater.download_installer,
+        "asset_resolver": resolver, "install": install,
+        "on_installed": lambda version: api._component_actions.installed(feature, version),
+        "inspect_artifact": ns._component_packages.inspect_artifact, "commit_artifact_group": commit,
+        "version": ns._component_packages.version, "inspect": ns._component_packages.inspect_archive,
+        "status": ns._advanced_features.package_status, "remover": ns._component_packages.remove,
+        "find_cached_artifact": ns._component_packages.find_cached_artifact,
+        "cache_artifact": ns._component_packages.cache_artifact, "artifacts": ns._component_packages.ARTIFACTS,
+        "cloudflared_version": ns._component_packages.CLOUDFLARED_VERSION,
+        "on_finished": lambda: api._component_finished(feature), "log": ns.phone_log,
+    }
+
+
+def _resolve_component_asset(ns: Any, version: str, feature: str) -> dict:
+    """解析 Release 里的组件资产（网络只在用户点下载时用），实现在 infrastructure.update.component_release。"""
+    return _component_release.resolve_component_asset(
+        version, feature, update_check=ns._update_check, title_of=ns._component_title)
+
+
 def build_phone_component_service(api, ns):
     # 组件包下载：手机控制、验证码识别各一条事务。只有用户点「下载并安装」才动网络；
     # 失败不影响已有组件
     built = ns._advanced_component.AdvancedComponentService(
-        **api._component_service_kwargs(ns._advanced_features.PHONE_CONTROL, api._resolve_component_asset,
-            api._install_downloaded_component, api._commit_downloaded_component_group, api._component_installed))
+        **_component_service_kwargs(api, ns, ns._advanced_features.PHONE_CONTROL,
+            lambda v: _resolve_component_asset(ns, v, ns._advanced_features.PHONE_CONTROL),
+            api._install_downloaded_component, api._commit_downloaded_component_group))
     return built
 
 
 def build_ocr_component_service(api, ns):
     built = ns._advanced_component.AdvancedComponentService(
-        **api._component_service_kwargs(ns._advanced_features.RELOGIN_OCR,
-            lambda v: api._resolve_component_asset(v, ns._advanced_features.RELOGIN_OCR),
-            api._install_downloaded_ocr, api._commit_downloaded_ocr_group, api._ocr_component_installed))
+        **_component_service_kwargs(api, ns, ns._advanced_features.RELOGIN_OCR,
+            lambda v: _resolve_component_asset(ns, v, ns._advanced_features.RELOGIN_OCR),
+            api._install_downloaded_ocr, api._commit_downloaded_ocr_group))
     return built
 
 

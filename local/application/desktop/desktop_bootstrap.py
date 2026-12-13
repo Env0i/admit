@@ -29,6 +29,7 @@ class DesktopBootstrapPorts(TypedDict):
     last_check_fields: Callable[[dict], dict]
     relogin_view: Callable[[bool], dict]
     lifecycle_snapshot: Callable[[], dict]
+    trace: Callable[[str], object]
 
 
 class DesktopBootstrap:
@@ -77,6 +78,11 @@ class DesktopBootstrap:
             boot_plan.setdefault("request_id", self._admission.find_request_id(boot_plan.get("plan_id")))
             payload["plan"] = boot_plan
         return payload
+
+    def front_ready(self) -> dict:
+        # 仅排障：前端 boot 完成时打一声招呼，确认桥接真的通了
+        self._ports["trace"]("front_ready")
+        return {"ok": True}
 
     def _login_and_lifecycle(self) -> "tuple[dict, dict]":
         """登录快照与生命周期元数据。演示模式完全离线（C07）；真实模式持协调锁复制最近一次校验结论。"""

@@ -45,9 +45,17 @@ class _DesktopWindowPortsBase(TypedDict):
 
 
 class DesktopWindowPorts(_DesktopWindowPortsBase, total=False):
-    """窗口外壳端口表（wiring_desktop.build_desktop_window 提供）；webview_memory 可缺省，服务按 get 取。"""
+    """窗口外壳端口表（wiring_desktop.build_desktop_window 提供）；webview_memory 可缺省，服务按 get 取。
+
+    打开数据目录与飞书两件的四个端口由正式接线一并提供，写成可缺省只为让只测窗口行为的
+    用例少写几项；调用这几个动作的测试必须给齐。
+    """
 
     webview_memory: Callable[[bool], object]
+    ensure_data_dir: Callable[[], Any]
+    open_path: Callable[[str], object]
+    feishu_save: Callable[[str], dict]
+    feishu_test: Callable[[str], dict]
 
 
 class DesktopWindow:
@@ -364,3 +372,23 @@ class DesktopWindow:
                 tray.stop()
             except Exception:  # noqa: BLE001 - 停托盘失败不影响退出
                 pass
+
+    # ---------- 设置里的外壳动作：打开数据目录、飞书提醒地址 ----------
+    def open_data(self) -> dict:
+        """打开数据目录，并把**真实路径**回给界面。
+
+        只回 {"ok": true} 是不够的：用户最常问的就是「数据到底在哪」，
+        窗口一关就又不知道了。路径必须能被看见、能被复制，所以原样回传
+        实际解析出来的目录（CAMPUS_DATA_DIR 覆盖过的话也如实反映）。
+        """
+        path = self._ports["ensure_data_dir"]()
+        self._ports["open_path"](str(path))
+        return {"ok": True, "path": str(path)}
+
+    def save_feishu_webhook(self, url: str = "") -> dict:
+        """飞书提醒地址：校验与合并写回在 application.settings，这里只转端口。"""
+        return self._ports["feishu_save"](url)
+
+    def test_feishu_webhook(self, url: str = "") -> dict:
+        """发一条测试消息：走现有 webhook 适配器，结果交给设置里就地显示。"""
+        return self._ports["feishu_test"](url)

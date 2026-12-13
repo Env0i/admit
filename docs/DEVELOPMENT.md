@@ -58,6 +58,7 @@
 - 手动登录与单场报名在 `api._school_actions`（`application/worker/school_actions.py`）里：先判演示与条款门禁再起 worker，登录在协调锁内经 `Coordinator.plan_active_locked` 读计划状态；Api 的 `login`、`grab` 只剩一行转发。
 - 取消单场、停止计划、追加场次、启动快照与开始成功后结束自动加入编辑暂停在 `api._plan_control`（`application/plan/plan_control.py`）里；它持协调锁只读 `PlanAdmission.plan` 与协调对象的忙碌位，测试要换计划照旧设 `api._plan_manager.plan`。
 - bootstrap 载荷由 `api._desktop_bootstrap`（`application/desktop/desktop_bootstrap.py`）拼装，字段来源都经端口取，测试对 `app.X` 打补丁照旧生效；「停止」按钮走 `WorkerService.stop_current`，有计划时经端口转 `PlanControl.stop_current`。
+- 更新的检查、下载、启动安装走 `api._update_actions`（`application/desktop/update_actions.py`），测试要直接跑线程任务就调它的 `run_check`、`run_download`；打开数据目录与飞书设置归 `DesktopWindow`，前端握手留痕归 `DesktopBootstrap.front_ready`，关停时清「没跑完」记录是 `DesktopLifecycle` 的 `clear_unfinished` 端口。
 
 ### 界面测试
 

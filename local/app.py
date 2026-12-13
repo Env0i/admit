@@ -458,6 +458,7 @@ class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDes
         self._phone_access_lock = threading.Lock()
         self._component_actions = self._make_component_actions()
         self._updates = self._make_update_service()
+        self._update_actions = self._make_update_actions()
         self._phone = self._make_phone_service()
         self._phone_controller = self._make_phone_controller()
         self._component_service = self._make_phone_component_service()

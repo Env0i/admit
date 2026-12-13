@@ -538,7 +538,7 @@ class UpdateBridgeTests(unittest.TestCase):
         self.api._updates._update_request_id = "request"
         expected = updates.evaluate_latest_release("1.1.0", release())
         with patch.object(local_app, "check_latest_release", return_value=expected):
-            self.api._do_check_update("request")
+            self.api._update_actions.run_check("request")
         self.assertFalse(self.api._updates._updating)
         self.assertEqual(self.api._updates._update_result["request_id"], "request")
         self.api._emit.assert_called_once_with("update", self.api._updates._update_result)
@@ -551,7 +551,7 @@ class UpdateBridgeTests(unittest.TestCase):
         picked = dict(picked, installer={"name": INSTALLER, "url": DOWNLOAD + INSTALLER,
                                          "bytes": 1024, "sha256": "ab" * 32})
         with patch.object(local_app, "check_latest_release", return_value=picked):
-            self.api._do_check_update("request")
+            self.api._update_actions.run_check("request")
         self.assertEqual(self.api._updates._update_installer["name"], INSTALLER)
         self.assertEqual(self.api._updates._update_installer_path, "")
 
@@ -571,7 +571,7 @@ class UpdateBridgeTests(unittest.TestCase):
             with self.subTest(options=options):
                 self.api._updates._updating = True
                 with patch.object(local_app, "check_latest_release", **options):
-                    self.api._do_check_update("request")
+                    self.api._update_actions.run_check("request")
                 self.assertFalse(self.api._updates._updating)
                 self.assertEqual(self.api._updates._update_result["state"], "error")
 
@@ -596,7 +596,7 @@ class UpdateBridgeTests(unittest.TestCase):
     def test_closing_drops_result_event(self):
         self.api._coord.closing = True
         with patch.object(local_app, "check_latest_release", return_value={"state": "current"}):
-            self.api._do_check_update("request")
+            self.api._update_actions.run_check("request")
         self.api._emit.assert_not_called()
         self.assertFalse(self.api._updates._updating)
 
@@ -637,7 +637,7 @@ class UpdateBridgeTests(unittest.TestCase):
             return {"ok": True, "path": str(Path(tempfile.gettempdir()).resolve() / "campus-update-x" / INSTALLER),
                     "bytes": 4, "sha256": "ab" * 32}
         with patch.object(local_app.updater, "download_installer", side_effect=fake_download):
-            self.api._do_update_download("dl-1", installer)
+            self.api._update_actions.run_download("dl-1", installer)
         self.assertFalse(self.api._updates._updating)
         self.assertEqual(self.api._updates._update_result["state"], "ready_to_install")
         self.assertTrue(self.api._updates._update_installer_path.endswith(INSTALLER))
@@ -713,7 +713,7 @@ class UpdateBridgeTests(unittest.TestCase):
                 patch.object(local_app.updater, "stage_update", return_value={
                     "ok": True, "path": "D:/versions/.staging-dl-1"}), \
                 patch.object(local_app.updater, "cleanup_download", cleanup):
-            self.api._do_update_download("dl-1", installer)
+            self.api._update_actions.run_download("dl-1", installer)
         self.assertEqual(self.api._updates._update_result["state"], "ready_to_restart")
         cleanup.assert_called_once_with(downloaded)
 
@@ -739,7 +739,7 @@ class UpdateBridgeTests(unittest.TestCase):
                 patch.object(local_app.updater, "cleanup_download") as cleanup, \
                 patch.object(local_app.updater, "download_installer", return_value={
                     "ok": True, "path": installer_path, "bytes": 1024, "sha256": "ab" * 32}):
-            self.api._do_update_download("dl-1", installer)
+            self.api._update_actions.run_download("dl-1", installer)
         self.assertEqual(self.api._updates._update_result["state"], "ready_to_install")
         self.assertEqual(self.api._updates._update_installer_path, installer_path)
         cleanup.assert_called_once_with(payload_path)
@@ -750,7 +750,7 @@ class UpdateBridgeTests(unittest.TestCase):
         self.api._updates._update_installer = installer
         with patch.object(local_app.updater, "download_installer",
                           return_value={"ok": False, "error_code": "hash_mismatch", "text": "哈希不符"}):
-            self.api._do_update_download("dl-1", installer)
+            self.api._update_actions.run_download("dl-1", installer)
         self.assertFalse(self.api._updates._updating)
         self.assertEqual(self.api._updates._update_result["state"], "failed")
         self.assertEqual(self.api._updates._update_result["error_code"], "hash_mismatch")
@@ -762,7 +762,7 @@ class UpdateBridgeTests(unittest.TestCase):
         self.api._updates._update_installer = installer
         with patch.object(local_app.updater, "download_installer",
                           return_value={"ok": False, "error_code": "cancelled", "text": "已取消"}):
-            self.api._do_update_download("dl-1", installer)
+            self.api._update_actions.run_download("dl-1", installer)
         self.assertEqual(self.api._updates._update_result["state"], "available")
         self.assertEqual(self.api._updates._update_result["error_code"], "cancelled")
 

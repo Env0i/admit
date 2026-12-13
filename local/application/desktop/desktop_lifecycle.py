@@ -17,6 +17,8 @@ class DesktopLifecyclePorts(TypedDict):
     shutdown_phone: Callable[[], object]
     clear_phone_channel: Callable[[], object]
     kill_tree: Callable[[Any], object]
+    # 正常收尾都清「没跑完」的记录；进程被杀或崩溃走不到这里
+    clear_unfinished: Callable[[], object]
 
 
 class DesktopLifecycle:
@@ -41,6 +43,7 @@ class DesktopLifecycle:
                           self._coord.proc, self._coord.proc_tree)
 
     def shutdown(self):
+        self._ports["clear_unfinished"]()
         self._ports["stop_tray"]()
         done, snapshot = self._snapshot()
         if done is not None:

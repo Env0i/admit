@@ -24,6 +24,7 @@ from application.desktop.desktop_window import DesktopWindow, DesktopWindowPorts
 from application.desktop.diagnostic_service import DiagnosticPorts, DiagnosticService
 from application.desktop.event_log import EventLog, EventLogPorts
 from application.desktop.event_publisher import EventPublisher, EventPublisherPorts
+from application.desktop.update_actions import UpdateActionPorts, UpdateActions
 from composition.wiring_autostart import program_mode
 from infrastructure.school import site_target
 from infrastructure.stores import runtime_paths
@@ -66,7 +67,8 @@ def build_desktop_lifecycle(api: Any, ns: Any) -> DesktopLifecycle:
                "stop_tunnel": lambda: api._stop_cloudflare_checked(),
                "shutdown_phone": lambda: api._phone.shutdown(preserve_devices=True),
                "clear_phone_channel": lambda: setattr(api._phone_controller, "channel", ""),
-               "kill_tree": lambda proc: ns._kill_tree(proc)}
+               "kill_tree": lambda proc: ns._kill_tree(proc),
+               "clear_unfinished": lambda: ns._startup_background.clear_unfinished(api._autostart)}
     return ns._desktop_lifecycle.DesktopLifecycle(
         lock=api._lock, coordination=api._coord, plan_manager=api._plan_manager, ports=ports)
 
@@ -154,7 +156,13 @@ def build_desktop_window(api: Any, ns: Any) -> DesktopWindow:
                "plan_done_notice": lambda tasks: ns._plan_service.plan_done_notice(tasks),
                "tray_factory": lambda **kwargs: ns.make_tray_icon(**kwargs),
                "webview_memory": lambda low: ns._webview_memory.set_memory_level(
-                   api._desktop_window.window, low)}
+                   api._desktop_window.window, low),
+               "ensure_data_dir": lambda: ns.ensure_data_dir(),
+               "open_path": lambda path: ns.os.startfile(path),   # noqa: S606 - Windows 桌面工具
+               "feishu_save": lambda url: ns._feishu_settings.save(
+                   ns.CONFIG_FILE, url, read=ns._read_config_text, write=ns._prefs_store.atomic_write),
+               "feishu_test": lambda url: ns._feishu_settings.test_message(
+                   url, post=ns._feishu_webhook_post.post_json)}
     return ns._desktop_window.DesktopWindow(
         lock=api._lock, coordination=api._coord, ports=ports)
 
@@ -172,5 +180,47 @@ def build_desktop_bootstrap(api: Any, ns: Any) -> DesktopBootstrap:
                "login_state": lambda: ns.login_state(api._clock_service.clock),
                "last_check_fields": lambda last_check: ns._last_check_fields(last_check),
                "relogin_view": lambda expired: api._auto_relogin.view(expired=expired),
-               "lifecycle_snapshot": lambda: ns.get_lifecycle().snapshot()}
+               "lifecycle_snapshot": lambda: ns.get_lifecycle().snapshot(),
+               "trace": lambda message: _trace(ns, message)}
     return DesktopBootstrap(lock=api._lock, admission=api._plan_manager, login=api._login_recovery, ports=ports)
+
+
+def build_update_actions(api: Any, ns: Any) -> UpdateActions:
+    # 端口在调用时现取 ns：测试按 app.threading、app.updater、app.check_latest_release 等打的补丁照旧生效
+    ports: UpdateActionPorts = {
+               "thread_factory": lambda *args, **kwargs: ns.threading.Thread(*args, **kwargs),
+               "cleanup_staging": lambda *args, **kwargs: ns.updater.cleanup_staging(*args, **kwargs),
+               "update_version_paths": lambda: ns.update_version_paths(),
+               "current_version": lambda: ns.APP_VERSION,
+               "latest_url": lambda: ns.RELEASES_LATEST_URL,
+               "fetch": lambda *args, **kwargs: ns.check_latest_release(*args, **kwargs),
+               "switch_available": lambda: ns.version_switch_available(),
+               "stage_update": lambda *args, **kwargs: ns.updater.stage_update(*args, **kwargs),
+               "download_payload": lambda *args, **kwargs: ns.updater.download_payload(*args, **kwargs),
+               "download_installer": lambda *args, **kwargs: ns.updater.download_installer(*args, **kwargs),
+               "cleanup_download": lambda *args, **kwargs: ns.updater.cleanup_download(*args, **kwargs),
+               "launch_ports": lambda: ns._update_service.LaunchPorts(
+                   version_switch_available=ns.version_switch_available,
+                   update_version_paths=ns.update_version_paths,
+                   launcher_command=ns.update_launcher_command,
+                   spawn=ns.subprocess.Popen,
+                   cwd=str(ns.HERE),
+                   env_factory=ns._env,
+                   creationflags=ns.CREATE_NO_WINDOW,
+                   parent_pid=ns.os.getpid(),
+                   defer_close=ns.defer_close_action,
+                   request_close=lambda: api.request_window_close("exit"),
+                   launch_installer=ns.updater.launch_installer)}
+    return UpdateActions(updates=api._updates, ports=ports)
+
+
+def _trace(ns: Any, message: str) -> None:
+    """调试用：只有设了 CAMPUS_TRACE 才落盘，平时零副作用。"""
+    path = ns.os.environ.get("CAMPUS_TRACE")
+    if not path:
+        return
+    try:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(str(message) + "\n")
+    except Exception:
+        pass
