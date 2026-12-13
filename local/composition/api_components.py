@@ -35,9 +35,6 @@ class ApiComponentsMixin:
     def _commit_downloaded_ocr_group(self, feature, artifacts, *, root=None):
         return self._component_actions.replace_downloaded_ocr(feature, artifacts, root=root, group=True)
 
-    def _component_service_for(self, key: str):
-        return self._component_actions.service_for(key)
-
     def download_advanced_feature(self, key: str='') -> dict:
         return self._component_actions.download(key)
 

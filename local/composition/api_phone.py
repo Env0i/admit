@@ -59,29 +59,11 @@ class ApiPhoneMixin:
     def _phone_raw_state(self) -> dict:
         return self._phone_controller.raw_state()
 
-    def _phone_relogin_setup(self) -> dict:
-        return self._phone_controller.relogin_setup()
-
-    def _cloudflare_status_snapshot(self) -> tuple[dict, dict]:
-        return self._phone_controller.status_snapshot()
-
-    def _reconcile_cloudflare_lifecycle(self) -> dict:
-        return self._phone_controller.reconcile()
-
     def phone_access_state(self) -> dict:
         return self._phone_controller.snapshot()
 
     def start_phone_access(self, channel: str='tailscale') -> dict:
         return self._phone_controller.start(channel)
-
-    def _start_phone_access(self, channel: str) -> dict:
-        return self._phone_controller.start_locked(channel)
-
-    def _remember_phone_channel(self, channel: str) -> None:
-        return self._phone_controller.remember(channel)
-
-    def _forget_phone_autostart(self) -> None:
-        return self._phone_controller.forget_autostart()
 
     def set_phone_access_preferences(self, preferred_channel: str='') -> dict:
         return self._phone_controller.set_preferences(preferred_channel)

@@ -206,8 +206,8 @@ ui/（WebView 界面）→ app.py（Api 外观/组合根入口）→ application
 与端口接线也在 `local/composition/`（按功能分文件，测试会按 `app.X` 换掉的名字和
 `app.py` 自己定义的常量、函数经 app 模块对象取，补丁照常生效，其余直接导入）。
 
-Mixin 里读 app 的模块级名字一律经 `_app_mod()` 在调用时取，`_make_*` 保持
-`return _wiring_x.build_x(self, _app_mod())` 的固定写法（锁图守卫靠它穿透进 wiring
+Mixin 里只剩一行转发到服务；服务由 `Api.__init__` 直接写
+`self._x = _wiring_m.build_x(self, _APP)` 构造（锁图守卫按这一行穿透进 wiring
 文件）；新增桥接方法放进按域对应的 Mixin，新功能的接线写进 composition。
 
 组合根的**装配期副作用恰两处**：`composition/wiring_plan.py` 的 `build_auto_join`

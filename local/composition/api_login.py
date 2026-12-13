@@ -26,17 +26,11 @@ class ApiLoginMixin:
     def clear_relogin_credentials(self) -> dict:
         return self._relogin_entry.clear_relogin_credentials()
 
-    def _silent_relogin_ready(self) -> tuple[bool, str]:
-        return self._relogin_entry._silent_relogin_ready()
-
     def _silent_relogin_state(self) -> tuple[bool, str]:
         return self._relogin_entry._silent_relogin_state()
 
     def _auto_relogin_eligible(self) -> bool:
         return self._relogin_entry._auto_relogin_eligible()
-
-    def _once_credentials_staged(self) -> bool:
-        return self._relogin_entry._once_credentials_staged()
 
     def _auto_relogin_paused(self) -> bool:
         return self._relogin_entry._auto_relogin_paused()
@@ -46,9 +40,6 @@ class ApiLoginMixin:
 
     def _relogin_wait_s(self) -> float:
         return self._relogin_entry._relogin_wait_s()
-
-    def _relogin_ocr_ready(self) -> bool:
-        return self._relogin_entry._relogin_ocr_ready()
 
     def _manual_relogin_wanted(self, relay=None) -> bool:
         return self._relogin_entry._manual_relogin_wanted(relay)
@@ -65,9 +56,6 @@ class ApiLoginMixin:
     def _do_check(self) -> None:
         return self._login_recovery.do_check()
 
-    def _note_login_conclusion(self, conclusion: str) -> None:
-        return self._login_recovery.note_conclusion(conclusion)
-
     def _do_check_inner(self) -> None:
         return self._login_recovery.do_check_inner()
 
@@ -83,9 +71,6 @@ class ApiLoginMixin:
 
     def _relogin_entry_gate(self) -> "dict | None":
         return self._relogin_entry._relogin_entry_gate()
-
-    def _relogin_manual_case(self) -> str:
-        return self._relogin_entry._relogin_manual_case()
 
     def _begin_typed_relogin(self, username: str, password: str, save: bool,
                              origin: str) -> dict:

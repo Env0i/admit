@@ -24,9 +24,6 @@ class ApiPlanMixin:
     def list_activities(self, request_id: str='') -> dict:
         return self._activity_list.list_activities(request_id)
 
-    def _pc_clock_text(self) -> str:
-        return self._activity_list.clock_text()
-
     def _note_pc_list_error(self, reason: str) -> None:
         return self._activity_list.note_error(reason)
 
@@ -55,17 +52,11 @@ class ApiPlanMixin:
         """
         return self._coord.cancel_busy_reason_locked()
 
-    def _cancel_refusal(self, kind: str, reason: str) -> dict:
-        return self._signup_cancellation.refusal(kind, reason)
-
     def cancel_signup(self, activity_id: str = "") -> dict:
         return self._signup_cancellation.cancel(activity_id)
 
     def _cancel_signup_run(self, aid: str) -> dict:
         return self._signup_cancellation.run(aid)
-
-    def _after_cancelled(self, aid: str) -> None:
-        return self._signup_cancellation.after_cancelled(aid)
 
     # ---------- 我的二课 ----------
     def second_classroom(self, term: str = "") -> dict:
@@ -96,12 +87,6 @@ class ApiPlanMixin:
 
     # 已完成计划的留档上限：重复终态幂等只看这段窗口，足够覆盖迟到回调
     FINISHED_PLAN_KEEP = 32
-
-    def _prune_finished_plans_locked(self) -> None:
-        return self._plan_manager.prune_finished_plans_locked()
-
-    def _protect_start(self, request_id: str) -> bool:
-        return self._plan_manager.protect_start(request_id)
 
     def _remember_start(self, request_id: str, state: str, **extra) -> None:
         return self._plan_manager.remember_start(request_id, state, **extra)
@@ -155,9 +140,6 @@ class ApiPlanMixin:
 
     def _close_plan_burden(self) -> dict:
         return self._desktop_window._close_plan_burden()
-
-    def _notify_plan_done(self, snapshot) -> None:
-        return self._desktop_window._notify_plan_done(snapshot)
 
     # ---------- 内部 ----------
     def _is_busy_locked(self) -> bool:

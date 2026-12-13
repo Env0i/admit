@@ -80,7 +80,7 @@ def build_event_log(api: Any, ns: Any) -> EventLog:
 
 def build_desktop_lifecycle(api: Any, ns: Any) -> DesktopLifecycle:
     ports: DesktopLifecyclePorts = {
-               "stop_tray": lambda: api._stop_tray(),
+               "stop_tray": lambda: api._desktop_window._stop_tray(),
                "components": lambda: (getattr(api, "_component_service", None),
                                        getattr(api, "_ocr_component_service", None)),
                "stop_auto_relogin": lambda: (api._auto_relogin.stop(), api._auto_join.close()),
@@ -98,7 +98,7 @@ def build_clock_service(api: Any, ns: Any, clock: Any) -> ClockService:
     ports: ClockServicePorts = {
                "demo": lambda: ns.DEMO, "ready": lambda: api._clock_ready(),
                "now": lambda: api._clock_now(), "snapshot": lambda: api.clock_snapshot(),
-               "payload": lambda: api._clock_payload(),
+               "payload": lambda: api._clock_service.payload(),
                "list_wait": lambda: ns.LIST_CLOCK_WAIT_S, "list_poll": lambda: ns.LIST_CLOCK_POLL_S,
                "emit": api._emit}
     return _clock_service.ClockService(
@@ -151,7 +151,7 @@ def build_diagnostic_service(api: Any, ns: Any) -> DiagnosticService:
         "mode": lambda: program_mode(ns),
         "site_configured": lambda: bool(site_target.CONFIGURED),
         "school_host": _school_host,
-        "clock_payload": lambda: api._clock_payload(),
+        "clock_payload": lambda: api._clock_service.payload(),
         "contract_warnings": lambda: list(getattr(api._activity_list, "contract_warnings", []) or []),
         "now_stamp": lambda: _diag_stamp(api, ns),
         "open_dir": lambda path: os.startfile(str(path)),
@@ -192,7 +192,7 @@ def build_desktop_bootstrap(api: Any, ns: Any) -> DesktopBootstrap:
     ports: DesktopBootstrapPorts = {
                "demo": lambda: ns.DEMO, "version": lambda: ns.APP_VERSION,
                "load_prefs": lambda: ns.load_prefs(), "terms_state": lambda prefs: ns.terms_state(prefs),
-               "clock_payload": lambda: api._clock_payload(), "help": lambda: api.help(),
+               "clock_payload": lambda: api._clock_service.payload(), "help": lambda: api.help(),
                "advanced_features": lambda: api.advanced_features_state(),
                "migration": lambda: ns.migration_record(), "feishu_webhook": lambda: ns._feishu_webhook(),
                "retry_options": lambda: _retry_options_payload(),

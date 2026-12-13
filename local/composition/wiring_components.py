@@ -86,7 +86,7 @@ def build_ocr_component_service(api, ns):
 
 def build_component_actions(api: Any, ns: Any) -> ComponentActions:
     phone: ComponentPhonePorts = {
-               "status": lambda: api._cloudflare_status_snapshot(),
+               "status": lambda: api._phone_controller.status_snapshot(),
                "tailscale": lambda: _tunnel_manager.tailscale_endpoint(),
                "executable": lambda: api._cloudflare.executable,
                "refresh_executable": lambda: setattr(api._cloudflare, "executable",
@@ -130,7 +130,7 @@ def build_component_actions(api: Any, ns: Any) -> ComponentActions:
         select_file=lambda types: api._desktop_window.window.create_file_dialog(
             ns.webview.FileDialog.OPEN, allow_multiple=False, file_types=types),
         phone_lock=api._phone_access_lock,
-        service_for=lambda key: api._component_service_for(key),
+        service_for=lambda key: api._component_actions.service_for(key),
         frozen=lambda: bool(getattr(sys, "frozen", False)),
         busy=lambda: api._is_busy_locked(), finished=lambda: api._component_finished(),
         emit=api._emit, title=_component_title,

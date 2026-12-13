@@ -42,7 +42,7 @@ def build_signup_cancellation(api: Any, ns: Any) -> Any:
     ports: SignupCancellationPorts = {
                "terms_gate": lambda: api._terms_gate(),
                "run": lambda aid: api._cancel_signup_run(aid),
-               "after": lambda aid: api._after_cancelled(aid),
+               "after": lambda aid: api._signup_cancellation.after_cancelled(aid),
                "emit": api._emit,
                "demo": lambda: ns.DEMO, "worker_problem": lambda: ns.worker_problem(),
                "diagnose_problem": lambda problem: api._emit(
@@ -100,7 +100,7 @@ def build_auto_join(api: Any, ns: Any) -> Any:
     ports: AutoJoinPorts = {
         "load_prefs": lambda: ns.load_prefs(), "update_prefs": lambda p: ns.update_prefs(p),
         "load_record": lambda: _auto_join_store.load(ns.AUTO_JOIN_FILE), "save_record": lambda r: _auto_join_store.save(ns.AUTO_JOIN_FILE, r),
-        "demo": lambda: ns.DEMO, "terms_ok": lambda: api._terms_gate() is None, "ocr_ready": lambda: api._relogin_ocr_ready(),
+        "demo": lambda: ns.DEMO, "terms_ok": lambda: api._terms_gate() is None, "ocr_ready": lambda: api._relogin_entry._relogin_ocr_ready(),
         "credentials_saved": lambda: ns._credential_store.has_credentials(ns.CREDENTIAL_FILE), "keep_awake": lambda: ns.KEEP_AWAKE,
         "clock_ready": lambda: api._clock_ready(), "clock_now": lambda: api._clock_now(), "feishu_webhook": lambda: ns._feishu_webhook(),
         "validate": lambda *a, **kw: ns.validate_plan(*a, **kw), "activities": lambda: api._activity_list.snapshot(),
@@ -114,7 +114,7 @@ def build_auto_join(api: Any, ns: Any) -> Any:
         "runtime_facts": lambda: {"closing": api._coord.closing, "listing": api._coord.listing, "cancelling": api._coord.cancelling,
             "checking": api._coord.checking, "login_pending": bool((api._relay.state() or {}).get("live")),
             "login_result": str((api._login_recovery.last_check or {}).get("result") or ""),
-            "relogin_ready": bool(api._silent_relogin_ready()[0]), "relogin_paused": bool(api._auto_relogin_paused()),
+            "relogin_ready": bool(api._relogin_entry._silent_relogin_ready()[0]), "relogin_paused": bool(api._auto_relogin_paused()),
             "plan_snapshot": api._plan_manager.plan.snapshot() if api._plan_manager.plan else None}}
     # 端口表先落成带类型的局部变量再传：接错键、少必填键、lambda 形状不对都会在 mypy 里红。
     svc = _auto_join_service.AutoJoinService(ports=ports)
@@ -142,7 +142,7 @@ def build_plan_manager(api: Any, ns: Any) -> Any:
                    api, kind, payload),
                "keep_awake": lambda: ns.KEEP_AWAKE,
                "reserved_rows": lambda exclude=(): api._auto_join.reserved_rows(exclude),
-               "notify_done": lambda snapshot: api._notify_plan_done(snapshot)}
+               "notify_done": lambda snapshot: api._desktop_window._notify_plan_done(snapshot)}
     return _plan_service.PlanAdmission(
         lock=api._lock, coordination=api._coord,
         activity_list=api._activity_list, login=api._login_recovery,

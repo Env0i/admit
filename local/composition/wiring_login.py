@@ -79,7 +79,7 @@ def build_auto_relogin(api, ns):
         state=lambda: api._relay.state(),
         paused=lambda: api._auto_relogin_paused(),
         log=api._log_event,
-        ready=lambda: api._silent_relogin_ready(),
+        ready=lambda: api._relogin_entry._silent_relogin_ready(),
         on_change=lambda view: api._emit("login_auto", view),
         on_failed=lambda: notify_login_expired(api, ns))
     if not ns.DEMO:
@@ -109,7 +109,7 @@ def build_login_recovery(api: Any, ns: Any) -> LoginRecovery:
                "do_check_inner": lambda: api._do_check_inner(),
                "emit": api._emit,
                "observe_check": lambda result: api._auto_relogin.observe_check(result),
-               "note_conclusion": lambda result: api._note_login_conclusion(result),
+               "note_conclusion": lambda result: api._login_recovery.note_conclusion(result),
                "silent_state": lambda: api._silent_relogin_state(),
                "request_recover": lambda: api._auto_relogin.request_recover(),
                "demo": lambda: ns.DEMO,

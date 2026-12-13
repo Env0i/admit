@@ -25,12 +25,6 @@ class ApiDesktopMixin:
     def _clock_ready(self) -> bool:
         return self._clock_service.ready()
 
-    def _wait_for_list_clock(self) -> float:
-        return self._clock_service.wait_for_list()
-
-    def _clock_payload(self) -> dict:
-        return self._clock_service.payload()
-
     def clock_snapshot(self) -> dict:
         return self._clock_service.snapshot()
 
@@ -53,14 +47,8 @@ class ApiDesktopMixin:
     def request_window_close(self, action: str = "") -> dict:
         return self._desktop_window.request_window_close(action)
 
-    def _remember_close_action(self, action: str) -> bool:
-        return self._desktop_window._remember_close_action(action)
-
     def hide_window(self) -> dict:
         return self._desktop_window.hide_window()
-
-    def _notify_window_hidden(self) -> None:
-        return self._desktop_window._notify_window_hidden()
 
     def show_window(self) -> dict:
         return self._desktop_window.show_window()
@@ -76,12 +64,6 @@ class ApiDesktopMixin:
 
     def _on_second_open(self) -> None:
         return self._desktop_window._on_second_open()
-
-    def _ensure_tray(self) -> bool:
-        return self._desktop_window._ensure_tray()
-
-    def _stop_tray(self) -> None:
-        return self._desktop_window._stop_tray()
 
     def shutdown(self) -> None:
         return self._desktop_lifecycle.shutdown()
