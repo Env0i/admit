@@ -19,7 +19,7 @@ from __future__ import annotations
 
 class ApiPlanMixin:
     def _published_plan_state(self):
-        return self._plan.published_status() if self._plan else ""
+        return self._plan_manager.plan.published_status() if self._plan_manager.plan else ""
 
     def list_activities(self, request_id: str='') -> dict:
         return self._activity_list.list_activities(request_id)

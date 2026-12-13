@@ -668,7 +668,7 @@ class ShutdownLifecycleTests(unittest.TestCase):
         self.assertIn("self._coord.plan_trees", term)
         self.assertIn("tree.terminate()", term)
         self.assertIn('self._ports["kill_tree"](proc)', term, "旧 Popen 只作兼容回退")
-        self.assertIn("plan_trees=self._plan_trees", read("local/app.py"))
+        self.assertIn("plan_trees=self._coord.plan_trees", read("local/app.py"))
 
     def test_aux_run_uses_owned_tree_and_closes_it_after_success(self):
         """check/list worker 成功收尾：受管树登记、stdio 分离、句柄关闭。"""

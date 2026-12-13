@@ -16,7 +16,6 @@ import time
 from typing import TYPE_CHECKING
 
 from application.plan.plan_admission import PlanAdmission as PlanAdmission
-from application.plan.plan_admission import PlanFields as PlanFields
 from application.plan.plan_task_monitor import (
     classify_monitored_stop,
     cleanup_task_monitor,

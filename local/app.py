@@ -413,19 +413,14 @@ LIST_CLOCK_POLL_S = 0.25
 
 
 class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDesktopMixin,
-          _coordination.CoordinatorFields,
-          _plan_service.PlanFields,
           _autostart_service.AutostartFields, _diagnostic_service.DiagnosticFields):
-    # ---------- 协调对象字段 ----------
     # 忙碌位、进程登记表与关停 Event 只在 application.coordination.Coordinator
-    # （self._coord）上，组合根与测试都直接读写它。CoordinatorFields 的旧名代理暂留，
-    # 只剩下面 _run_plan_task 的三处传参在用：发版测试按源码文本锁着其中一处，
-    # 架构测试按类名核对成员索引，组合根那一批连同这两条断言一起改。
+    # （self._coord）上，计划状态只在 self._plan_manager 上，组合根与测试都直接读写它们。
 
     def __init__(self, clock=None, emit=None, log_event=None, terms_gate=None,
                  run_worker=None) -> None:
         # 协调对象（第一层）：唯一那把锁、关闭屏障、在途槽位与四张进程登记表
-        # 都由它持有；_lock 只是同一对象的本地别名，旧字段名见下方 property。
+        # 都由它持有；_lock 只是同一对象的本地别名。
         self._coord = _coordination.Coordinator(plan_state=self._published_plan_state)
         self._lock = self._coord.lock
         # 事件出口与日志出口最先装，后面各服务接线时直接拿走 self._emit、self._log_event。
@@ -539,9 +534,9 @@ class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDes
         """
         return _plan_service.run_plan_task(
             spec, cancel_event, status,
-            emit=self._emit, lock=self._lock, plan_procs=self._plan_procs,
-            plan_trees=self._plan_trees,
-            clock_now=self._clock_now, is_closing=lambda: self._closing,
+            emit=self._emit, lock=self._lock, plan_procs=self._coord.plan_procs,
+            plan_trees=self._coord.plan_trees,
+            clock_now=self._clock_now, is_closing=lambda: self._coord.closing,
             worker_command=worker_command, env=_env, spawn=spawn_owned_worker,
             cwd=str(HERE), grace_s=SUPERVISE_GRACE_S,
             epoch_of=school_epoch, time_text_of=school_time_text,

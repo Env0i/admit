@@ -552,7 +552,7 @@ class LoginWaitLiftsTheReloginGateTests(unittest.TestCase):
 1. 等级只升：持等级 N 的锁时，只能再拿等级 > N 的锁（嵌套越深，号只会变大）。
    Api 与各服务类内部都查：每个 `with` 块的直接嵌套、以及块内经同类方法往下追
    ≤6 层拿到的锁都要升序；同号重入只允许冻结表里的 RLock 既有重入。
-2. 协调锁不碰服务：持 `Api._lock` 期间只许调 `self._plan.published_status()`——
+2. 协调锁不碰服务：持 `Api._lock` 期间只许调 `self._plan_manager.plan.published_status()`——
    它读的是锁外发布的不可变状态。别的服务调用一律不许进来，否则「Api 锁 → 服务锁」
    会和服务里「服务锁 → 回调 Api」的那条边成环。
 3. 服务锁不碰注入端口：服务拿着自己的锁（或叶子锁）时不许调构造注入的端口——
@@ -671,7 +671,7 @@ FROZEN_SERVICE_REENTRY: tuple[tuple[str, str, str], ...] = (
 # 以及协调对象自己的两个 _locked 判定（第一批拆分后的薄转发：判定体在
 # Coordinator 里，不带 `with`，调用方持锁的约定沿用原名）。
 FROZEN_COORD_CALLS: tuple[tuple[str, str], ...] = (
-    ("_published_plan_state", "self._plan.published_status"),
+    ("_published_plan_state", "self._plan_manager.plan.published_status"),
     # app.py _cancel_busy_reason_locked：旧名转发 Coordinator.cancel_busy_reason_locked
     ("cancel", "self._coord.cancel_busy_reason_locked"),
     ("_busy_gate_locked", "self._coord.is_busy_locked"),
@@ -969,8 +969,9 @@ class _LockGraph:
                 key = self._ctor(node.value, fn)
                 if key is not None:
                     mapping[target.attr] = key
-        if "_plan_manager" in mapping and ("application/plan/plan_admission.py", "PlanFields") in self.classes:
-            mapping["_plan"] = self._known("PlanCoordinator")
+        # 计划对象挂在计划服务上：`self._plan_manager.plan.<方法>()` 按 PlanCoordinator 认。
+        if "_plan_manager" in mapping and self._known("PlanCoordinator") is not None:
+            mapping["_plan_manager.plan"] = self._known("PlanCoordinator")
         self._attrs = mapping
         return mapping
 
@@ -995,21 +996,28 @@ class _LockGraph:
             if len(parts) == 2 and parts[0] == "self" and (
                     parts[1] in self.methods(key) or (key == self.api_key and parts[1] == "_emit")):
                 out |= self.closure_locks(key, parts[1], depth + 1, seen | {method})
-            elif key == self.api_key and len(parts) == 3 and parts[0] == "self":
-                target = self.service_attrs().get(parts[1])
-                if target is not None:
-                    out |= self.closure_locks(target, parts[2], depth + 1)
+            elif key == self.api_key and parts[0] == "self":
+                hit = self.service_call(parts)
+                if hit is not None:
+                    out |= self.closure_locks(hit[0], hit[1], depth + 1)
         return out
+
+    def service_call(self, parts: list[str]) -> tuple[tuple[str, str], str] | None:
+        """`<接收者>.<服务>.<方法>` 或 `<接收者>._plan_manager.plan.<方法>` → (服务类, 方法)。"""
+        if len(parts) not in (3, 4):
+            return None
+        key = self.service_attrs().get(".".join(parts[1:-1]))
+        return (key, parts[-1]) if key is not None else None
 
     def callee_locks(self, call: ast.Call) -> set[str]:
         """块内一次调用可能获取的锁：Api 方法链（≤6 层）或一层进服务类。"""
         parts = _dotted(call.func).split(".")
         if len(parts) == 2 and parts[0] == "self":
             return self.closure_locks(self.api_key, parts[1])
-        if len(parts) == 3 and parts[0] == "self":
-            key = self.service_attrs().get(parts[1])
-            if key is not None:
-                return self.closure_locks(key, parts[2])
+        if parts[0] == "self":
+            hit = self.service_call(parts)
+            if hit is not None:
+                return self.closure_locks(hit[0], hit[1])
         return set()
 
     def ports(self, key: tuple[str, str]) -> dict[str, str]:
@@ -1259,16 +1267,16 @@ def _component_port_locks(graph: _LockGraph, call: ast.Call,
                 # 迁到 wiring 后端口回调的接收者由 self 变成 api，等价映射回 Api。
                 if len(parts) == 2 and parts[0] in ("self", "api"):
                     result |= graph.closure_locks(graph.api_key, parts[1])
-                elif len(parts) == 3 and parts[0] in ("self", "api"):
-                    key = graph.service_attrs().get(parts[1])
-                    if key:
-                        result |= graph.closure_locks(key, parts[2])
+                elif parts[0] in ("self", "api"):
+                    hit = graph.service_call(parts)
+                    if hit is not None:
+                        result |= graph.closure_locks(hit[0], hit[1])
     return result
 
 
 def _service_calls(graph: _LockGraph, node: ast.AST, attrs, owner: str,
                    depth: int = 0, seen: frozenset[str] = frozenset()) -> list[tuple[str, str]]:
-    """块内对 `self.<服务>.<方法>()` 的调用；经 Api 方法最多追 6 层。
+    """块内对 `self.<服务>.<方法>()`（含 `self._plan_manager.plan.<方法>()`）的调用；经 Api 方法最多追 6 层。
 
     owner 是这条调用**写在哪个方法里**（追进去以后就换成被调方法），这样冻结表
     记的是真实源码位置，而不是从哪个入口一路持锁下来的。
@@ -1277,7 +1285,7 @@ def _service_calls(graph: _LockGraph, node: ast.AST, attrs, owner: str,
     for call in _calls_in(node):
         dotted = _dotted(call.func)
         parts = dotted.split(".")
-        if len(parts) == 3 and parts[0] == "self" and parts[1] in attrs:
+        if len(parts) in (3, 4) and parts[0] == "self" and ".".join(parts[1:-1]) in attrs:
             out.append((owner, dotted))
         elif dotted == "self._emit":
             # 事件出口经端口进手机缓冲（PhoneAccessService.record_event），记法与原 Api._emit 里那行相同
@@ -1291,7 +1299,7 @@ def _service_calls(graph: _LockGraph, node: ast.AST, attrs, owner: str,
 
 
 def _rule_two(graph: _LockGraph) -> list[tuple[str, str]]:
-    """持 Api._lock 时只许调 self._plan.published_status()。
+    """持 Api._lock 时只许调 self._plan_manager.plan.published_status()。
 
     只认 `self.<服务属性>.<方法>()` 这种写法：`plan = self._plan` 的局部别名
     （app.py 里 7 处 snapshot/start）不追。开工 HEAD 上这 7 处全部落在 with 之外
@@ -1692,9 +1700,18 @@ class PhoneAccessService:
         graph = _load_graph()
         fn = graph.methods(graph.api_key)["_published_plan_state"]
         for call in _calls_in(fn):
-            if _dotted(call.func) == "self._plan.published_status":
+            if _dotted(call.func) == "self._plan_manager.plan.published_status":
                 call.func.attr = "snapshot"
-        self.assertIn(("_published_plan_state", "self._plan.snapshot"), _rule_two(graph))
+        self.assertIn(("_published_plan_state", "self._plan_manager.plan.snapshot"), _rule_two(graph))
+
+    def test_plan_object_calls_resolve_through_plan_manager(self):
+        """计划对象挂在计划服务上：四段写法也要追到 PlanCoordinator 的锁，规则一才看得见。"""
+        graph = _load_graph()
+        call = ast.parse("self._plan_manager.plan.snapshot()", mode="eval").body
+        self.assertIn("PlanCoordinator._lock", graph.callee_locks(call))
+        port = ast.parse("api._plan_manager.plan.snapshot()", mode="eval").body
+        self.assertEqual(graph.service_call(_dotted(port.func).split(".")),
+                         (graph._known("PlanCoordinator"), "snapshot"))
 
     def test_component_stop_callback_detects_phone_lock_reentry(self):
         graph = _load_graph()
