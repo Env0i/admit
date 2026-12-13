@@ -36,6 +36,7 @@ for p in (LOCAL, HERE):
 from composition import wiring_autostart  # noqa: E402
 from infrastructure.desktop import single_instance as si  # noqa: E402
 from infrastructure.stores import unfinished_plan_store  # noqa: E402
+from fixtures import busy_states  # noqa: E402
 from fixtures.api_threads import stop_auto_relogin_on_cleanup  # noqa: E402
 from fixtures.business_clock import FakeBusinessClock  # noqa: E402
 
@@ -777,17 +778,13 @@ class ApiShutdownTests(unittest.TestCase):
     """正常收尾要清掉「没跑完」的记录；进程被杀或崩溃走不到这里，记录才会留到下次。"""
 
     def test_shutdown_clears_the_unfinished_record(self):
-        record_dir = tempfile.mkdtemp(prefix="campus-shutdown-", dir=tempfile.gettempdir())
-        self.addCleanup(shutil.rmtree, record_dir, True)
-        with mock.patch.object(local_app, "DATA_DIR", local_app.Path(record_dir)):
-            api = stop_auto_relogin_on_cleanup(
-                self, local_app.Api(clock=FakeBusinessClock(epoch=NOW)))
-            record = local_app.Path(record_dir) / wiring_autostart.RECORD_FILE_NAME
-            self.assertTrue(unfinished_plan_store.save(record, {"rows": [
-                {"id": "1", "name": "示例活动", "sign_start": int(NOW)}]}))
-            self.assertTrue(record.exists())
-            with mock.patch.object(api._desktop_lifecycle, "shutdown"):
-                api.shutdown()
+        # 走真实收尾（组件、隧道、手机都会收）：数据根整体隔离到临时目录，碰不到用户数据
+        api = busy_states.build(self)
+        record = local_app.Path(local_app.DATA_DIR) / wiring_autostart.RECORD_FILE_NAME
+        self.assertTrue(unfinished_plan_store.save(record, {"rows": [
+            {"id": "1", "name": "示例活动", "sign_start": int(NOW)}]}))
+        self.assertTrue(record.exists())
+        api.shutdown()
         self.assertFalse(record.exists(), "正常收尾要把没跑完的记录清掉")
 
 

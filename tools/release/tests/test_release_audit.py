@@ -14,6 +14,7 @@ sys.path.insert(0, str(_LOCAL_DIR / "tests"))
 sys.path.insert(0, str(_LOCAL_DIR))
 from fixtures.api_threads import PortSpy, stop_auto_relogin_on_cleanup
 from infrastructure.components import component_packages as cp
+from infrastructure.update import component_release
 from domain.phone import phone_rules
 
 
@@ -57,7 +58,9 @@ class ApiComponentCoordinationTests(unittest.TestCase):
     def test_component_query_uses_installed_version_manifest_direct_link(self):
         # G1：按标签拼 Release 资产直链，不请求 api.github.com（未登录接口按出口 IP 限流）
         with mock.patch.object(self.app._update_check, "_fetch_bytes", side_effect=ValueError) as fetch:
-            self.api._resolve_component_asset("1.2.0")
+            component_release.resolve_component_asset(
+                "1.2.0", self.app._advanced_features.PHONE_CONTROL,
+                update_check=self.app._update_check, title_of=self.app._component_title)
         self.assertTrue(fetch.call_args.args[0].endswith("/releases/download/v1.2.0/manifest.json"))
 
     def test_component_failure_writes_reason_to_run_log(self):

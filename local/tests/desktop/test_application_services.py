@@ -1094,6 +1094,21 @@ class AdvancedComponentDialogTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["error"], "source_build")
 
+    def test_failed_download_reports_reason_and_releases_busy(self):
+        """查组件清单就失败：那一行写明原因，高级操作的占用也放开，用户能再点一次。"""
+        def inline(*_args, target=None, args=(), **_kwargs):
+            return mock.Mock(start=lambda: target(*args))
+
+        with mock.patch.object(sys, "frozen", True, create=True), \
+                mock.patch.object(self.local_app._update_check, "_fetch_bytes",
+                                  side_effect=ValueError), \
+                mock.patch.object(self.local_app.threading, "Thread", side_effect=inline):
+            result = self.api.download_advanced_feature("phone_control")
+        self.assertTrue(result["ok"], result)
+        row = self.api.advanced_features_state()["features"]["phone_control"]
+        self.assertFalse(row.get("busy"))
+        self.assertEqual(row["download"]["error_code"], "manifest_invalid")
+
     def test_download_rejects_unknown_feature(self):
         result = self.api.download_advanced_feature("segno")
         self.assertFalse(result["ok"])
@@ -2616,31 +2631,43 @@ class FeishuWebhookApiTests(unittest.TestCase):
         self.config = Path(tmp.name) / "config.json"
 
     def test_save_api_returns_url_and_keeps_other_keys(self):
-        import types
         self.config.write_text(json.dumps({"site": {"base": "https://example.test"}},
                                           ensure_ascii=False), encoding="utf-8")
-        dummy = types.SimpleNamespace()
+        api = busy_states.build(self)
         with mock.patch.object(self.local_app, "CONFIG_FILE", self.config):
-            got = self.local_app.Api.save_feishu_webhook(dummy, "https://example.test/hook/7")
+            got = api.save_feishu_webhook("https://example.test/hook/7")
         self.assertTrue(got["ok"], got)
         self.assertEqual(got["url"], "https://example.test/hook/7")
         self.assertIn("已保存", got["text"])
         data = json.loads(self.config.read_text(encoding="utf-8"))
         self.assertEqual(data["site"], {"base": "https://example.test"})
+        self.assertEqual(data["feishu_webhook"], "https://example.test/hook/7")
 
     def test_test_api_forwards_to_the_injected_adapter(self):
-        import types
         calls = []
-        dummy = types.SimpleNamespace()
+        api = busy_states.build(self)
         def fake_post(url, body, timeout=10.0):
             calls.append((url, body))
             return '{"code": 0}'
 
         with mock.patch.object(self.local_app._feishu_webhook_post, "post_json",
                                fake_post):
-            got = self.local_app.Api.test_feishu_webhook(dummy, "https://example.test/hook/8")
+            got = api.test_feishu_webhook("https://example.test/hook/8")
         self.assertTrue(got["ok"], got)
         self.assertEqual(calls[0][0], "https://example.test/hook/8")
+
+
+class FrontReadyTraceTests(unittest.TestCase):
+    """前端握手回 ok；设了 CAMPUS_TRACE 才往那份文件记一笔，供排查启动卡住。"""
+
+    def test_front_ready_writes_trace_when_asked(self):
+        tmp = tempfile.TemporaryDirectory(prefix="campus-front-ready-")
+        self.addCleanup(tmp.cleanup)
+        trace = Path(tmp.name) / "trace.log"
+        api = busy_states.build(self)
+        with mock.patch.dict("os.environ", {"CAMPUS_TRACE": str(trace)}):
+            self.assertEqual(api.front_ready(), {"ok": True})
+        self.assertEqual(trace.read_text(encoding="utf-8"), "front_ready\n")
 
 
 class FeishuConfigLocationTests(unittest.TestCase):

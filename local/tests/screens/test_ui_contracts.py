@@ -5369,21 +5369,23 @@ class OpenDataContractTests(unittest.TestCase):
     """后端 open_data 契约：只回 ok + 目录路径，绝不回传登录文件内容。"""
 
     def test_api_open_data_returns_only_ok_and_path(self):
-        """用 ast 隔离求值 Api.open_data：返回字典只允许 ok/path 两个键。"""
-        import ast
+        """真 Api 调 open_data：返回字典只允许 ok/path 两个键，打开目录的副作用恰一次。"""
         import tempfile
+        from unittest import mock
 
-        node = _api_function_node("open_data")
-        module = ast.Module(body=[node], type_ignores=[])
-        ast.fix_missing_locations(module)
-        with tempfile.TemporaryDirectory() as name:
-            # os.startfile 只在真打开目录时有副作用；用假实现替掉，断言不执行
-            namespace = _app_namespace({"os": type("FakeOS", (), {"startfile": staticmethod(
-                lambda p: launched.append(p))})(),
-                                        "ensure_data_dir": lambda: Path(name)})
-            launched = []
-            exec(compile(module, "<Api.open_data>", "exec"), namespace)  # noqa: S102 - 只编译受控片段
-            result = namespace["open_data"](None)
+        from fixtures import busy_states
+        sys.path.insert(0, str(LOCAL))
+        try:
+            # 缺 pywebview 时 build 按仓库惯例跳过；之后 app 已在 sys.modules 里
+            api = busy_states.build(self)
+        finally:
+            sys.path.pop(0)
+        import app as local_app
+        launched = []
+        with tempfile.TemporaryDirectory() as name, \
+                mock.patch.object(local_app, "ensure_data_dir", lambda: Path(name)), \
+                mock.patch.object(local_app.os, "startfile", launched.append, create=True):
+            result = api.open_data()
         self.assertTrue(result.get("ok"))
         self.assertEqual(sorted(result.keys()), ["ok", "path"],
                          "回传键固定为 ok/path：多一个字段就是把不该给的塞给界面")

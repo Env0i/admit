@@ -28,6 +28,7 @@ if str(LOCAL) not in sys.path:
 if str(TESTS_DIR) not in sys.path:
     sys.path.insert(0, str(TESTS_DIR))
 from infrastructure.update import update_check as updates
+from infrastructure.update import component_release
 try:
     import app as local_app
 except Exception:
@@ -643,6 +644,54 @@ class UpdateBridgeTests(unittest.TestCase):
         states = [call.args[1]["state"] for call in self.api._emit.call_args_list]
         self.assertEqual(states, ["downloading", "downloading", "ready_to_install"])
 
+    @staticmethod
+    def _inline_thread(*_args, target=None, args=(), **_kwargs):
+        # 后台任务就地跑完：断言的是桥接接口真正发起的那一轮结论
+        return Mock(start=lambda: target(*args))
+
+    def test_check_job_runs_and_failure_points_to_release_page(self):
+        with patch.object(local_app.threading, "Thread", side_effect=self._inline_thread), \
+                patch.object(local_app, "check_latest_release", side_effect=RuntimeError()):
+            result = self.api.check_update("request")
+        self.assertTrue(result["queued"])
+        self.assertFalse(self.api._updates._updating)
+        self.assertEqual(self.api._updates._update_result["state"], "error")
+        self.assertEqual(self.api._updates._update_result["url"], local_app.RELEASES_LATEST_URL)
+        self.assertEqual(self.api._updates._update_result["current_version"], local_app.APP_VERSION)
+
+    def test_check_plans_version_payload_only_where_switch_works(self):
+        target = {"version": "1.1.1", "files": [{"path": "app.exe", "bytes": 1,
+                                                 "sha256": "aa" * 32}],
+                  "target_manifest_sha256": "00" * 32}
+        installer = {"name": INSTALLER, "url": DOWNLOAD + INSTALLER,
+                     "bytes": 1024, "sha256": "ab" * 32,
+                     "full": {"name": "payload.zip", "url": DOWNLOAD + "payload.zip",
+                              "bytes": 4, "sha256": "cd" * 32,
+                              "target_version": "1.1.1", "target_manifest": target}}
+        picked = dict(updates.evaluate_latest_release("1.0.0", stable()), installer=installer)
+        for switch, kind in ((True, "full"), (False, "installer")):
+            with self.subTest(switch=switch):
+                with patch.object(local_app.threading, "Thread", side_effect=self._inline_thread), \
+                        patch.object(local_app, "check_latest_release", return_value=picked), \
+                        patch.object(local_app, "version_switch_available", return_value=switch):
+                    self.assertTrue(self.api.check_update("request")["queued"])
+                self.assertEqual(self.api._updates._update_result["download"]["kind"], kind)
+
+    def test_download_job_runs_and_reaches_ready_state(self):
+        installer = {"name": INSTALLER, "url": DOWNLOAD + INSTALLER,
+                     "bytes": 4, "sha256": "ab" * 32}
+        self.api._updates._update_installer = installer
+        self.api._updates._update_result = {"request_id": "check-1", "state": "available",
+                                            "latest_version": "1.1.1", "installer": installer}
+        path = str(Path(tempfile.gettempdir()).resolve() / "campus-update-x" / INSTALLER)
+        with patch.object(local_app.threading, "Thread", side_effect=self._inline_thread), \
+                patch.object(local_app.updater, "download_installer", return_value={
+                    "ok": True, "path": path, "bytes": 4, "sha256": "ab" * 32}):
+            result = self.api.update_download("dl-1")
+        self.assertTrue(result["queued"])
+        self.assertEqual(self.api._updates._update_result["state"], "ready_to_install")
+        self.assertEqual(self.api._updates._update_installer_path, path)
+
     @patch.object(local_app, "version_switch_available", new=lambda *args, **kwargs: True)
     def test_version_payload_cleans_archive_after_staging(self):
         target_files = [{"path": "campus-activity-watch.exe", "bytes": 3,
@@ -795,7 +844,6 @@ class DirectManifestReproTests(unittest.TestCase):
         self.assertTrue(all("api.github.com" not in url for url in urls), urls)
 
     def test_api_rate_limit_does_not_block_component_resolve(self):
-        api = local_app.Api.__new__(local_app.Api)
         body = json.dumps(self.update_manifest()).encode()
 
         def fake_fetch(url, limit, user_agent):
@@ -803,7 +851,9 @@ class DirectManifestReproTests(unittest.TestCase):
                 raise HTTPError(url, 403, "", {}, io.BytesIO())
             return body
         with patch.object(local_app._update_check, "_fetch_bytes", side_effect=fake_fetch) as fetch:
-            verdict = api._resolve_component_asset("1.1.1", "phone_control")
+            verdict = component_release.resolve_component_asset(
+                "1.1.1", "phone_control", update_check=local_app._update_check,
+                title_of=local_app._component_title)
         self.assertTrue(verdict["ok"], verdict)
         self.assertEqual(verdict["asset"]["sha256"], "cd" * 32)
         urls = [call.args[0] for call in fetch.call_args_list]
@@ -812,12 +862,13 @@ class DirectManifestReproTests(unittest.TestCase):
     def test_release_without_manifest_says_no_component_not_network(self):
         """I3 调查：发布页上还没有这个版本（清单 404）时，组件解析落成 no_component 与「没有发布」文案，
         不落成网络或超时文案。"""
-        api = local_app.Api.__new__(local_app.Api)
 
         def fake_fetch(url, limit, user_agent):
             raise HTTPError(url, 404, "", {}, io.BytesIO())
         with patch.object(local_app._update_check, "_fetch_bytes", side_effect=fake_fetch):
-            verdict = api._resolve_component_asset("1.1.1", "phone_control")
+            verdict = component_release.resolve_component_asset(
+                "1.1.1", "phone_control", update_check=local_app._update_check,
+                title_of=local_app._component_title)
         self.assertFalse(verdict["ok"], verdict)
         self.assertEqual(verdict["error"], "no_component")
         self.assertIn("没有发布手机控制组件包", verdict["text"])
