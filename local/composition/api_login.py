@@ -79,13 +79,6 @@ class ApiLoginMixin:
     def _begin_auto_relogin_once(self) -> dict:
         return self._relogin_entry._begin_auto_relogin_once()
 
-    def _classify_captcha(self, image: str) -> str:
-        ns = _app_mod()
-        prefs = ns.load_prefs()
-        if not ns._advanced_features.feature_ready(prefs, ns._advanced_features.RELOGIN_OCR, root=ns.DATA_DIR):
-            return ""
-        return ns._advanced_features.classify_captcha(image, root=ns.DATA_DIR)
-
     def check(self, request_id: str='') -> dict:
         return self._login_recovery.check(request_id)
 
@@ -94,12 +87,6 @@ class ApiLoginMixin:
 
     def _note_login_conclusion(self, conclusion: str) -> None:
         return self._login_recovery.note_conclusion(conclusion)
-
-    def _push_login_expired(self) -> None:
-        """配了飞书机器人才推；推送体在 LoginRecovery——「推不推」的判定也在那里。"""
-        ns = _app_mod()
-        return self._login_recovery.push_expired(webhook=ns._feishu_webhook(),
-                                                 emit=self._emit)
 
     def _do_check_inner(self) -> None:
         return self._login_recovery.do_check_inner()

@@ -647,7 +647,10 @@ class _ApiCase(unittest.TestCase):
                 terms_gate=lambda: None, run_worker=self.run_worker))
         self.run_worker.target = self.api._worker_service.run
         self.addCleanup(self.api.shutdown)
-        self.api._push_login_expired = mock.Mock()
+        # 登录失效推送默认不发（没配飞书地址）；要看推送的用例自己换上地址与出口
+        no_webhook = mock.patch.object(self.local_app, "_feishu_webhook", lambda: "")
+        no_webhook.start()
+        self.addCleanup(no_webhook.stop)
 
     # ---------- 辅助 ----------
     def _log_text(self):
@@ -1076,7 +1079,10 @@ class ReloginCancelThenBrowserLoginTests(unittest.TestCase):
             self, self.local_app.Api(clock=TestWallClock(), emit=lambda *a, **k: None,
                                      terms_gate=lambda: None))  # 条款门禁用替身：本用例只看忙碌判定
         self.addCleanup(self.api.shutdown)
-        self.api._push_login_expired = mock.Mock()
+        # 登录失效推送默认不发（没配飞书地址）；要看推送的用例自己换上地址与出口
+        no_webhook = mock.patch.object(self.local_app, "_feishu_webhook", lambda: "")
+        no_webhook.start()
+        self.addCleanup(no_webhook.stop)
         self.api._pump = lambda *a, **k: None        # 登录 worker 的输出泵用替身：不读真实管道
         self.stop = threading.Event()
         self.addCleanup(self.stop.set)
@@ -1341,6 +1347,22 @@ class LateReloginAnswerTests(unittest.TestCase):
 class FeishuExpiredTimingTests(_ApiCase):
     """A2：具备自动重登条件时不抢推飞书；失败后推一次且不重复；不具备时照旧推。"""
 
+    def _capture_pushes(self):
+        """配上飞书地址，出口换成记录：推送体落进 pushed，每推一次 sent 置位。
+
+        先停掉构造时起的自动重登调度器：地址配上以后，它在后台失败一轮也会推，计次就不准了。
+        """
+        self.api._auto_relogin.stop()
+        pushed, sent = [], threading.Event()
+        for patcher in (
+                mock.patch.object(self.local_app, "_feishu_webhook",
+                                  lambda: "https://hook.example.test/expired"),
+                mock.patch.object(self.local_app._feishu_webhook_post, "post_json",
+                                  lambda url, body: (pushed.append((url, body)), sent.set()))):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        return pushed, sent
+
     def test_silent_capable_skips_immediate_push_then_pushes_once_on_failure(self):
         from composition import wiring_login
         import json as _json
@@ -1348,11 +1370,12 @@ class FeishuExpiredTimingTests(_ApiCase):
 
         self.ocr = True
         self.creds = True
+        pushed, push_sent = self._capture_pushes()
         self._expired_check()
         # 首次未见过 valid 也不推；先见过 valid 再失效且具备条件仍不立即推
         self.api._login_recovery.note_conclusion("valid")
         self.api._login_recovery.note_conclusion("expired")
-        self.api._push_login_expired.assert_not_called()
+        self.assertFalse(push_sent.wait(0.2), "具备自动重登条件时不抢推飞书")
         posts = []
         done = threading.Event()
         ns = _types.SimpleNamespace(
@@ -1368,17 +1391,42 @@ class FeishuExpiredTimingTests(_ApiCase):
         self.assertEqual(card["card"]["header"]["template"], "orange")
         # 同一段失效再触发 note_conclusion("expired") 或第二次 notify 都不再重推
         self.api._login_recovery.note_conclusion("expired")
-        self.api._push_login_expired.assert_not_called()
+        self.assertFalse(push_sent.wait(0.1))
+        self.assertEqual(pushed, [], "同一段失效不经登录检查重推")
         done.clear()
         wiring_login.notify_login_expired(self.api, ns)
         self.assertFalse(done.wait(0.1))
         self.assertEqual(len(posts), 1)
 
     def test_non_silent_expired_pushes_immediately_after_valid(self):
+        pushed, push_sent = self._capture_pushes()
         self.ocr = False
         self.api._login_recovery.note_conclusion("valid")
         self.api._login_recovery.note_conclusion("expired")
-        self.api._push_login_expired.assert_called_once()
+        self.assertTrue(push_sent.wait(2.0), "不具备自动重登条件：见过有效再失效就立即推")
+        push_sent.clear()
+        self.assertFalse(push_sent.wait(0.1), "只推一次")
+        self.assertEqual(len(pushed), 1, "只推一次")
+        url, body = pushed[0]
+        self.assertEqual(url, "https://hook.example.test/expired")
+        self.assertEqual(json.loads(body.decode("utf-8"))["msg_type"], "interactive")
+
+
+class CaptchaOcrWiringTests(_ApiCase):
+    """自动重登的验证码识别：识别组件就绪才识别，没就绪给空串，中继改走手输。"""
+
+    def test_classifies_only_when_ocr_component_is_ready(self):
+        from composition import wiring_login
+
+        image = "data:image/png;base64,WA=="
+        seen = []
+        with mock.patch.object(self.local_app._advanced_features, "classify_captcha",
+                               lambda img, root=None: seen.append((img, root)) or "Ab12"):
+            self.ocr = False
+            self.assertEqual(wiring_login.classify_captcha(self.local_app, image), "")
+            self.ocr = True
+            self.assertEqual(wiring_login.classify_captcha(self.local_app, image), "Ab12")
+        self.assertEqual(seen, [(image, self.local_app.DATA_DIR)], "没就绪时不该调识别")
 
 
 class ReloginLateWiringTests(_ApiCase):

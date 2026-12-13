@@ -52,12 +52,22 @@ def build_relay_service(api, ns):
         emit=api._emit, log=api._log_event,
         on_success=api._anchor_login_success,
         on_finish=api._relay_finished,
-        classify_captcha=api._classify_captcha, manual_after=ns._MANUAL_RELOGIN_AFTER)
+        classify_captcha=lambda image: classify_captcha(ns, image),
+        manual_after=ns._MANUAL_RELOGIN_AFTER)
     return built
 
 
 LOGIN_EXPIRED_TITLE = "登录已失效"
 LOGIN_EXPIRED_TEXT = "自动登录也没成功，规则选中的活动到点会报不上。"
+
+
+def classify_captcha(ns: Any, image: str) -> str:
+    """自动重登的验证码识别：识别组件没装好就给空串，中继据此改走手输。"""
+    prefs = ns.load_prefs()
+    if not _advanced_features.feature_ready(prefs, _advanced_features.RELOGIN_OCR,
+                                            root=ns.DATA_DIR):
+        return ""
+    return _advanced_features.classify_captcha(image, root=ns.DATA_DIR)
 
 
 def build_auto_relogin(api, ns):
@@ -113,7 +123,9 @@ def build_login_recovery(api: Any, ns: Any) -> LoginRecovery:
                "last_check_fields": lambda state: _last_check_fields(state),
                "auto_view": lambda expired: api._auto_relogin.view(expired=expired),
                "log_event": api._log_event,
-               "push_expired": lambda: api._push_login_expired(),
+               # 配了飞书机器人才推；推不推由 LoginRecovery 判定，这里只给地址与事件出口
+               "push_expired": lambda: api._login_recovery.push_expired(
+                   webhook=ns._feishu_webhook(), emit=api._emit),
                "post_json": lambda url, body: _feishu_webhook_post.post_json(url, body),
                "relay_state": lambda: api._relay.state(),
                "mark_bad": lambda: ns._credential_store.mark_bad(ns.CREDENTIAL_FILE),
