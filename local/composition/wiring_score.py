@@ -15,6 +15,7 @@ from application.score import score_service
 from application.score.score_service import ScorePorts, ScoreService
 from domain.common.demo_data import demo_score
 from composition.app_support import _component_error
+from composition.deps import ScoreDeps
 from domain.common.errors import ClosingError as _ClosingError
 from infrastructure.clock.time_contract import school_epoch
 
@@ -24,7 +25,7 @@ PLAN_SOON_S = 300.0
 TERMINAL_TASKS = {"success", "failed", "canceled", "cancelled", "skipped"}
 
 
-def build_score_service(api: Any, ns: Any) -> ScoreService:
+def build_score_service(api: ScoreDeps, ns: Any) -> ScoreService:
     """成绩查询服务：所有副作用（worker、日志、条款、时钟）都经端口进出。"""
     ports: ScorePorts = {
         "terms_gate": lambda: api._terms_gate(""),
@@ -46,7 +47,7 @@ def build_score_service(api: Any, ns: Any) -> ScoreService:
     return score_service.ScoreService(ports)
 
 
-def _plan_soon(api, ns):
+def _plan_soon(api: ScoreDeps, ns: Any) -> bool:
     """计划里有未终态场次离开放不到 300 秒或已过开放时返回 True。"""
     try:
         current = api._plan_manager.plan
@@ -71,7 +72,7 @@ def _plan_soon(api, ns):
     return False
 
 
-def _clock_text(api, ns):
+def _clock_text(api: ScoreDeps, ns: Any) -> str:
     """北京时间 HH:MM；时钟不可用给空串（界面就不写查询时刻）。"""
     try:
         return ns.school_time_text(api._clock_now())[11:16]

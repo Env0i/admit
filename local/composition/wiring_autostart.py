@@ -16,13 +16,14 @@ from infrastructure.desktop import app_identity
 from infrastructure.desktop import autostart_entry
 from infrastructure.stores import unfinished_plan_store
 from composition.app_support import version_sweep_target
+from composition.deps import AutostartDeps, PlanEventDeps
 from infrastructure.notify import feishu_webhook as _feishu_webhook_post
 
 # 重启后要用的记录文件；只放场次编号、名称与开放时刻。
 RECORD_FILE_NAME = "plan_unfinished.json"
 
 
-def build_autostart_service(api: Any, ns: Any) -> AutostartService:
+def build_autostart_service(api: AutostartDeps, ns: Any) -> AutostartService:
     """组装自动启动服务；端口全部取组合根当前的模块级名字。"""
     record_path = Path(ns.DATA_DIR) / RECORD_FILE_NAME
     ports: AutostartPorts = {
@@ -64,7 +65,7 @@ def program_mode(ns) -> str:
     return rules.MODE_INSTALLED
 
 
-def plan_event(api, kind: str, payload: dict) -> None:
+def plan_event(api: PlanEventDeps, kind: str, payload: dict) -> None:
     """计划事件钩子：先维护「没跑完」的记录，再照常发给界面。
 
     记录只是提醒的原料，写失败不该让计划事件发不出去，所以这里吞掉异常。

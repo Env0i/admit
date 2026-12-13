@@ -16,11 +16,12 @@ from application.activity.activity_list_service import ActivityListPorts, Activi
 from application.activity import activity_list_service as _activity_list_service
 from composition.app_support import _component_error
 from composition.app_support import demo_items
+from composition.deps import ActivityDeps
 from domain.common.errors import ClosingError as _ClosingError
 from domain.plan import plan_rules as _plan_rules
 
 
-def build_activity_list(api: Any, ns: Any) -> ActivityListService:
+def build_activity_list(api: ActivityDeps, ns: Any) -> ActivityListService:
     ports: ActivityListPorts = {
                "terms_gate": lambda request_id: api._terms_gate(request_id),
                "do_list": lambda: api._do_list(),
