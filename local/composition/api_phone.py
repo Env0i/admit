@@ -7,18 +7,14 @@ pywebview 按 dir(obj) 收集公开方法，Mixin 继承的普通实例方法与
 等价暴露；因此这里只许普通实例方法，不许公开 @staticmethod、公开内部类或带
 __module__ 的公开类属性，新 property 与内部辅助一律下划线开头。
 
-方法体读 app.py 模块级名字一律经 _app_mod() 在调用时取：写 ns.X，或函数开头
-写同名局部。_make_* 保持「return _wiring_x.build_y(self, _app_mod())」的固定
-写法，锁图守卫靠它穿透进 wiring 文件追踪端口锁。锁图守卫把本类方法并入 Api
-统计，锁等级与冻结表都按 Api 归属比较。
+服务由 Api.__init__ 直接调 wiring 的装配函数构造，这里不再放工厂。锁图守卫把
+本类方法并入 Api 统计，锁等级与冻结表都按 Api 归属比较。
 
 @author Env0i
 """
 
 from __future__ import annotations
 
-from composition import wiring_phone as _wiring_phone
-from composition.app_helpers import _app_mod
 
 
 class ApiPhoneMixin:
@@ -39,19 +35,10 @@ class ApiPhoneMixin:
             "phone_relogin_cancel": lambda **kw: self.phone_relogin_cancel(**kw),
         }
 
-    def _make_phone_controller(self):
-        return _wiring_phone.build_phone_controller(self, _app_mod())
-
     def _stop_phone_for_component_locked(self):
         result = self._stop_phone_access()
         self._phone_controller.exit_notice = None
         return result
-
-    def _make_phone_service(self):
-        return _wiring_phone.build_phone_service(self, _app_mod())
-
-    def _make_cloudflare_tunnel(self):
-        return _wiring_phone.build_cloudflare_tunnel(self, _app_mod())
 
     def _stop_cloudflare_checked(self) -> bool:
         """停 Cloudflare 隧道并看返回值：没停下写一条运行记录并返回 False（H1）。

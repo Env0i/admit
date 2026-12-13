@@ -7,39 +7,17 @@ pywebview 按 dir(obj) 收集公开方法，Mixin 继承的普通实例方法与
 等价暴露；因此这里只许普通实例方法，不许公开 @staticmethod、公开内部类或带
 __module__ 的公开类属性，新 property 与内部辅助一律下划线开头。
 
-方法体读 app.py 模块级名字一律经 _app_mod() 在调用时取：写 ns.X，或函数开头
-写同名局部。_make_* 保持「return _wiring_x.build_y(self, _app_mod())」的固定
-写法，锁图守卫靠它穿透进 wiring 文件追踪端口锁。锁图守卫把本类方法并入 Api
-统计，锁等级与冻结表都按 Api 归属比较。
+服务由 Api.__init__ 直接调 wiring 的装配函数构造，这里不再放工厂。锁图守卫把
+本类方法并入 Api 统计，锁等级与冻结表都按 Api 归属比较。
 
 @author Env0i
 """
 
 from __future__ import annotations
 
-from composition import wiring_components as _wiring_components
-from composition import wiring_desktop as _wiring_desktop
-from composition.app_helpers import _app_mod
 
 
 class ApiComponentsMixin:
-    def _make_component_actions(self):
-        return _wiring_components.build_component_actions(self, _app_mod())
-
-    # ---------- __init__ 里直接构造的服务：同样各留一行转发 ----------
-    # 并发守卫只认「self._x = self._make_x()」这种写法，所以每个服务都补一个工厂。
-
-    def _make_update_service(self):
-        return _wiring_desktop.build_update_service(self, _app_mod())
-
-    def _make_update_actions(self):
-        return _wiring_desktop.build_update_actions(self, _app_mod())
-
-    def _make_phone_component_service(self):
-        return _wiring_components.build_phone_component_service(self, _app_mod())
-
-    def _make_ocr_component_service(self):
-        return _wiring_components.build_ocr_component_service(self, _app_mod())
 
     # ---------- 可选高级功能与本机凭据 ------------------------------------
     def _install_downloaded_component(self, archive, key, *, root=None):

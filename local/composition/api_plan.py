@@ -7,46 +7,19 @@ pywebview 按 dir(obj) 收集公开方法，Mixin 继承的普通实例方法与
 等价暴露；因此这里只许普通实例方法，不许公开 @staticmethod、公开内部类或带
 __module__ 的公开类属性，新 property 与内部辅助一律下划线开头。
 
-方法体读 app.py 模块级名字一律经 _app_mod() 在调用时取：写 ns.X，或函数开头
-写同名局部。_make_* 保持「return _wiring_x.build_y(self, _app_mod())」的固定
-写法，锁图守卫靠它穿透进 wiring 文件追踪端口锁。锁图守卫把本类方法并入 Api
-统计，锁等级与冻结表都按 Api 归属比较。
+服务由 Api.__init__ 直接调 wiring 的装配函数构造，这里不再放工厂。锁图守卫把
+本类方法并入 Api 统计，锁等级与冻结表都按 Api 归属比较。
 
 @author Env0i
 """
 
 from __future__ import annotations
 
-from composition import wiring_activity as _wiring_activity
-from composition import wiring_plan as _wiring_plan
-from composition import wiring_score as _wiring_score
-from composition.app_helpers import _app_mod
 
 
 class ApiPlanMixin:
     def _published_plan_state(self):
         return self._plan.published_status() if self._plan else ""
-
-    def _make_school_actions(self):
-        return _wiring_plan.build_school_actions(self, _app_mod())
-
-    def _make_activity_list(self):
-        return _wiring_activity.build_activity_list(self, _app_mod())
-
-    def _make_signup_cancellation(self):
-        return _wiring_plan.build_signup_cancellation(self, _app_mod())
-
-    def _make_score_service(self):
-        return _wiring_score.build_score_service(self, _app_mod())
-
-    def _make_plan_manager(self):
-        return _wiring_plan.build_plan_manager(self, _app_mod())
-
-    def _make_plan_control(self):
-        return _wiring_plan.build_plan_control(self, _app_mod())
-
-    def _make_auto_join(self):
-        return _wiring_plan.build_auto_join(self, _app_mod())
 
     def list_activities(self, request_id: str='') -> dict:
         return self._activity_list.list_activities(request_id)

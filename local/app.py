@@ -436,38 +436,38 @@ class Api(ApiPlanMixin, ApiLoginMixin, ApiPhoneMixin, ApiComponentsMixin, ApiDes
         self._log_event = log_event if log_event is not None else self._event_log.write
         # 条款门禁紧跟两个出口装好，各服务经接线取 self._terms_gate。测试要放行或拦下
         # 就在构造时传 terms_gate；生产只有 main() 构造 Api，不传，用的是条款服务自己的门禁。
-        self._terms = self._make_terms_service()
+        self._terms = _wiring_login.build_terms_service(self, _APP)
         self._terms_gate = terms_gate if terms_gate is not None else self._terms.gate
-        self._login_recovery = self._make_login_recovery()
-        self._activity_list = self._make_activity_list()
-        self._signup_cancellation = self._make_signup_cancellation()
-        self._score = self._make_score_service()
-        self._plan_manager = self._make_plan_manager()
-        self._plan_control = self._make_plan_control()
-        self._worker_service = self._make_worker_service()
+        self._login_recovery = _wiring_login.build_login_recovery(self, _APP)
+        self._activity_list = _wiring_activity.build_activity_list(self, _APP)
+        self._signup_cancellation = _wiring_plan.build_signup_cancellation(self, _APP)
+        self._score = _wiring_score.build_score_service(self, _APP)
+        self._plan_manager = _wiring_plan.build_plan_manager(self, _APP)
+        self._plan_control = _wiring_plan.build_plan_control(self, _APP)
+        self._worker_service = _wiring_plan.build_worker_service(self, _APP)
         # 起一次性 worker 的出口：测试在构造时传 run_worker 换掉真进程；生产不传，用 WorkerService.run。
         self._run = run_worker if run_worker is not None else self._worker_service.run
-        self._school_actions = self._make_school_actions()
-        self._desktop_lifecycle = self._make_desktop_lifecycle()
+        self._school_actions = _wiring_plan.build_school_actions(self, _APP)
+        self._desktop_lifecycle = _wiring_desktop.build_desktop_lifecycle(self, _APP)
         # 独立北京时间（决策 012）：生产 main 注入 BusinessClock，未注入时显式不可用，测试须注入 Fake。
-        self._clock_service = self._make_clock_service(clock)
-        self._desktop_window = self._make_desktop_window()  # 窗口由 main() 在 create_window 后赋入
-        self._desktop_bootstrap = self._make_desktop_bootstrap()
+        self._clock_service = _wiring_desktop.build_clock_service(self, _APP, clock)
+        self._desktop_window = _wiring_desktop.build_desktop_window(self, _APP)  # 窗口由 main() 在 create_window 后赋入
+        self._desktop_bootstrap = _wiring_desktop.build_desktop_bootstrap(self, _APP)
         self._diagnostics = _wiring_desktop.build_diagnostic_service(self, _APP)
         self._credential_lock = threading.Lock()
         self._phone_access_lock = threading.Lock()
-        self._component_actions = self._make_component_actions()
-        self._updates = self._make_update_service()
-        self._update_actions = self._make_update_actions()
-        self._phone = self._make_phone_service()
-        self._phone_controller = self._make_phone_controller()
-        self._component_service = self._make_phone_component_service()
-        self._ocr_component_service = self._make_ocr_component_service()
-        self._cloudflare = self._make_cloudflare_tunnel()
-        self._relogin_entry = self._make_relogin_entry()
-        self._relay = self._make_relay_service()
-        self._auto_relogin = self._make_auto_relogin()
-        self._auto_join = self._make_auto_join()
+        self._component_actions = _wiring_components.build_component_actions(self, _APP)
+        self._updates = _wiring_desktop.build_update_service(self, _APP)
+        self._update_actions = _wiring_desktop.build_update_actions(self, _APP)
+        self._phone = _wiring_phone.build_phone_service(self, _APP)
+        self._phone_controller = _wiring_phone.build_phone_controller(self, _APP)
+        self._component_service = _wiring_components.build_phone_component_service(self, _APP)
+        self._ocr_component_service = _wiring_components.build_ocr_component_service(self, _APP)
+        self._cloudflare = _wiring_phone.build_cloudflare_tunnel(self, _APP)
+        self._relogin_entry = _wiring_login.build_relogin_entry(self, _APP)
+        self._relay = _wiring_login.build_relay_service(self, _APP)
+        self._auto_relogin = _wiring_login.build_auto_relogin(self, _APP)
+        self._auto_join = _wiring_plan.build_auto_join(self, _APP)
         self._autostart = _wiring_autostart.build_autostart_service(self, _APP)
 
     def help(self) -> dict:

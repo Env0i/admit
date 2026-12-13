@@ -6,37 +6,17 @@ pywebview 按 dir(obj) 收集公开方法，Mixin 继承的普通实例方法与
 等价暴露；因此这里只许普通实例方法，不许公开 @staticmethod、公开内部类或带
 __module__ 的公开类属性，新 property 与内部辅助一律下划线开头。
 
-方法体读 app.py 模块级名字一律经 _app_mod() 在调用时取：写 ns.X，或函数开头
-写同名局部。_make_* 保持「return _wiring_x.build_y(self, _app_mod())」的固定
-写法，锁图守卫靠它穿透进 wiring 文件追踪端口锁。锁图守卫把本类方法并入 Api
-统计，锁等级与冻结表都按 Api 归属比较。
+服务由 Api.__init__ 直接调 wiring 的装配函数构造，这里不再放工厂。锁图守卫把
+本类方法并入 Api 统计，锁等级与冻结表都按 Api 归属比较。
 
 @author Env0i
 """
 
 from __future__ import annotations
 
-from composition import wiring_login as _wiring_login
-from composition.app_helpers import _app_mod
 
 
 class ApiLoginMixin:
-    def _make_login_recovery(self):
-        return _wiring_login.build_login_recovery(self, _app_mod())
-
-    def _make_relogin_entry(self):
-        return _wiring_login.build_relogin_entry(self, _app_mod())
-
-    def _make_relay_service(self):
-        self._login_recovery.relay_proc_tree = None
-        return _wiring_login.build_relay_service(self, _app_mod())
-
-    def _make_auto_relogin(self):
-        return _wiring_login.build_auto_relogin(self, _app_mod())
-
-    def _make_terms_service(self):
-        return _wiring_login.build_terms_service(self, _app_mod())
-
     # ---------- 重登入口与自动重登门（实现在 application.login.relogin_entry） ----------
     # 这些名字是 AutoReloginMonitor、手机动作表与谁挡谁矩阵的接线点，这里只保留
     # 三行以内的转发；状态归属与逐条判断见该服务与 domain/login/login_rules 的纯函数。
