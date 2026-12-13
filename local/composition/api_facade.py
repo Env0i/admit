@@ -16,8 +16,15 @@ pywebview 按 dir(obj) 收集公开方法，基类的普通实例方法与 Api �
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
 
-class ApiFacade:
+from composition.deps import ApiServices
+
+if TYPE_CHECKING:
+    from domain.common.contracts import EnableResult, ReloginResult
+
+
+class ApiFacade(ApiServices):
     # ========== 计划、报名、取消、活动列表与二课查询；忙碌判定 ==========
     def _published_plan_state(self):
         return self._plan_manager.plan.published_status() if self._plan_manager.plan else ""
@@ -159,10 +166,10 @@ class ApiFacade:
     # ---------- 重登入口与自动重登门（实现在 application.login.relogin_entry） ----------
     # 这些名字是 AutoReloginMonitor、手机动作表与谁挡谁矩阵的接线点，这里只保留
     # 三行以内的转发；状态归属与逐条判断见该服务与 domain/login/login_rules 的纯函数。
-    def save_relogin_credentials(self, username: str = "", password: str = "") -> dict:
+    def save_relogin_credentials(self, username: str = "", password: str = "") -> ReloginResult:
         return self._relogin_entry.save_relogin_credentials(username, password)
 
-    def clear_relogin_credentials(self) -> dict:
+    def clear_relogin_credentials(self) -> ReloginResult:
         return self._relogin_entry.clear_relogin_credentials()
 
     def _silent_relogin_state(self) -> tuple[bool, str]:
@@ -309,7 +316,7 @@ class ApiFacade:
 
     # ---------- 手机重登中继（凭据只在进程内存；入口在 application.login.relogin_entry） ----------
     def prepare_phone_relogin(self, username: str = "", password: str = "",
-                              save: bool = False) -> dict:
+                              save: bool = False) -> ReloginResult:
         return self._relogin_entry.prepare_phone_relogin(username, password, save)
 
     def phone_relogin_begin(self, username: str = "", password: str = "",
@@ -346,7 +353,7 @@ class ApiFacade:
     def cancel_advanced_feature_download(self, key: str='') -> dict:
         return self._component_actions.cancel_download(key)
 
-    def enable_advanced_feature(self, key: str='') -> dict:
+    def enable_advanced_feature(self, key: str='') -> EnableResult:
         return self._component_actions.enable(key)
 
     def advanced_component_location(self, key: str='') -> dict:

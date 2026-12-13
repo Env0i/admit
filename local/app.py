@@ -39,6 +39,7 @@ if "--demo" in sys.argv and not os.environ.get("CAMPUS_DATA_DIR", "").strip():
     atexit.register(shutil.rmtree, _demo_root, True)
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Any, Callable
 
 import webview
 
@@ -520,7 +521,7 @@ class Api(ApiFacade):
         return {"ok": True}
 
     def _run_plan_task(self, spec: TaskSpec, cancel_event: threading.Event,
-                       status: callable) -> dict:
+                       status: Callable[..., Any]) -> dict:
         """运行一个单活动脚本；取消只终止对应进程，不影响同批其他任务。
 
         用例实现在 application.plan.plan_service；worker 命令、环境、进程树创建、
@@ -729,6 +730,8 @@ def main() -> int:
         js_api=api, width=width, height=height, min_size=(min_w, min_h),
         background_color="#E9EEF6", hidden=hidden,
     )
+    if window is None:  # 只有 initialized 事件取消建窗才会是 None；本程序不挂这个事件
+        raise RuntimeError("主窗口没能创建")
     api._desktop_window.window = window
     api.schedule_phone_restore(window)
     if instance_guard is not None:
@@ -743,11 +746,8 @@ def main() -> int:
     try:
         window.events.closing += _closing
     except AttributeError:
-        # 老版本 pywebview 没有可取消的 closing：退化成「直接关」，
-        # 行为与升级前一致，不假装能拦
-        pass
-    try:
-        # 最小化/还原：计划在后台结束时据此决定要不要发系统通知
+        pass  # 老版本 pywebview 没有可取消的 closing：退化成「直接关」，不假装能拦
+    try:  # 最小化/还原：计划在后台结束时据此决定要不要发系统通知
         window.events.minimized += api._on_window_minimized
         window.events.restored += api._on_window_restored
     except AttributeError:

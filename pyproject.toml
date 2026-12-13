@@ -25,6 +25,9 @@ files = [
     "local/composition/wiring_autostart.py",
     "local/composition/wiring_desktop.py",
     "local/composition/wiring_score.py",
+    "local/composition/deps.py",
+    "local/composition/api_facade.py",
+    "local/app.py",
 ]
 warn_unused_ignores = true
 warn_redundant_casts = true

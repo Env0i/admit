@@ -645,6 +645,7 @@ class CompositionWiringNameTests(unittest.TestCase):
     def _api_index_sources(self):
         paths = [LOCAL / "app.py"]
         paths += sorted((LOCAL / "composition").glob("api_*.py"))
+        paths.append(LOCAL / "composition" / "deps.py")
         paths += sorted((LOCAL / "application").rglob("*.py"))
         return [(p.relative_to(LOCAL).as_posix(), p.read_text(encoding="utf-8")) for p in paths]
 
@@ -655,7 +656,8 @@ class CompositionWiringNameTests(unittest.TestCase):
         sources = [(p.relative_to(LOCAL).as_posix(), p.read_text(encoding="utf-8")) for p in paths]
         problems, stats = _api_reference_problems(sources, members, callables)
         self.assertEqual([], problems, "组装层引用了 Api 不存在的成员或参数传错：%r" % (problems,))
-        self.assertEqual(["Api", "ApiFacade"], sorted(class_names), "成员索引要解析到 Api 与门面基类")
+        self.assertEqual(["Api", "ApiFacade", "ApiServices"], sorted(class_names),
+                         "成员索引要解析到 Api、门面基类与服务声明基类")
         self.assertGreaterEqual(stats["refs"], 100, "引用统计只有 %d 处" % stats["refs"])
         self.assertGreaterEqual(stats["calls"], 50, "调用核对只有 %d 处" % stats["calls"])
 
