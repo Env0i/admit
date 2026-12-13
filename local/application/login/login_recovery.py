@@ -56,9 +56,9 @@ class LoginRecovery:
         self.check_last = {"request_id": "", "payload": None}
         self.relay_proc_tree = None
         # 最近一次自动登录发起时刻（单调钟）：成功/失败落盘日志时算整轮耗时
-        self.auto_relogin_started_at = None
+        self.auto_relogin_started_at: float | None = None
         self.relay_creds_source = ""
-        self.pending_save = None
+        self.pending_save: dict[str, str] | None = None
         self.once_creds_rejected = False
         # 登录失效推飞书：本次运行里校验过有效，之后变成失效才推；同一次失效只推一次
         self.login_seen_valid = False

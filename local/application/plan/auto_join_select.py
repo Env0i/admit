@@ -9,7 +9,7 @@ AutoJoinSelector 处理每轮列表：首次开关的基线、已选场次的核
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Mapping
 
 from application.plan.auto_join_context import AutoJoinContext, copy_record, fmt_mmdd_hhmm, parse_school_epoch
 from application.plan.auto_join_notify import AutoJoinNotifier, make_item_notice
@@ -36,7 +36,7 @@ def blocked_reason(facts: dict, runtime: AutoJoinRuntimeFacts) -> str:
     return ""
 
 
-def occupied_for_items(acts: dict, snap: dict | None,
+def occupied_for_items(acts: dict, snap: Mapping[str, Any] | None,
                        picked: list[dict]) -> tuple[set[str], set[str], list[dict], list[dict]]:
     """返回 (已报名 id, 计划里未终态 id, 非规则占用行, 规则已选行)。
 

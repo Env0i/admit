@@ -30,9 +30,10 @@ from domain.common.errors import ClosingError as _ClosingError
 from infrastructure.clock.time_contract import school_epoch
 from infrastructure.components import advanced_features as _advanced_features
 from infrastructure.notify import feishu_webhook as _feishu_webhook_post
+from composition.deps import LoginDeps
 
 
-def build_terms_service(api: Any, ns: Any) -> TermsService:
+def build_terms_service(api: LoginDeps, ns: Any) -> TermsService:
     # 条款授权：版本、演示模式、偏好读写与时间都经 ns 现取，测试按 app.X 打的补丁照常生效
     ports: TermsPorts = {
         "demo": lambda: ns.DEMO,
@@ -45,7 +46,7 @@ def build_terms_service(api: Any, ns: Any) -> TermsService:
     return TermsService(ports=ports)
 
 
-def build_relay_service(api, ns):
+def build_relay_service(api: LoginDeps, ns: Any) -> _login_relay_service.LoginRelayService:
     # 手机重登中继：凭据只在进程内存，singleflight，成功才建时钟锚点
     built = _login_relay_service.LoginRelayService(
         spawn=api._spawn_relay_worker, now=time.monotonic,
@@ -70,7 +71,7 @@ def classify_captcha(ns: Any, image: str) -> str:
     return _advanced_features.classify_captcha(image, root=ns.DATA_DIR)
 
 
-def build_auto_relogin(api, ns):
+def build_auto_relogin(api: LoginDeps, ns: Any) -> AutoReloginMonitor:
     # 调度器的端口写成 lambda：它读的是 Api 上那几个旧名字，替身改哪个名字都立刻生效
     monitor = AutoReloginMonitor(
         now=time.monotonic, check=api.check,
@@ -87,7 +88,7 @@ def build_auto_relogin(api, ns):
     return monitor
 
 
-def notify_login_expired(api, ns) -> None:
+def notify_login_expired(api: LoginDeps, ns: Any) -> None:
     """登录失效、自动登录这一轮也没成功：仅后台弹托盘，飞书不论前后台统一走橙色卡片推一次。"""
     window = api._desktop_window
     if window.is_away():
@@ -102,7 +103,7 @@ def notify_login_expired(api, ns) -> None:
         recovery.push_expired(webhook=webhook, emit=emit, post_json=post_json)
 
 
-def build_login_recovery(api: Any, ns: Any) -> LoginRecovery:
+def build_login_recovery(api: LoginDeps, ns: Any) -> LoginRecovery:
     ports: LoginRecoveryPorts = {
                "terms_gate": lambda request_id: api._terms_gate(request_id),
                "do_check": lambda: api._do_check(),
@@ -134,7 +135,7 @@ def build_login_recovery(api: Any, ns: Any) -> LoginRecovery:
     return _login_recovery.LoginRecovery(coordination=api._coord, lock=api._lock, ports=ports)
 
 
-def build_relogin_entry(api: Any, ns: Any) -> ReloginEntry:
+def build_relogin_entry(api: LoginDeps, ns: Any) -> ReloginEntry:
     ports: ReloginEntryPorts = {
                "terms_gate": lambda: api._terms_gate(),
                "emit": api._emit,

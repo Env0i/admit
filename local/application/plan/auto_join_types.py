@@ -52,7 +52,7 @@ class AutoJoinRuntimeFacts(TypedDict, total=False):
     relogin_ready: bool
     relogin_paused: bool
     login_result: str
-    plan_snapshot: dict[str, Any] | None
+    plan_snapshot: Mapping[str, Any] | None
 
 
 class AppendPlanPort(Protocol):
@@ -71,7 +71,7 @@ class StartPlanPort(Protocol):
 class PlanSnapshotPort(Protocol):
     """取当前计划快照；没有计划时给 None。"""
 
-    def __call__(self, plan_id: str | None = ..., /) -> dict[str, Any] | None: ...
+    def __call__(self, plan_id: str | None = ..., /) -> Mapping[str, Any] | None: ...
 
 
 class _AutoJoinPortsBase(TypedDict):

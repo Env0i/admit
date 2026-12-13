@@ -28,6 +28,7 @@ from infrastructure.notify import feishu_webhook as _feishu_webhook_post
 from infrastructure.stores import auto_join_store as _auto_join_store
 from signup_plan import TaskSpec
 from signup_plan import classify_signup_mode
+from composition.deps import PlanDeps
 
 if TYPE_CHECKING:
     from application.plan.auto_join_types import AutoJoinPorts
@@ -38,7 +39,7 @@ if TYPE_CHECKING:
     from application.worker.worker_service import WorkerServicePorts
 
 
-def build_signup_cancellation(api: Any, ns: Any) -> Any:
+def build_signup_cancellation(api: PlanDeps, ns: Any) -> _signup_cancellation.SignupCancellation:
     ports: SignupCancellationPorts = {
                "terms_gate": lambda: api._terms_gate(),
                "run": lambda aid: api._cancel_signup_run(aid),
@@ -58,14 +59,14 @@ def build_signup_cancellation(api: Any, ns: Any) -> Any:
         busy_text=api.CANCEL_BUSY_TEXT, ports=ports)
 
 
-def build_plan_control(api: Any, ns: Any) -> Any:
+def build_plan_control(api: PlanDeps, ns: Any) -> PlanControl:
     ports: PlanControlPorts = {
         "auto_join": lambda: getattr(api, "_auto_join", None),
         "terminate_plan_procs": lambda: api._worker_service.terminate_plan_procs()}
     return PlanControl(admission=api._plan_manager, coordination=api._coord, lock=api._lock, ports=ports)
 
 
-def build_school_actions(api: Any, ns: Any) -> Any:
+def build_school_actions(api: PlanDeps, ns: Any) -> SchoolActions:
     ports: SchoolActionPorts = {
         "demo": lambda: bool(ns.DEMO),
         "terms_gate": lambda: api._terms_gate(),
@@ -74,7 +75,7 @@ def build_school_actions(api: Any, ns: Any) -> Any:
     return SchoolActions(coordination=api._coord, lock=api._lock, ports=ports)
 
 
-def build_worker_service(api: Any, ns: Any) -> Any:
+def build_worker_service(api: PlanDeps, ns: Any) -> _worker_service.WorkerService:
     ports: WorkerServicePorts = {
                "spawn": lambda args, **kwargs: ns.spawn_owned(args, cwd=str(ns.HERE), env=ns._env(), **kwargs),
                "kill_tree": lambda proc: ns._kill_tree(proc),
@@ -96,7 +97,7 @@ def build_worker_service(api: Any, ns: Any) -> Any:
         lock=api._lock, coordination=api._coord, login=api._login_recovery, ports=ports)
 
 
-def build_auto_join(api: Any, ns: Any) -> Any:
+def build_auto_join(api: PlanDeps, ns: Any) -> _auto_join_service.AutoJoinService:
     ports: AutoJoinPorts = {
         "load_prefs": lambda: ns.load_prefs(), "update_prefs": lambda p: ns.update_prefs(p),
         "load_record": lambda: _auto_join_store.load(ns.AUTO_JOIN_FILE), "save_record": lambda r: _auto_join_store.save(ns.AUTO_JOIN_FILE, r),
@@ -123,7 +124,7 @@ def build_auto_join(api: Any, ns: Any) -> Any:
     return svc
 
 
-def build_plan_manager(api: Any, ns: Any) -> Any:
+def build_plan_manager(api: PlanDeps, ns: Any) -> _plan_service.PlanAdmission:
     ports: PlanAdmissionPorts = {
                "terms_gate": lambda: api._terms_gate(),
                "start_inner": lambda *args: api._start_plan_inner(*args),
