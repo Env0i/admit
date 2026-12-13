@@ -86,3 +86,26 @@ check_untyped_defs = true
 [[tool.mypy.overrides]]
 module = ["_site_build"]
 ignore_missing_imports = true
+
+# 组合根直接导入、但还没纳入类型检查的模块：模块内部的错先不报（follow_imports = silent），
+# wiring 调用它们时的参数与返回值类型照常检查。某个模块纳管时从这里删掉它；名单只减不增。
+[[tool.mypy.overrides]]
+module = [
+    "infrastructure.clock.business_clock",
+    "infrastructure.clock.time_contract",
+    "infrastructure.components.advanced_features",
+    "infrastructure.components.component_packages",
+    "infrastructure.desktop.single_instance",
+    "infrastructure.desktop.tray_icon",
+    "infrastructure.desktop.webview_memory",
+    "infrastructure.phone.phone_http",
+    "infrastructure.phone.tunnel_manager",
+    "infrastructure.stores.credential_store",
+    "infrastructure.stores.lifecycle_store",
+    "infrastructure.update.update_check",
+    "infrastructure.update.update_delta",
+    "infrastructure.update.updater",
+    "signup_plan",
+    "signup_task_spec",
+]
+follow_imports = "silent"

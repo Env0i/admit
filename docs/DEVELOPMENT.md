@@ -59,6 +59,7 @@
 - 取消单场、停止计划、追加场次、启动快照与开始成功后结束自动加入编辑暂停在 `api._plan_control`（`application/plan/plan_control.py`）里；它持协调锁只读 `PlanAdmission.plan` 与协调对象的忙碌位，测试要换计划照旧设 `api._plan_manager.plan`。
 - bootstrap 载荷由 `api._desktop_bootstrap`（`application/desktop/desktop_bootstrap.py`）拼装，字段来源都经端口取，测试对 `app.X` 打补丁照旧生效；「停止」按钮走 `WorkerService.stop_current`，有计划时经端口转 `PlanControl.stop_current`。
 - 更新的检查、下载、启动安装走 `api._update_actions`（`application/desktop/update_actions.py`），测试要直接跑线程任务就调它的 `run_check`、`run_download`；打开数据目录与飞书设置归 `DesktopWindow`，前端握手留痕归 `DesktopBootstrap.front_ready`，关停时清「没跑完」记录是 `DesktopLifecycle` 的 `clear_unfinished` 端口。
+- `composition/wiring_*.py` 只经 `ns` 取两类名字：测试会按 `app.X` 换掉的，和 `app.py` 自己定义的常量、函数；其余模块与函数直接导入。新测试要补丁 `app.X` 之前先确认接线经 `ns` 取它，否则补丁不生效；测试拿假 `ns` 直接调的函数（`startup_background` 整个文件、`notify_login_expired`、`build_terms_service`）整段仍经 `ns`。直接导入、但还没纳入类型检查的模块记在 `pyproject.toml` 的 `follow_imports = "silent"` 名单里，纳管一个删一个。
 
 ### 界面测试
 

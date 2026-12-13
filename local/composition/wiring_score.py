@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """我的二课服务的接线：把 api 的桥接、协调状态与模块级名字装配成端口。
 
-工厂函数体放这里（照 composition 下其他文件的写法）：self 写成 api，app.py 的模块级
-名字经 ns 取，不 import app。学号不在这条链上出现，worker 自己从登录态取。
+工厂函数体放这里（照 composition 下其他文件的写法）：self 写成 api，测试会按 app.X
+换掉的名字与 app.py 自己定义的名字经 ns 取，其余直接导入，不 import app。
+学号不在这条链上出现，worker 自己从登录态取。
 
 @author Env0i
 """
@@ -13,6 +14,9 @@ from typing import Any
 from application.score import score_service
 from application.score.score_service import ScorePorts, ScoreService
 from domain.common.demo_data import demo_score
+from composition.app_support import _component_error
+from domain.common.errors import ClosingError as _ClosingError
+from infrastructure.clock.time_contract import school_epoch
 
 # 计划里未终态场次离开放这么近（或已过开放）就先让人去抢：查询要等 worker，
 # 抢的窗口只有几秒。与决策 020「快开抢先不查」同一口径。
@@ -31,13 +35,13 @@ def build_score_service(api: Any, ns: Any) -> ScoreService:
         "plan_soon": lambda: _plan_soon(api, ns),
         "worker_problem": lambda: ns.worker_problem(),
         "problem_text": lambda code: ns.WORKER_PROBLEM_TEXT.get(code, "成绩查询没能启动"),
-        "component_error": lambda exc: ns._component_error(exc),
+        "component_error": lambda exc: _component_error(exc),
         "diagnose_problem": lambda code: api._emit(
             "log", "[X] 组件诊断 %s：成绩查询没能启动" % code),
         "emit": api._emit,
         "run_worker": lambda args: api._run(ns.worker_command(*args), 90),
         "clock_text": lambda: _clock_text(api, ns),
-        "closing_error": ns._ClosingError,
+        "closing_error": _ClosingError,
     }
     return score_service.ScoreService(ports)
 
@@ -57,7 +61,7 @@ def _plan_soon(api, ns):
                 continue
             if str(task.get("status") or "") in TERMINAL_TASKS:
                 continue
-            at = ns.school_epoch(task.get("sign_start"))
+            at = school_epoch(task.get("sign_start"))
             if at is None:
                 continue
             if at - now <= PLAN_SOON_S:

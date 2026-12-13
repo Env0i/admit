@@ -15,6 +15,8 @@ from domain.desktop import autostart_rules as rules
 from infrastructure.desktop import app_identity
 from infrastructure.desktop import autostart_entry
 from infrastructure.stores import unfinished_plan_store
+from composition.app_support import version_sweep_target
+from infrastructure.notify import feishu_webhook as _feishu_webhook_post
 
 # 重启后要用的记录文件；只放场次编号、名称与开放时刻。
 RECORD_FILE_NAME = "plan_unfinished.json"
@@ -42,7 +44,7 @@ def build_autostart_service(api: Any, ns: Any) -> AutostartService:
         "display_name": lambda: app_identity.DISPLAY_NAME,
         "feishu_webhook": lambda: ns._feishu_webhook(),
         # 端口收的是字典，飞书适配器只认已编码的 JSON：在这里编码
-        "post_json": lambda url, body: ns._feishu_webhook_post.post_json(
+        "post_json": lambda url, body: _feishu_webhook_post.post_json(
             url, json.dumps(body, ensure_ascii=False).encode("utf-8")),
     }
     return AutostartService(ports=ports)
@@ -56,7 +58,7 @@ def program_mode(ns) -> str:
     """
     if not bool(getattr(sys, "frozen", False)):
         return rules.MODE_SOURCE
-    target = ns.version_sweep_target(frozen=True, here=ns.HERE, version=ns.APP_VERSION)
+    target = version_sweep_target(frozen=True, here=ns.HERE, version=ns.APP_VERSION)
     if target is None:
         return rules.MODE_STANDALONE
     return rules.MODE_INSTALLED

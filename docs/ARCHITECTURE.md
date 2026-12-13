@@ -203,8 +203,8 @@ ui/（WebView 界面）→ app.py（Api 外观/组合根入口）→ application
 帮助、许可证、偏好保存、单场计划任务），以及条款版本号与启动入口（条款门禁与同意、撤回在 application.login.terms_service）；Api 的其余桥接方法按登录、
 计划、手机、组件、桌面五个域放在 `local/composition/api_plan.py`、`api_login.py`、
 `api_phone.py`、`api_components.py`、`api_desktop.py` 的对应 Mixin 里。全部服务的组装体
-与端口接线也在 `local/composition/`（按功能分文件，工厂经 app 模块对象取名字，测试按
-`app.X` 打的补丁照常生效）。
+与端口接线也在 `local/composition/`（按功能分文件，测试会按 `app.X` 换掉的名字和
+`app.py` 自己定义的常量、函数经 app 模块对象取，补丁照常生效，其余直接导入）。
 
 Mixin 里读 app 的模块级名字一律经 `_app_mod()` 在调用时取，`_make_*` 保持
 `return _wiring_x.build_x(self, _app_mod())` 的固定写法（锁图守卫靠它穿透进 wiring
