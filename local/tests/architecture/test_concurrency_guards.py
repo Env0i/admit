@@ -900,51 +900,44 @@ class _LockGraph:
             self._methods[key] = found
         return self._methods[key]
 
-    def _ctor(self, value: ast.AST, fn: ast.AST) -> tuple[str, str] | None:
-        """构造调用 → (模块, 类名)：认服务类名，也认先把实例存局部变量再赋值的写法。"""
+    def builder(self, call: ast.AST, depth: int = 0) -> ast.AST | None:
+        """装配调用 → 真正构造服务的函数体。
+
+        认两种写法：`_wiring_x.build_y(...)` 直接落到 wiring 模块的函数；`self._make_y()`
+        先进 Api 方法，再沿它 return 的装配调用往下找。认不出返回 None。
+        """
+        if depth > 3 or not isinstance(call, ast.Call):
+            return None
+        func = call.func
+        dotted = _dotted(func)
+        if dotted.startswith("self.") and dotted.count(".") == 1:
+            method = self.methods(self.api_key).get(dotted.split(".", 1)[1])
+            if method is None:
+                return None
+            returned = next((node.value for node in ast.walk(method)
+                             if isinstance(node, ast.Return) and isinstance(node.value, ast.Call)), None)
+            return self.builder(returned, depth + 1) if returned is not None else None
+        if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) \
+                and func.value.id.startswith("_wiring_"):
+            module = self.composition.get(func.value.id.removeprefix("_"))
+            if module is None:
+                return None
+            return next((item for item in module.body
+                         if isinstance(item, ast.FunctionDef) and item.name == func.attr), None)
+        return None
+
+    def _ctor(self, value: ast.AST, fn: ast.AST, depth: int = 0) -> tuple[str, str] | None:
+        """构造调用 → (模块, 类名)：认服务类名，也认先把实例存局部变量再赋值的写法。
+
+        经装配函数构造的（`self._make_y()` 或 `_wiring_x.build_y(...)`）沿装配函数的
+        return 往下认，不维护「工厂名 → 类名」的对照表。
+        """
         if isinstance(value, ast.Call):
-            if _dotted(value.func) == "self._make_component_actions":
-                return self._known("ComponentActions")
-            if _dotted(value.func) == "self._make_phone_controller":
-                return self._known("PhoneAccessController")
-            if _dotted(value.func) == "self._make_login_recovery":
-                return self._known("LoginRecovery")
-            if _dotted(value.func) == "self._make_activity_list":
-                return self._known("ActivityListService")
-            if _dotted(value.func) == "self._make_plan_manager":
-                return self._known("PlanAdmission")
-            if _dotted(value.func) == "self._make_signup_cancellation":
-                return self._known("SignupCancellation")
-            if _dotted(value.func) == "self._make_worker_service":
-                return self._known("WorkerService")
-            if _dotted(value.func) == "self._make_desktop_lifecycle":
-                return self._known("DesktopLifecycle")
-            if _dotted(value.func) == "self._make_clock_service":
-                return self._known("ClockService")
-            if _dotted(value.func) == "self._make_relogin_entry":
-                return self._known("ReloginEntry")
-            if _dotted(value.func) == "self._make_desktop_window":
-                return self._known("DesktopWindow")
-            if _dotted(value.func) == "self._make_school_actions":
-                return self._known("SchoolActions")
-            if _dotted(value.func) == "self._make_plan_control":
-                return self._known("PlanControl")
-            if _dotted(value.func) == "self._make_desktop_bootstrap":
-                return self._known("DesktopBootstrap")
-            # __init__ 里原本直接写的构造已改成 _make_ 转发（组装搬进 local/composition/）：
-            # 认这些名字，Api 属性 → 服务类的对照表才不会少条目。
-            if _dotted(value.func) == "self._make_update_service":
-                return self._known("UpdateService")
-            if _dotted(value.func) == "self._make_phone_service":
-                return self._known("PhoneAccessService")
-            if _dotted(value.func) == "self._make_relay_service":
-                return self._known("LoginRelayService")
-            if _dotted(value.func) == "self._make_auto_relogin":
-                return self._known("AutoReloginMonitor")
-            if _dotted(value.func) == "self._make_phone_component_service":
-                return self._known("AdvancedComponentService")
-            if _dotted(value.func) == "self._make_ocr_component_service":
-                return self._known("AdvancedComponentService")
+            built = self.builder(value)
+            if built is not None and depth < 3:
+                returned = next((node.value for node in ast.walk(built)
+                                 if isinstance(node, ast.Return) and node.value is not None), None)
+                return self._ctor(returned, built, depth + 1) if returned is not None else None
             return self._known(_last_name(value.func))
         if isinstance(value, ast.Name):
             for node in ast.walk(fn):
@@ -1136,19 +1129,19 @@ def _rule_one_services(graph: _LockGraph) -> dict[str, list[tuple]]:
                     for lock in _component_port_locks(graph, call):
                         _judge(record, label, call.lineno, holding, lock)
                 if key == ("application/phone/phone_service.py", "PhoneAccessController"):
-                    for lock in _component_port_locks(graph, call, "_make_phone_controller", "PhoneAccessController"):
+                    for lock in _component_port_locks(graph, call, "_phone_controller", "PhoneAccessController"):
                         _judge(record, label, call.lineno, holding, lock)
                 if key == ("application/worker/worker_service.py", "WorkerService"):
-                    for lock in _component_port_locks(graph, call, "_make_worker_service", "WorkerService"):
+                    for lock in _component_port_locks(graph, call, "_worker_service", "WorkerService"):
                         _judge(record, label, call.lineno, holding, lock)
                 if key == ("application/worker/school_actions.py", "SchoolActions"):
-                    for lock in _component_port_locks(graph, call, "_make_school_actions", "SchoolActions"):
+                    for lock in _component_port_locks(graph, call, "_school_actions", "SchoolActions"):
                         _judge(record, label, call.lineno, holding, lock)
                 if key == ("application/plan/plan_control.py", "PlanControl"):
-                    for lock in _component_port_locks(graph, call, "_make_plan_control", "PlanControl"):
+                    for lock in _component_port_locks(graph, call, "_plan_control", "PlanControl"):
                         _judge(record, label, call.lineno, holding, lock)
                 if key == ("application/desktop/desktop_bootstrap.py", "DesktopBootstrap"):
-                    for lock in _component_port_locks(graph, call, "_make_desktop_bootstrap", "DesktopBootstrap"):
+                    for lock in _component_port_locks(graph, call, "_desktop_bootstrap", "DesktopBootstrap"):
                         _judge(record, label, call.lineno, holding, lock)
                 # 计划控制与启动快照经 self._admission 调计划准入（同一把协调锁）：方法体里拿的锁按调用点算
                 if len(parts) == 3 and parts[:2] == [base, "_admission"]:
@@ -1178,27 +1171,20 @@ def _rule_one_services(graph: _LockGraph) -> dict[str, list[tuple]]:
     return {kind: sorted(set(items)) for kind, items in record.items()}
 
 
-def _factory_body(graph: _LockGraph, factory_name: str) -> ast.AST | None:
-    """工厂的真实构造体；只剩 `return _wiring_x.build_y(self, _APP)` 时穿透到 wiring。"""
-    factory = graph.methods(graph.api_key).get(factory_name)
-    if factory is None:
+def _factory_body(graph: _LockGraph, attr: str) -> ast.AST | None:
+    """Api 属性的真实构造体：按 __init__ 里 `self.<属性> = ...` 那一行，穿透到 wiring 的装配函数。"""
+    init = graph.methods(graph.api_key).get("__init__")
+    if init is None:
         return None
-    for node in ast.walk(factory):
-        if not isinstance(node, ast.Return) or not isinstance(node.value, ast.Call):
-            continue
-        func = node.value.func
-        if not (isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name)):
-            continue
-        alias = func.value.id
-        if not alias.startswith("_wiring_"):
-            continue
-        module = graph.composition.get(alias.removeprefix("_"))
-        if module is None:
-            continue
-        for item in module.body:
-            if isinstance(item, ast.FunctionDef) and item.name == func.attr:
-                return item
-    return factory
+    for node in ast.walk(init):
+        if (isinstance(node, ast.Assign) and len(node.targets) == 1
+                and isinstance(node.targets[0], ast.Attribute)
+                and isinstance(node.targets[0].value, ast.Name)
+                and node.targets[0].value.id == "self" and node.targets[0].attr == attr):
+            built = graph.builder(node.value)
+            if built is not None:
+                return built
+    return None
 
 
 def _resolve_port_table(graph: _LockGraph, factory: ast.AST, value: ast.AST | None,
@@ -1239,7 +1225,7 @@ def _resolve_port_table(graph: _LockGraph, factory: ast.AST, value: ast.AST | No
 
 
 def _component_port_locks(graph: _LockGraph, call: ast.Call,
-                          factory_name="_make_component_actions", class_name="ComponentActions") -> set[str]:
+                          attr="_component_actions", class_name="ComponentActions") -> set[str]:
     """沿组合根注入的组件回调追踪锁，保留调用方已持有的物理锁。"""
     func = call.func
     group = ""
@@ -1250,7 +1236,7 @@ def _component_port_locks(graph: _LockGraph, call: ast.Call,
         if not dotted.startswith("self._"):
             return set()
         name = dotted.removeprefix("self._")
-    factory = _factory_body(graph, factory_name)
+    factory = _factory_body(graph, attr)
     if factory is None:
         return set()
     result = set()
@@ -1493,8 +1479,8 @@ def _load_graph() -> _LockGraph:
         rel = path.relative_to(LOCAL_DIR).as_posix()
         trees[rel] = _parse(path)
     graph = _LockGraph(trees)
-    # 20 个服务装配已收口到 local/composition/，Api 上的 _make_* 只剩
-    # `return _wiring_x.build_y(self, _APP)`；端口锁追踪必须穿透进 wiring 文件，
+    # 服务装配都在 local/composition/ 的 wiring 文件里，Api.__init__ 只写
+    # `self._x = 装配调用`；端口锁追踪必须穿透进 wiring 文件，
     # 否则 ComponentActions / PhoneAccessController 的端口锁会静默变成空集。
     for path in sorted((LOCAL_DIR / "composition").glob("wiring_*.py")):
         graph.composition[path.stem] = _parse(path)
@@ -1721,21 +1707,21 @@ class PhoneAccessService:
     def test_tracked_port_groups_resolve_to_tables(self):
         graph = _load_graph()
         cases = (
-            ("_make_component_actions", "ComponentActions", ("phone", "login", "component")),
-            ("_make_phone_controller", "PhoneAccessController", ("ports",)),
-            ("_make_worker_service", "WorkerService", ("ports",)),
-            ("_make_school_actions", "SchoolActions", ("ports",)),
-            ("_make_plan_control", "PlanControl", ("ports",)),
-            ("_make_desktop_bootstrap", "DesktopBootstrap", ("ports",)),
+            ("_component_actions", "ComponentActions", ("phone", "login", "component")),
+            ("_phone_controller", "PhoneAccessController", ("ports",)),
+            ("_worker_service", "WorkerService", ("ports",)),
+            ("_school_actions", "SchoolActions", ("ports",)),
+            ("_plan_control", "PlanControl", ("ports",)),
+            ("_desktop_bootstrap", "DesktopBootstrap", ("ports",)),
         )
-        for factory_name, class_name, groups in cases:
-            factory = _factory_body(graph, factory_name)
-            self.assertIsNotNone(factory, factory_name)
+        for attr, class_name, groups in cases:
+            factory = _factory_body(graph, attr)
+            self.assertIsNotNone(factory, attr)
             constructors = [call for call in _calls_in(factory) if _last_name(call.func) == class_name]
-            self.assertEqual(1, len(constructors), "%s 里构造 %s 的次数不对" % (factory_name, class_name))
+            self.assertEqual(1, len(constructors), "%s 的装配里构造 %s 的次数不对" % (attr, class_name))
             constructor = constructors[0]
             for group in groups:
-                with self.subTest(factory=factory_name, group=group):
+                with self.subTest(attr=attr, group=group):
                     keyword = next((kw for kw in constructor.keywords if kw.arg == group), None)
                     self.assertIsNotNone(keyword, "构造 %s 没找到 %s 端口组" % (class_name, group))
                     table = _resolve_port_table(graph, factory, keyword.value)
@@ -1774,13 +1760,13 @@ class PhoneAccessService:
                             and isinstance(target.value.value, ast.Name)
                             and target.value.value.id == "self" and target.value.attr == "_ports"):
                         found[ast.unparse(call.func)] = _component_port_locks(
-                            graph, call, "_make_phone_controller", "PhoneAccessController")
+                            graph, call, "_phone_controller", "PhoneAccessController")
             return found
         inline = locks_for(_load_graph())
         self.assertTrue(inline, "没找到 self._ports[...] 调用")
         self.assertTrue(any(inline.values()), "内联写法的端口锁一个都没追到")
         graph = _load_graph()
-        factory = _factory_body(graph, "_make_phone_controller")
+        factory = _factory_body(graph, "_phone_controller")
         constructor = next(call for call in _calls_in(factory)
                            if _last_name(call.func) == "PhoneAccessController")
         keyword = next(kw for kw in constructor.keywords if kw.arg == "ports")
