@@ -26,9 +26,10 @@ from infrastructure.components import component_packages as _component_packages
 from infrastructure.phone import phone_http as _phone_http
 from infrastructure.phone import tunnel_manager as _tunnel_manager
 from infrastructure.stores import phone_session_store as _phone_session_store
+from composition.deps import PhoneDeps
 
 
-def build_phone_service(api, ns):
+def build_phone_service(api: PhoneDeps, ns: Any) -> _phone_service.PhoneAccessService:
     # 手机受限访问（默认关闭）：配对/会话只活在内存里，事件走有界缓冲。
     # 这里不建 socket——只有显式 start_phone_access 才监听。
     built = _phone_service.PhoneAccessService(
@@ -41,7 +42,7 @@ def build_phone_service(api, ns):
     return built
 
 
-def build_cloudflare_tunnel(api, ns):
+def build_cloudflare_tunnel(api: PhoneDeps, ns: Any) -> _tunnel_manager.CloudflareTunnel:
     built = _tunnel_manager.CloudflareTunnel(
         _tunnel_manager.resolve_cloudflared(resource_root=ns.RESOURCE_ROOT, here=ns.HERE, root=ns.DATA_DIR),
         popen=_tunnel_manager.spawn_cloudflared,
@@ -51,7 +52,7 @@ def build_cloudflare_tunnel(api, ns):
     return built
 
 
-def build_phone_controller(api: Any, ns: Any) -> PhoneAccessController:
+def build_phone_controller(api: PhoneDeps, ns: Any) -> PhoneAccessController:
     ports: PhoneControllerPorts = {
             "tunnel": lambda: api._cloudflare,
             "status_snapshot": lambda: api._phone_controller.status_snapshot(),

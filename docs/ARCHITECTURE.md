@@ -210,6 +210,12 @@ ui/（WebView 界面）→ app.py（Api 外观/组合根入口）→ application
 `self._x = _wiring_m.build_x(self, _APP)` 构造（锁图守卫按这一行穿透进 wiring
 文件）；新增桥接方法放进门面对应的段，新功能的接线写进 composition。
 
+接线函数拿到的 `api` 按文件标成 `composition/deps.py` 里的类型视图（`ScoreDeps`、`LoginDeps`、
+`PlanDeps` 等）：每个视图只列这个文件用到的服务与门面方法，mypy 据此检查接线里每处
+`api.<名字>`，并在 `Api.__init__` 调装配函数的地方核对 Api 满足视图。`ApiServices` 只有注解，
+标出 Api 上各服务的类型，是门面的基类，运行期不起作用；服务仍在调用时经 `api` 现取，
+测试中途替换 `api._relay` 这类服务照常生效。
+
 组合根的**装配期副作用恰两处**：`composition/wiring_plan.py` 的 `build_auto_join`
 （开关打开时恢复自动加入，起守护线程）与 `composition/wiring_login.py` 的
 `build_auto_relogin`（起自动重登监视器线程）。另有装配前启动流

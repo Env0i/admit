@@ -50,9 +50,10 @@ from infrastructure.desktop import webview_memory as _webview_memory
 from infrastructure.notify import feishu_webhook as _feishu_webhook_post
 from infrastructure.stores import prefs_store as _prefs_store
 from infrastructure.update import updater
+from composition.deps import DesktopDeps
 
 
-def build_event_publisher(api: Any) -> EventPublisher:
+def build_event_publisher(api: DesktopDeps) -> EventPublisher:
     # 事件出口在 Api 构造的第一步就装：它读写的状态归后面才建的服务，端口一律调用时再取。
     ports: EventPublisherPorts = {
         "check_request_id": lambda: api._login_recovery.check_request_id,
@@ -65,7 +66,7 @@ def build_event_publisher(api: Any) -> EventPublisher:
     return EventPublisher(ports)
 
 
-def build_event_log(api: Any, ns: Any) -> EventLog:
+def build_event_log(api: DesktopDeps, ns: Any) -> EventLog:
     # 日志出口紧跟事件出口装；模块级名字经 ns 在调用时取，测试按 app.X 打的补丁照常生效。
     ports: EventLogPorts = {
         "demo": lambda: ns.DEMO,
@@ -78,12 +79,12 @@ def build_event_log(api: Any, ns: Any) -> EventLog:
     return EventLog(ports)
 
 
-def build_desktop_lifecycle(api: Any, ns: Any) -> DesktopLifecycle:
+def build_desktop_lifecycle(api: DesktopDeps, ns: Any) -> DesktopLifecycle:
     ports: DesktopLifecyclePorts = {
                "stop_tray": lambda: api._desktop_window._stop_tray(),
                "components": lambda: (getattr(api, "_component_service", None),
                                        getattr(api, "_ocr_component_service", None)),
-               "stop_auto_relogin": lambda: (api._auto_relogin.stop(), api._auto_join.close()),
+               "stop_auto_relogin": lambda: _stop_background_jobs(api),
                "shutdown_relay": lambda: api._relay.shutdown(),
                "stop_tunnel": lambda: api._stop_cloudflare_checked(),
                "shutdown_phone": lambda: api._phone.shutdown(preserve_devices=True),
@@ -94,7 +95,13 @@ def build_desktop_lifecycle(api: Any, ns: Any) -> DesktopLifecycle:
         lock=api._lock, coordination=api._coord, plan_manager=api._plan_manager, ports=ports)
 
 
-def build_clock_service(api: Any, ns: Any, clock: Any) -> ClockService:
+def _stop_background_jobs(api: DesktopDeps) -> None:
+    """关停时先停自动重登调度器、再停自动加入调度器（顺序同原先的元组写法）。"""
+    api._auto_relogin.stop()
+    api._auto_join.close()
+
+
+def build_clock_service(api: DesktopDeps, ns: Any, clock: Any) -> ClockService:
     ports: ClockServicePorts = {
                "demo": lambda: ns.DEMO, "ready": lambda: api._clock_ready(),
                "now": lambda: api._clock_now(), "snapshot": lambda: api.clock_snapshot(),
@@ -106,7 +113,7 @@ def build_clock_service(api: Any, ns: Any, clock: Any) -> ClockService:
         lock=api._lock, coordination=api._coord, plan_manager=api._plan_manager, ports=ports)
 
 
-def build_update_service(api, ns):
+def build_update_service(api: DesktopDeps, ns: Any) -> _update_service.UpdateService:
     # 更新检查独立于登录/报名，只由帮助按钮触发；页面重载复用内存中的在途请求。
     # 状态与单飞槽位在 application.desktop.update_service.UpdateService：_updating 表示
     # 「任一更新动作在途」（检查或下载），_update_installer 是检查阶段选好的安装器
@@ -125,7 +132,7 @@ def _school_host() -> str:
     return (parsed.hostname or "").strip()
 
 
-def _diag_stamp(api, ns) -> str:
+def _diag_stamp(api: DesktopDeps, ns: Any) -> str:
     try:
         text = ns.school_time_text(now_fn=api._clock_now)
         digits = "".join(ch for ch in text if ch.isdigit())
@@ -136,7 +143,7 @@ def _diag_stamp(api, ns) -> str:
     return ""
 
 
-def build_diagnostic_service(api: Any, ns: Any) -> DiagnosticService:
+def build_diagnostic_service(api: DesktopDeps, ns: Any) -> DiagnosticService:
     """组装一键脱敏诊断包服务：绝不读取登录凭据与会话正文，只检查是否存在与大小。"""
     ports: DiagnosticPorts = {
         "data_dir": lambda: ns.ensure_data_dir(),
@@ -159,7 +166,7 @@ def build_diagnostic_service(api: Any, ns: Any) -> DiagnosticService:
     return DiagnosticService(ports=ports)
 
 
-def build_desktop_window(api: Any, ns: Any) -> DesktopWindow:
+def build_desktop_window(api: DesktopDeps, ns: Any) -> DesktopWindow:
     ports: DesktopWindowPorts = {
                "plan": lambda: api._plan_manager.plan,
                "emit": api._emit,
@@ -188,7 +195,7 @@ def build_desktop_window(api: Any, ns: Any) -> DesktopWindow:
         lock=api._lock, coordination=api._coord, ports=ports)
 
 
-def build_desktop_bootstrap(api: Any, ns: Any) -> DesktopBootstrap:
+def build_desktop_bootstrap(api: DesktopDeps, ns: Any) -> DesktopBootstrap:
     ports: DesktopBootstrapPorts = {
                "demo": lambda: ns.DEMO, "version": lambda: ns.APP_VERSION,
                "load_prefs": lambda: ns.load_prefs(), "terms_state": lambda prefs: ns.terms_state(prefs),
@@ -206,7 +213,7 @@ def build_desktop_bootstrap(api: Any, ns: Any) -> DesktopBootstrap:
     return DesktopBootstrap(lock=api._lock, admission=api._plan_manager, login=api._login_recovery, ports=ports)
 
 
-def build_update_actions(api: Any, ns: Any) -> UpdateActions:
+def build_update_actions(api: DesktopDeps, ns: Any) -> UpdateActions:
     # 端口在调用时取名字：app.check_latest_release 这类测试会换掉的经 ns 取；threading、updater 是直接导入的
     # 模块对象，测试对 app.updater.download_installer 这类模块属性打的补丁同样生效
     ports: UpdateActionPorts = {

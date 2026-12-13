@@ -28,9 +28,10 @@ from infrastructure.components import component_packages as _component_packages
 from infrastructure.phone import tunnel_manager as _tunnel_manager
 from infrastructure.update import update_check as _update_check
 from infrastructure.update import updater
+from composition.deps import ComponentsDeps
 
 
-def component_login_ports(api: Any, ns: Any) -> ComponentLoginPorts:
+def component_login_ports(api: ComponentsDeps, ns: Any) -> ComponentLoginPorts:
     return {"has_credentials": lambda: ns._credential_store.has_credentials(ns.CREDENTIAL_FILE),
             "username": lambda: ns._credential_store.stored_username(ns.CREDENTIAL_FILE),
             "available": lambda: ns._credential_store_available(),
@@ -45,7 +46,7 @@ def component_login_ports(api: Any, ns: Any) -> ComponentLoginPorts:
             "clear_staged": lambda: api._relay.clear_staged()}
 
 
-def _component_service_kwargs(api: Any, ns: Any, feature, resolver, install, commit) -> dict:
+def _component_service_kwargs(api: ComponentsDeps, ns: Any, feature, resolver, install, commit) -> dict:
     return {
         "feature": feature, "root": ns.DATA_DIR, "download": updater.download_installer,
         "asset_resolver": resolver, "install": install,
@@ -66,7 +67,7 @@ def _resolve_component_asset(ns: Any, version: str, feature: str) -> dict:
         version, feature, update_check=_update_check, title_of=_component_title)
 
 
-def build_phone_component_service(api, ns):
+def build_phone_component_service(api: ComponentsDeps, ns: Any) -> _advanced_component.AdvancedComponentService:
     # 组件包下载：手机控制、验证码识别各一条事务。只有用户点「下载并安装」才动网络；
     # 失败不影响已有组件
     built = _advanced_component.AdvancedComponentService(
@@ -76,7 +77,7 @@ def build_phone_component_service(api, ns):
     return built
 
 
-def build_ocr_component_service(api, ns):
+def build_ocr_component_service(api: ComponentsDeps, ns: Any) -> _advanced_component.AdvancedComponentService:
     built = _advanced_component.AdvancedComponentService(
         **_component_service_kwargs(api, ns, _advanced_features.RELOGIN_OCR,
             lambda v: _resolve_component_asset(ns, v, _advanced_features.RELOGIN_OCR),
@@ -84,7 +85,7 @@ def build_ocr_component_service(api, ns):
     return built
 
 
-def build_component_actions(api: Any, ns: Any) -> ComponentActions:
+def build_component_actions(api: ComponentsDeps, ns: Any) -> ComponentActions:
     phone: ComponentPhonePorts = {
                "status": lambda: api._phone_controller.status_snapshot(),
                "tailscale": lambda: _tunnel_manager.tailscale_endpoint(),
