@@ -34,6 +34,7 @@ from application.desktop import (  # noqa: E402
     autostart_service, diagnostic_service, event_log, event_publisher, update_service)
 from application.settings import feishu_settings  # noqa: E402
 from composition import startup_background  # noqa: E402
+from composition import wiring_autostart  # noqa: E402
 from composition import wiring_login  # noqa: E402
 from domain.desktop import autostart_rules, diagnostic_sanitizer  # noqa: E402
 from domain.plan import plan_rules  # noqa: E402
@@ -5219,6 +5220,32 @@ def _autostart_ports(*, mode="installed", entry="", prefs=None, record=None, exi
         "post_json": lambda url, body: state["posts"].append((url, body)) or True,
     }
     return state, ports
+
+
+class AutostartFeishuWiringTests(unittest.TestCase):
+    """后台启动藏窗后的「没跑完」提醒：飞书那条要按已编码的 JSON 发到真实适配器。"""
+
+    def test_hidden_startup_posts_encoded_json_to_feishu(self):
+        api = busy_states.build(self)
+        local_app = sys.modules["app"]
+        record = Path(local_app.DATA_DIR) / wiring_autostart.RECORD_FILE_NAME
+        self.assertTrue(unfinished_plan_store.save(record, {"rows": [
+            {"id": "1", "name": "示例活动", "sign_start": int(time.time()) + 86400}]}))
+        lifecycle = mock.Mock()
+        lifecycle.snapshot.return_value = {"close_quality": "abnormal"}
+        posts = []
+        with mock.patch.object(local_app, "get_lifecycle", return_value=lifecycle), \
+                mock.patch.object(local_app, "_feishu_webhook",
+                                  return_value="https://hook.example.test/notify"), \
+                mock.patch.object(local_app._feishu_webhook_post, "post_json",
+                                  lambda url, body: posts.append((url, body)) or "{}"):
+            self.assertTrue(api._autostart.after_window_hidden())
+        url, body = posts[0]
+        self.assertEqual(url, "https://hook.example.test/notify")
+        self.assertIsInstance(body, bytes, "飞书适配器按 bytes 发请求，传字典会在 urllib 里抛错")
+        sent = json.loads(body.decode("utf-8"))
+        self.assertEqual(sent["msg_type"], "text")
+        self.assertIn("1 场", sent["content"]["text"])
 
 
 class AutostartRuleTests(unittest.TestCase):

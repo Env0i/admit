@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -40,7 +41,9 @@ def build_autostart_service(api: Any, ns: Any) -> AutostartService:
             title, text),
         "display_name": lambda: app_identity.DISPLAY_NAME,
         "feishu_webhook": lambda: ns._feishu_webhook(),
-        "post_json": lambda url, body: ns._feishu_webhook_post.post_json(url, body),
+        # 端口收的是字典，飞书适配器只认已编码的 JSON：在这里编码
+        "post_json": lambda url, body: ns._feishu_webhook_post.post_json(
+            url, json.dumps(body, ensure_ascii=False).encode("utf-8")),
     }
     return AutostartService(ports=ports)
 
