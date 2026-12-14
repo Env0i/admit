@@ -1,6 +1,6 @@
 import { $ } from "../../shared/dom.js";
 import { businessNowMs } from "../clock/state.js";
-import { groupSelected, selectedItems, validateSelection } from "../list/state-filters.js";
+import { draftPicks, groupSelected, selectedItems, validateSelection } from "../list/state-filters.js";
 import { activityTimeText, modeOf } from "../list/state-labels.js";
 import { S } from "../shell/state-store.js";
 import { esc, hmsDay, toTs } from "../shell/state-time.js";
@@ -158,7 +158,8 @@ export function paintRunningDraft() {
   const box = $("#run-draft");
   if (!box) return;
   const running = ["ready", "running"].indexOf(String(S.plan.status || "")) >= 0;
-  const items = running && !S.stopping && S.selected.size ? selectedItems() : [];
+  /* 计划刚接纳、任务还没推过来时分不清哪些已进计划，先不画草稿，免得刚开始的场次闪一下 */
+  const items = running && !S.stopping && S.selected.size && S.plan.tasks.size ? draftPicks() : [];
   if (!items.length) {
     box.hidden = true;
     box.innerHTML = "";

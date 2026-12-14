@@ -165,8 +165,11 @@ export function nextOpen() {
   let openLeft = Infinity;
   let futureId = null;
   let futureLeft = Infinity;
+  /* 已报名的先挑出来：signedClash 每场都扫一遍全表的话，逐行画卡片时会变成平方级 */
+  const signedPool = S.items.filter((other) => other.signed);
   S.items.forEach((item) => {
-    if (!isEligibleForPlan(item)) return;
+    /* 和已报名活动撞时间的那场列表里是「不可加入」，大屏不能拿它当目标（否则「选这一场」点了被拦） */
+    if (!isEligibleForPlan(item) || signedClash(item, signedPool)) return;
     const left = leftOf(item);
     if (left === null) return;
     if (left <= 0) {
@@ -249,12 +252,12 @@ export function validateSelection() {
 
 /* 与已报名活动举办时间重叠的那一场（没有返回 null）：和 validateSelection 同一套半开区间比较。
  * 时刻表据此直接禁选并写明冲突对象，不等勾上以后再报错。 */
-export function signedClash(item) {
+export function signedClash(item, pool) {
   if (!item || item.signed) return null;
   const start = toTs(item.act_start);
   const end = toTs(item.act_end);
   if (!start || !end || end <= start) return null;
-  return S.items.find((other) => {
+  return (pool || S.items).find((other) => {
     if (!other.signed || String(other.id) === String(item.id)) return false;
     const otherStart = toTs(other.act_start);
     const otherEnd = toTs(other.act_end);
@@ -277,6 +280,18 @@ export function conflictIds() {
 }
 
 /* 计划里正在提交的那一场：行内黑竖条 + 提交中标签 */
+/* 这场活动已经是计划里的一项（不论状态）：开始计划不清勾选（原勾选服务重开与修改），
+ * 所以「还没进计划」的草稿要把它们排除，加进计划时也不再重复提交。 */
+export function inPlanActivity(id) {
+  let found = false;
+  S.plan.tasks.forEach((task) => { if (String(task.activity_id) === String(id)) found = true; });
+  return found;
+}
+
+export function draftPicks() {
+  return selectedItems().filter((item) => !inPlanActivity(item.id));
+}
+
 export function armedTaskByActivity(id) {
   if (!S.plan.tasks.size) return null;
   let found = null;

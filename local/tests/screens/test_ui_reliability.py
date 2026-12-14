@@ -169,6 +169,24 @@ out.push({ best: next.best, bestId: next.bestId, openId: next.openId,
         self.assertEqual(data["led"], "00:00:00", "已开放不得显示未来场倒计时")
         self.assertEqual(data["metric"], "现在")
 
+    def test_target_skips_activity_clashing_with_signed(self):
+        """和已报名活动撞时间的那场在列表里是「不可加入」，大屏不能拿它当目标让人「选这一场」。"""
+        res = run_js(r"""
+setBusinessNow(toTs("2026-10-26 20:00:00") * 1000);
+const mk = (id, signed, signStart, actStart, actEnd) => ({ id: id, name: id, signed: signed,
+  sign_start: signStart, sign_end: "2026-10-26 23:00:00", act_start: actStart, act_end: actEnd,
+  checkin_required: null, checkout_required: null });
+S.items = [mk("signed", true, "2026-10-25 09:00:00", "2026-10-27 09:00:00", "2026-10-27 11:00:00"),
+  mk("clash", false, "2026-10-26 09:00:00", "2026-10-27 10:00:00", "2026-10-27 12:00:00"),
+  mk("free", false, "2026-10-26 10:00:00", "2026-10-28 09:00:00", "2026-10-28 11:00:00")];
+S.byId = new Map(S.items.map((i) => [i.id, i]));
+S.listState = "ready";
+const next = nextOpen();
+const target = boardTargetItem();
+out.push({ bestId: next.bestId, target: target && target.id });
+""")
+        self.assertEqual(res[0], {"bestId": "free", "target": "free"})
+
 
 class AttemptsDisplayTests(unittest.TestCase):
     """R13：有限次数显示 N/M，0 明确不限。"""

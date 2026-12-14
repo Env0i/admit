@@ -70,6 +70,16 @@ export function toggleSelection(id, checked) {
   render();
 }
 
+/* 计划在跑时草稿里的 ×：toggleSelection 在运行中直接返回（防止动到已进计划的勾选），
+ * 草稿里只剩还没进计划的场次，单独放行「取消勾选」这一个动作。 */
+function dropDraftPick(id) {
+  if (String((S.autoJoin || {}).appendManyPending || "")) return;
+  S.selected.delete(String(id));
+  S.selectionNotice = "";
+  setResult(null);
+  render();
+}
+
 export function clearSelection() {
   if (S.busy || S.starting) return;
   S.selected.clear();
@@ -150,7 +160,7 @@ export function wireRowActions() {
     runDraft.addEventListener("click", (event) => {
       if (event.target.closest("[data-append-many]")) { void appendManyToPlan(); return; }
       const remove = event.target.closest("[data-remove]");
-      if (remove) toggleSelection(remove.dataset.remove, false);
+      if (remove) dropDraftPick(remove.dataset.remove);
     });
   }
   $("#rows").addEventListener("change", (event) => {

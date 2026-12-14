@@ -3172,6 +3172,22 @@ out.push({ afterScore, afterSettings });
         self.assertTrue(r["afterSettings"]["scoreHidden"], "成绩单 DOM 要隐藏")
         self.assertEqual(r["afterSettings"]["aria"], "false")
 
+    def test_escape_in_score_drawer_keeps_selection(self):
+        """成绩抽屉开着时按 Esc 只收抽屉，不能顺手清空背景里的勾选。"""
+        res = run_js(r"""
+window.pywebview = { api: new Proxy({}, { get: () => () => new Promise(() => {}) }) };
+const item = { id: "a1", name: "活动", signed: false, sign_start: "2026-10-27 09:00:00",
+  sign_end: "2026-10-27 18:00:00", act_start: "2026-10-28 09:00:00", act_end: "2026-10-28 11:00:00" };
+S.items = [item]; S.byId = new Map([["a1", item]]);
+S.busy = false; S.starting = false; S.selected = new Set(["a1"]);
+$("#result").hidden = true;   /* 桩元素默认可见，不对齐的话 Esc 先被「收起结论」截走 */
+S.score.open = false; S.score.data = null;
+openScore();
+__dispatchKey({ key: "Escape", stopPropagation() {} });
+out.push({ kept: Array.from(S.selected), open: S.score.open, hidden: !!$("#score").hidden });
+""")
+        self.assertEqual(res[0], {"kept": ["a1"], "open": False, "hidden": True}, "抽屉照常收起，勾选不动")
+
     def test_narrow_topbar_keeps_icons_only(self):
         css = read("styles.css")
         narrow = css.split("@media (max-width: 1039px) {", 1)[1].split("@media", 1)[0]

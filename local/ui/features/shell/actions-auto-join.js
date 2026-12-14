@@ -1,7 +1,7 @@
 import { setAutoJoinReloadPort } from "../../shared/ports.js";
 import { $ } from "../../shared/dom.js";
 import { api, hasBridge } from "./actions-bridge.js";
-import { filtered } from "../list/state-filters.js";
+import { draftPicks, filtered } from "../list/state-filters.js";
 import { S, msg } from "./state-store.js";
 import { openTerms } from "../terms/actions.js";
 import { savePrefs } from "./actions-prefs.js";
@@ -187,7 +187,7 @@ export function autoJoinUnpick(activityId) {
 export function appendManyToPlan() {
   if (!hasBridge()) return Promise.resolve(null);
   if (String((S.autoJoin || {}).appendManyPending || "")) return Promise.resolve(null);
-  const items = Array.from(S.selected).map((id) => S.byId.get(String(id))).filter(Boolean);
+  const items = draftPicks();
   if (!items.length) return Promise.resolve(null);
   items.sort((a, b) => (toTs(a.sign_start) || 0) - (toTs(b.sign_start) || 0));
   const ids = items.map((item) => String(item.id));

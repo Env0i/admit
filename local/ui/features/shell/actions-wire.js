@@ -348,6 +348,21 @@ $("#empty-action").addEventListener("click", () => {
   else refresh(false);
 });
 
+/* 依次：关引导 → 关浮层 → 退输入 → 收起结论 → 清空选择；弹窗由浏览器自己收 */
+function escapeChain(event, typing) {
+  if (tourVisible()) { tourSkip(); return; }
+  /* 原因气泡开着时 Esc 先收它（鼠标悬停打开的气泡焦点不在标签上） */
+  if (S.tip.id) { tipClose(); return; }
+  /* 逐层关闭：详情卡 → 对话框（浏览器自己收）→ 设置抽屉 */
+  if (statusCardOpen() || clockPopOpenNow()) { closeStatusCards(true); return; }
+  if (typeof settingsOpen === "function" && settingsOpen()) { closeSettings(true); return; }
+  /* 「我的二课」抽屉的 Esc 由 score/actions.js 自己收；这里先执行，不能顺手清空勾选 */
+  if (S.score.open) return;
+  if (typing) { event.target.blur(); return; }
+  if (!$("#result").hidden) { setResult(null); return; }
+  if (S.selected.size && !S.busy) clearSelection();
+}
+
 document.addEventListener("keydown", (event) => {
   /* 打开的条款弹窗独占键盘——第一道判断，在引导/搜索处理之前：Enter/Esc/
    * Ctrl+F/`/` 不穿透到背景业务（不开始计划、不清选择、不抢搜索框），Tab、
@@ -389,19 +404,7 @@ document.addEventListener("keydown", (event) => {
     $("#q").select();
     return;
   }
-  if (event.key === "Escape") {
-    /* 依次：关引导 → 关浮层 → 退输入 → 收起结论 → 清空选择；弹窗由浏览器自己收 */
-    if (tourVisible()) { tourSkip(); return; }
-    /* 原因气泡开着时 Esc 先收它（鼠标悬停打开的气泡焦点不在标签上） */
-    if (S.tip.id) { tipClose(); return; }
-    /* 逐层关闭：详情卡 → 对话框（浏览器自己收）→ 设置抽屉 */
-    if (statusCardOpen() || clockPopOpenNow()) { closeStatusCards(true); return; }
-    if (typeof settingsOpen === "function" && settingsOpen()) { closeSettings(true); return; }
-    if (typing) { event.target.blur(); return; }
-    if (!$("#result").hidden) { setResult(null); return; }
-    if (S.selected.size && !S.busy) { clearSelection(); return; }
-    return;
-  }
+  if (event.key === "Escape") { escapeChain(event, typing); return; }
   if (event.key !== "Enter") return;
   const active = document.activeElement;
   const tagName = active && active.tagName ? active.tagName : "BODY";

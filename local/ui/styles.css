@@ -178,7 +178,7 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .btn-stop:active:not(:disabled) { background: #82231b; }
 .b-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; margin-bottom: 10px; }
 .b-head-acts { display: inline-flex; gap: 10px; }
-.b-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
+.b-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.24) transparent; }
 /* 照原型 .b-link 的小按钮样子：不再是文字下划线链，悬停浅白底 */
 .b-link { display: inline-flex; align-items: center; height: 28px; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--on-board-2); font-size: 12px; transition: background var(--t-fast), color var(--t-fast); }
 .b-link:hover:not(:disabled) { color: var(--on-board); background: rgba(255,255,255,.07); }
@@ -388,8 +388,8 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--r-md); background: var(--paper-2); }
 .seg button { height: 26px; padding: 0 9px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--ink-2); cursor: pointer; font-size: 12px; transition: background var(--t-fast), color var(--t-fast), box-shadow var(--t-fast); }
 /* 分段项按下取幽灵钮的按下档；选中项保持白底不翻转 */
-.seg button:active:not([aria-selected="true"]) { background: rgba(26,31,36,.12); color: var(--ink); }
-.seg button[aria-selected="true"] { background: var(--paper); color: var(--blue); box-shadow: var(--sh-1), 0 0 0 1px var(--line); font-weight: 700; }
+.seg button:active:not([aria-selected="true"]):not([aria-pressed="true"]) { background: rgba(26,31,36,.12); color: var(--ink); }
+.seg button[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--paper); color: var(--blue); box-shadow: var(--sh-1), 0 0 0 1px var(--line); font-weight: 700; }
 /* 分段计数（原型 .seg .ct）：文字与数字之间留 5px，数字等宽、弱色 */
 .chip .ct { margin-left: 5px; color: var(--ink-3); font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 11px; }
 .filter-select { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 7px; border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--ink-3); font-size: 11px; }

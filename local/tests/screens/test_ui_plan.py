@@ -2313,6 +2313,7 @@ S.items = [
   mk("r1", "规则场", "2026-12-05 13:50:00", "2026-12-05 18:00:00", "2026-12-05 14:00:00", "2026-12-05 16:00:00"),
   mk("m1", "我勾的场", "2026-12-05 13:50:00", "2026-12-05 18:00:00", "2026-12-05 14:00:00", "2026-12-05 16:00:00"),
   mk("n1", "不撞的场", "2026-12-06 09:00:00", "2026-12-06 18:00:00", "2026-12-09 09:00:00", "2026-12-09 11:00:00"),
+  mk("p1", "已在计划的场", "2026-12-07 09:00:00", "2026-12-07 18:00:00", "2026-12-10 09:00:00", "2026-12-10 11:00:00"),
 ];
 S.byId = new Map(S.items.map((i) => [String(i.id), i]));
 const AJ = () => ({ ok: true, demo: false,
@@ -2322,7 +2323,7 @@ const AJ = () => ({ ok: true, demo: false,
 const runPlan = () => {
   S.busy = true; S.stopping = false;
   S.plan = { id: "p1", status: "running", gen: 1, tasks: new Map(), source: "desktop" };
-  S.plan.tasks.set("t1", { task_id: "t1", activity_id: "n1", name: "不撞的场",
+  S.plan.tasks.set("t1", { task_id: "t1", activity_id: "p1", name: "已在计划的场",
     status: "waiting", attempts: 0, origin: "user", sign_start: "2026-12-06 09:00:00" });
 };
 const flush = async () => { for (let i = 0; i < 8; i += 1) await Promise.resolve(); };
@@ -2512,6 +2513,32 @@ out.push({ selected: Array.from(S.selected), logs: S.recentLogs.join("|"),
         self.assertEqual(after["selected"], [])
         self.assertIn("加进计划「不撞的场」：预报名，等开放", after["logs"])
         self.assertTrue(after["hiddenAfter"], "加完就没有草稿可显示了")
+
+    def test_running_draft_lists_only_picks_outside_the_plan(self):
+        """开始计划不清勾选，已经进计划的那场不能再出现在「还没进计划」里；草稿的 × 在运行中照样能取消勾选。"""
+        data = run_js(self.PRELUDE + r'''
+let asked = null;
+window.pywebview = { api: { append_many_to_plan: (ids) => {
+  asked = ids.slice();
+  return Promise.resolve({ ok: true, added: [], skipped: [] });
+} } };
+S.autoJoin = AJ();
+S.selected = new Set(["p1", "m1"]);
+runPlan(); render();
+const box = $("#run-draft");
+const html = box.innerHTML;
+appendManyToPlan();
+await flush();
+const hit = (id) => ({ target: { closest: (sel) => (sel === "[data-remove]" ? { dataset: { remove: id } } : null) } });
+box.listeners.click.forEach((fn) => fn(hit("m1")));
+out.push({ html, asked, selected: Array.from(S.selected), hidden: $("#run-draft").hidden });
+''')[0]
+        self.assertIn("你勾的 1 场 · 还没进计划", data["html"])
+        self.assertIn("我勾的场", data["html"])
+        self.assertNotIn("已在计划的场", data["html"], "p1 已经是计划里的任务")
+        self.assertEqual(data["asked"], ["m1"], "加进计划时不重复提交已在计划里的场次")
+        self.assertEqual(data["selected"], ["p1"], "草稿的 × 取消 m1 的勾选，计划里的 p1 不动")
+        self.assertTrue(data["hidden"])
 
     def test_running_draft_hides_without_selection_or_while_stopping(self):
         data = run_js(self.PRELUDE + r'''
