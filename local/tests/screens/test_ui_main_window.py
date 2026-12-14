@@ -159,9 +159,9 @@ out.push({ s0, s1, s3, sQ, s2, sClear,
         self.assertFalse(out["s3"]["clearHidden"], "有条件时出现「全部清除」")
         self.assertEqual(out["sQ"], out["s3"],
                          "搜索词与状态分段不影响胶囊条（完整快照一致）")
-        self.assertEqual(out["s2"]["time"]["value"], "不限")
+        self.assertEqual(out["s2"]["time"]["value"], "全部")
         self.assertFalse(out["s2"]["time"]["on"])
-        self.assertEqual(out["sClear"]["time"]["value"], "不限")
+        self.assertEqual(out["sClear"]["time"]["value"], "全部")
         self.assertEqual(out["sClear"]["sort"], "按开放时间", "清除筛选把排序也归零")
         self.assertTrue(out["sClear"]["clearHidden"], "清除筛选后没有「全部清除」")
         self.assertEqual(out["filter"], {"q": "", "status": "all", "time": "all", "sort": "open",
@@ -399,7 +399,7 @@ out.push({ time: S.filter.time, checkin: S.filter.checkin, checkout: S.filter.ch
   savedKeys: Object.keys(S.savePending) });
 """)[0]
         self.assertEqual(out["time"], "all", "× 只把开放时间恢复默认")
-        self.assertEqual(out["timeValue"], "不限")
+        self.assertEqual(out["timeValue"], "全部")
         self.assertFalse(out["timeOn"])
         self.assertTrue(out["xHidden"], "回到默认后 × 收起")
         self.assertEqual(out["checkin"], "yes", "签到不受别胶囊 × 影响")
@@ -446,7 +446,7 @@ out.push({ two, one, none });
 """)[0]
         self.assertEqual(out["two"], "实践 等 2 类", "选多类写「第一个 等 N 类」")
         self.assertEqual(out["one"], "讲座", "选 1 类写类型名")
-        self.assertEqual(out["none"]["value"], "不限")
+        self.assertEqual(out["none"]["value"], "全部")
         self.assertFalse(out["none"]["on"])
 
     def test_only_one_menu_is_open_at_a_time(self):
@@ -868,6 +868,27 @@ out.push({ empty, three, onlyPre, planDisabled: $("#btn-plan").disabled });
         self.assertFalse(out["three"]["startHidden"])
         self.assertEqual(out["onlyPre"]["title"], "已选 1 场")
         self.assertEqual(out["onlyPre"]["sub"], "1 场预报名等开放", "为 0 的一半不写")
+
+    def test_running_dock_sub_is_the_amber_countdown(self):
+        """运行中底栏副标题是倒计时，挂 cd 换琥珀大数字；草稿的说明句不挂（决策 014 的 2026-12-13 修订）。"""
+        out = run_js(PLAN_SETUP + r"""
+load([mk("pre1", "晚点开放甲", { sign_start: "2026-11-06 14:20:00", sign_end: "2026-11-06 18:00:00" })]);
+S.selected.add("pre1");
+$("#countdown").textContent = "00:20:00";
+render();
+const draft = $("#dock-sub").classList.contains("cd");
+S.busy = true;
+paintDock();
+const running = $("#dock-sub").classList.contains("cd");
+const sub = $("#dock-sub").textContent;
+$("#countdown").textContent = "正在准备";
+paintDock();
+out.push({ draft, running, sub, preparing: $("#dock-sub").classList.contains("cd") });
+""")[0]
+        self.assertFalse(out["draft"], "草稿的说明句照旧次要字色")
+        self.assertTrue(out["sub"], "运行中副标题是倒计时文本")
+        self.assertTrue(out["running"], "运行中倒计时挂 cd")
+        self.assertFalse(out["preparing"], "运行中的说明句（不是倒计时）不挂 cd")
 
     def test_draft_priority_blocker_then_warnings_then_summary(self):
         out = run_js(PLAN_SETUP + r"""
@@ -2040,7 +2061,7 @@ window.onBackend.activities({ ok: true, items: [
 out.push({ html: $("#rows").innerHTML, leftSoon: /is-soon/.test(rowHtml(findItem("w2"))) });
 """)[0]
         html = out["html"]
-        self.assertEqual(html.count("同抢 2 场"), 1, "只给未开放同批节点标同抢")
+        self.assertEqual(html.count("同时开放 2 场"), 1, "只给未开放同批节点标同时开放")
         self.assertIn("tl-dot open", html)
         self.assertIn("tl-dot next", html)
         self.assertIn("tl-dot unknown", html)

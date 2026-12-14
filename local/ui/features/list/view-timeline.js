@@ -197,7 +197,7 @@ function nodeAxisHtml(nd) {
     + '<span class="tl-t' + (nd.timeCls ? " " + nd.timeCls : "") + '">' + esc(nd.time)
     + (nd.sec ? '<span class="tl-s">' + esc(nd.sec) + "</span>" : "") + "</span>"
     + (nd.day ? '<span class="tl-d">' + esc(nd.day) + "</span>" : "")
-    + (nd.hasBatch ? '<span class="tl-batch">同抢 ' + nd.batchN + " 场</span>" : "")
+    + (nd.hasBatch ? '<span class="tl-batch">同时开放 ' + nd.batchN + " 场</span>" : "")
     + '</div><span class="tl-dot ' + nd.dotCls + '" aria-hidden="true"></span></div>';
 }
 

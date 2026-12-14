@@ -1,5 +1,5 @@
 import { $ } from "../../shared/dom.js";
-import { FIRST_USE_POINTS, S, TERMS_CHANGES, TERMS_NEW_SECTIONS } from "../shell/state-store.js";
+import { FIRST_USE_POINTS, FIRST_USE_SUMMARY, S, TERMS_CHANGES, TERMS_NEW_SECTIONS } from "../shell/state-store.js";
 import { consentTimeText, esc } from "../shell/state-time.js";
 import { paintTermsRow } from "../shell/view-settings.js";
 /* 条款弹窗呈现：版本/状态/底部操作区/全文切换/焦点恢复（只读 S.terms，不发桥接）。 */
@@ -325,11 +325,11 @@ function closeTermsDialog() {
 
 /* ---- FU01/TM08 两个小框的呈现（decisions 第 1 条，呈现在此、编排归 controllers）---- */
 
-/* FU01（原型 Main:799-807）：六条要点从 store 的 FIRST_USE_POINTS 渲染——
- * .pts 版式（粗体标题＋说明行）由 styles.css 承担；第六条是入口行，link 标记
- * 把句中「现在就看」换成链接钮（原型 Main:806），点击由 app.js 委托给
- * openTermsReader("intro")。每次打开都回到未勾选（勾选不落盘，同方案 A）。 */
+/* FU01：三句要点＋六条说明（收起与否只看 aria-expanded）从 store 渲染，第六条「现在就看」开全文；每次打开回到收起、未勾选。 */
 function paintTermsIntro() {
+  const sum = $("#dlg-terms-intro-sum");
+  if (sum) sum.innerHTML = FIRST_USE_SUMMARY.map((p) => "<li><b>" + esc(p.title) + "</b><span>" + esc(p.text) + "</span></li>").join("");
+  if ($("#btn-terms-intro-more")) $("#btn-terms-intro-more").setAttribute("aria-expanded", "false");
   const list = $("#dlg-terms-intro-points");
   if (list) {
     list.innerHTML = FIRST_USE_POINTS.map((point) => {

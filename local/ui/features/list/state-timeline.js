@@ -88,7 +88,7 @@ export function isSoonCountdown(item, left) {
   return nextTs !== null && itemTs !== null && itemTs === nextTs;
 }
 
-/* 把同组活动按开放时刻聚成时间轴节点；未开放节点 >=2 场标「同抢 N 场」 */
+/* 把同组活动按开放时刻聚成时间轴节点；未开放节点 >=2 场标「同时开放 N 场」 */
 export function buildTimelineNodes(items, kind, byName) {
   const nodes = [];
   const byKey = new Map();

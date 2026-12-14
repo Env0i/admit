@@ -147,6 +147,9 @@ $("#chk-terms-intro-agree").addEventListener("change", () => applyTermsFooter())
 $("#btn-terms-intro-accept").addEventListener("click", () => acceptTerms());
 $("#btn-terms-intro-decline").addEventListener("click", () => declineTerms());
 $("#dlg-terms-intro").addEventListener("click", (event) => {
+  const more = event.target.closest("#btn-terms-intro-more");
+  /* 「看详细说明」只翻 aria-expanded：按钮文字与六条显隐由 styles.css 跟着它走 */
+  if (more) { more.setAttribute("aria-expanded", String(more.getAttribute("aria-expanded") !== "true")); return; }
   if (!event.target.closest("#btn-terms-intro-fulltext")) return;
   openTermsReader("intro");
 });

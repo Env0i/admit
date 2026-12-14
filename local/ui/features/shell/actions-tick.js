@@ -15,6 +15,7 @@ import { paintClockPopTime } from "../clock/view-pop.js";
 import { paintClockStatus } from "../clock/view.js";
 import { paintCountdown, paintLed, paintRoute } from "../plan/view-led.js";
 import { paintEditNote, paintRunPanel, paintSelected } from "../plan/view.js";
+import { paintDock } from "../plan/view-dock.js";
 import { paintLogin } from "../login/view.js";
 import { runHeadKey } from "../plan/state-board.js";
 import { RUNNING_STATUSES, taskDisplayDetail, taskDisplayLabel, taskModePrefix } from "../plan/state-task.js";
@@ -97,7 +98,7 @@ function tick() {
   paintLed();
   paintRoute();
   /* 运行提醒与修改说明随时间变（离开放 100 秒那一刻）：和事件渲染调同一个 paintRunPanel，不另写一份 */
-  if (S.busy) paintRunPanel();
+  if (S.busy) { paintRunPanel(); paintDock(); }
   /* 未终态任务行：每秒按同一份阶段解释走字。
    * 开放那一刻 preopen→preparing 时，标签与说明必须跟着改，
    * 不能初次渲染正确、下一秒又被原始 submitting 文案盖回去。 */

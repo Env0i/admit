@@ -17,8 +17,9 @@ export function loginPhase(facts) {
   const auto = data.auto || { state: "idle", block: "", retryLeftS: null };
   const busyExpired = data.result === "expired" && data.present !== false;
   let phase;
-  if (data.busy && !data.loginPending && !busyExpired && !data.autoLogin) phase = "plan_running";
-  else if (data.demo) phase = "demo";
+  /* 演示排最前：计划在跑也要说自己是演示，不能借「已登录」的外观（R20） */
+  if (data.demo) phase = "demo";
+  else if (data.busy && !data.loginPending && !busyExpired && !data.autoLogin) phase = "plan_running";
   else if (data.autoLogin) phase = "auto";
   else if (data.loginPending) phase = "logging_in";
   else if (data.checking && data.ok === true && data.present === true && data.result === "valid") phase = "rechecking";

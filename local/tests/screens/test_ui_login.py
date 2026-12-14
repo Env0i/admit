@@ -278,12 +278,13 @@ out.push([
   ask({ demo: true, termsLocked: true }),
   ask({ autoLogin: true, termsLocked: true }),
   ask({ loginPending: true, termsLocked: true }),
-  ask({ ok: true, result: "valid" })
+  ask({ ok: true, result: "valid" }),
+  ask({ demo: true, busy: true, ok: true, result: "valid" })
 ]);
 """)[0]
         self.assertEqual(data, ["expired", "plan_running", "demo", "auto", "logging_in",
                                 "checking", "never", "unknown", "terms", "demo", "auto",
-                                "logging_in", "valid"])
+                                "logging_in", "valid", "demo"])
 
     def test_every_phase_maps_to_a_listed_view_state(self):
         data = run_js("""
@@ -351,7 +352,7 @@ out.push(seen);
 """)[0]
         self.assertEqual(data, [
             ["pill is-busy", "已登录", "", "登录状态保持不变；计划进度见报名区域"],
-            ["pill is-warn", "演示模式", "内存样例", "不读取登录信息、不访问学校，只演示界面与流程"],
+            ["pill is-warn", "演示数据", "", "不读取登录信息、不访问学校，只演示界面与流程"],
             ["pill is-busy is-spin", "自动登录中…", "", "学校说登录失效了，电脑正在用保存的账号自动登录"],
             ["pill is-busy", "登录中…", "", "请在弹出的浏览器中完成登录；取消或关闭窗口后会保留原状态"],
             ["pill is-busy", "检查登录…", "", "正在检查登录状态，马上就好"],
@@ -806,9 +807,9 @@ S.login.present = true; S.login.result = "valid"; S.login.ok = true;
 paintLogin();
 out.push({ text: read(), state: readState(), sub: readSub() });
 """)[0]
-        self.assertEqual(data["text"], "演示模式")
+        self.assertEqual(data["text"], "演示数据")
         self.assertEqual(data["state"], "demo")
-        self.assertEqual(data["sub"], "内存样例")
+        self.assertEqual(data["sub"], "")
 
     def test_first_use_asks_to_log_in(self):
         """从没登录过时胶囊说「未登录」，按钮叫「登录」并转实心。"""

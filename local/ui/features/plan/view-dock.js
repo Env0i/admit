@@ -43,5 +43,8 @@ export function paintDock() {
   const start = $("#btn-dock-start");
   if (start) start.hidden = S.busy || result || warns > 0 || !plan || !!plan.disabled;
   $("#dock-title").textContent = title;
-  $("#dock-sub").textContent = sub;
+  const subEl = $("#dock-sub");
+  subEl.textContent = sub;
+  /* 运行中副标题是倒计时（带 时:分 数字）才用琥珀大数字；「正在准备」这类说明句照旧次要字色 */
+  subEl.classList.toggle("cd", !!S.busy && /\d+:\d\d/.test(sub));
 }

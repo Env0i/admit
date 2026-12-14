@@ -920,6 +920,17 @@ dialog.dlg[open]::backdrop { animation: dlg-backdrop-in var(--t-in) ease-out; }
 .dlg-terms-intro .help-status[data-tone="info"], .dlg-tu .help-status[data-tone="info"] { color: var(--ink-2); }
 /* FU01 六条要点照原型 .pts（Main:280-284、799-807）：粗体标题＋说明行，细线分隔 */
 .dlg-terms-intro .pts { margin: 0; padding: 0; list-style: none; }
+/* 三句要点（2026-12-14）：左列短标签、右列一句话；六条说明收在「看详细说明」下面（第六条「完整条款」入口常显），开合只看按钮的 aria-expanded */
+.dlg-terms-intro .pts-sum { display: flex; flex-direction: column; gap: 10px; margin: 0 0 8px; padding: 0; list-style: none; }
+.dlg-terms-intro .pts-sum li { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 14px; }
+.dlg-terms-intro .pts-sum b { color: var(--ink-3); font-size: 12px; font-weight: 600; line-height: 1.7; white-space: nowrap; }
+.dlg-terms-intro .pts-sum span { color: var(--ink); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+#btn-terms-intro-more { margin: 0 0 6px -4px; padding: 0 4px; }
+#btn-terms-intro-more svg { width: 14px; height: 14px; margin-left: 2px; }
+#btn-terms-intro-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+#btn-terms-intro-more[aria-expanded="false"] .more-on, #btn-terms-intro-more[aria-expanded="true"] .more-off { display: none; }
+#btn-terms-intro-more[aria-expanded="false"] + .pts > li:not(:last-child) { display: none; }
+#btn-terms-intro-more + .pts { border-top: 1px solid var(--line); }
 .dlg-terms-intro .pts li { padding: 9px 0; border-bottom: 1px solid var(--line); }
 .dlg-terms-intro .pts li:last-child { border-bottom: 0; }
 .dlg-terms-intro .pts b { display: block; font-weight: 700; }
@@ -1056,12 +1067,10 @@ dialog.dlg[open]::backdrop { animation: dlg-backdrop-in var(--t-in) ease-out; }
    底部操作条换行保留；地点列收起、按钮只剩图标，不出横向滚动 */
 @media (max-width: 860px) {
   :root { --cols: 26px 64px minmax(0, 1fr) 108px; --time-w: 64px; }
-  /* 窄窗保留时间入口：只省标签与秒数，演示标记与状态图形不消失 */
+  /* 窄窗保留时间入口：只省标签与秒数，状态图形不消失；演示时也只留时刻数字（2026-12-14） */
   .clock { padding: 0 6px; gap: 5px; }
   .clock-label { display: none; }
   .clock-time { min-width: 46px; font-size: 14px; }
-  .clock[data-state="demo"] .clock-label { display: inline; }
-  .clock[data-state="demo"] .clock-time { display: none; }
   .brand-name .name-full { display: none; }
   .brand-name .name-short { display: inline; }
   .b-title { font-size: 18px; }
@@ -1096,6 +1105,9 @@ dialog.dlg[open]::backdrop { animation: dlg-backdrop-in var(--t-in) ease-out; }
    界面脚本按同一组阈值算 S.band（views/plan-panel.js bandOf），这里的断点改了要一起改。 ---- */
 @media (max-width: 1039px) {
   .top > .btn .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* 中档顶栏（2026-12-14）：柱状图认不出，「我的二课」留「二课」两个字；演示模式收起「演示时间」字样，只留时刻 */
+  .top > .btn .lbl-s { display: inline; }
+  .clock[data-state="demo"] .clock-label { display: none; }
   .work .board { display: none; }
   .zd[data-plan-open="1"] .work .table { display: none; }
   .zd[data-plan-open="1"] .work .board { display: flex; flex: 1 1 auto; }
@@ -1504,7 +1516,13 @@ dialog.dlg[open]::backdrop { animation: dlg-backdrop-in var(--t-in) ease-out; }
 .dock-t { flex: 1; min-width: 0; }
 .dock-t b { display: block; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .dock-t small { display: block; overflow: hidden; color: var(--on-board-2); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+/* 计划运行中底栏副标题是倒计时：16px 琥珀等宽数字（字号只用七档，方向稿的 15px 落到 16px）；说明句照旧次要字色（2026-12-14） */
+.dock-t small.cd { color: var(--amber); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (min-width: 1040px) { .dock { display: none !important; } }
+.lbl-s { display: none; }
+/* 运行记录（2026-12-14）：还没有记录时收起条不给「展开」；展开着却是空的，写一句会记什么 */
+.log-card[data-open="false"]:has(.logbody:empty) #btn-log-toggle:not(:focus) { display: none; }
+.logbody:empty::before { content: "开始计划后，每一步都会记在这里"; color: var(--ink-3); font-size: 12px; }
 
 /* ---- 状态详情卡（登录、手机、时间）：深色头部 + 明细 + 动作 ---- */
 .pop-card { width: min(22rem, calc(100vw - 24px)); height: auto; max-height: calc(100vh - 76px); padding: 0; overflow: auto; }

@@ -352,7 +352,7 @@ out.push({ text: document.querySelector("#pill-text").textContent,
            state: document.querySelector("#pill").dataset.state });
 """)
         data = res[0]
-        self.assertEqual(data["text"], "演示模式")
+        self.assertEqual(data["text"], "演示数据")
         self.assertEqual(data["state"], "demo")
 
 

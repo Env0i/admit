@@ -264,7 +264,7 @@ function buildTimelineNode(nd) {
   const timeBox = makeEl("div", "tl-time");
   timeBox.appendChild(makeEl("span", "tl-t" + (nd.timeCls ? " " + nd.timeCls : ""), nd.time));
   if (nd.hasDay) timeBox.appendChild(makeEl("span", "tl-day", nd.day));
-  if (nd.hasBatch) timeBox.appendChild(makeEl("span", "tl-batch", "同抢 " + nd.batchN + " 场"));
+  if (nd.hasBatch) timeBox.appendChild(makeEl("span", "tl-batch", "同时开放 " + nd.batchN + " 场"));
   const dot = makeEl("span", "tl-dot " + nd.dotCls);
   dot.setAttribute("aria-hidden", "true");
   axis.appendChild(timeBox);

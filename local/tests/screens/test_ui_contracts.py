@@ -10431,6 +10431,42 @@ out.push({
                          "第六条「完整条款」只有一个入口链接钮")
         self.assertIn("现在就看", r["html"])
 
+    def test_first_use_summary_on_top_and_six_points_fold(self):
+        """首次说明框：三句要点在上，六条说明默认收起；「看详细说明」只翻 aria-expanded，重开回到收起。"""
+        store = read("ui/features/shell/state-store.js")
+        self.assertIn("不做多账号、批量占位或代他人报名", store, "要点不能丢掉只服务本人账号的边界")
+        self.assertIn("没有云端备份", store)
+        res = run_js(r"""
+window.pywebview = { api: {} };
+S.demo = false; S.prefs = {}; S.terms.prompted = true;
+ingestTerms({ version: "v2", accepted_version: "", accepted_at: "" });
+openTerms("banner");
+const more = document.querySelector("#btn-terms-intro-more");
+const dlg = document.querySelector("#dlg-terms-intro");
+const clickMore = () => dlg.listeners.click.forEach((fn) => fn({
+  target: { closest: (sel) => (sel === "#btn-terms-intro-more" ? more : null) } }));
+const sum = document.querySelector("#dlg-terms-intro-sum").innerHTML;
+const first = more.getAttribute("aria-expanded");
+clickMore();
+const afterOne = more.getAttribute("aria-expanded");
+clickMore();
+const afterTwo = more.getAttribute("aria-expanded");
+clickMore();
+dlg.close();
+S.terms.prompted = true;
+openTerms("banner");
+out.push({ sumItems: sum.split("<li>").length - 1, sum, first, afterOne, afterTwo,
+  reopened: more.getAttribute("aria-expanded") });
+""")
+        r = res[0]
+        self.assertEqual(r["sumItems"], 3, "三句要点：做什么、存什么、不做什么")
+        for title in ("做什么", "存什么", "不做什么"):
+            self.assertIn("<b>" + title + "</b>", r["sum"])
+        self.assertEqual(r["first"], "false", "打开时六条说明收起")
+        self.assertEqual(r["afterOne"], "true")
+        self.assertEqual(r["afterTwo"], "false")
+        self.assertEqual(r["reopened"], "false", "重开回到收起")
+
     def test_small_boxes_block_background_shortcuts(self):
         """UI_SPEC §5.13 第 2 条：小框开着时 F5/Ctrl+F//、Enter 不落到背景
         （不刷新、不抢搜索、不开始计划）。"""

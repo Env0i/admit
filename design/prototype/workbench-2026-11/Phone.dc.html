@@ -320,7 +320,7 @@ body{margin:0}
             <sc-for list="{{g.nodes}}" as="nd" hint-placeholder-count="3">
               <div class="tl-node">
                 <div class="tl-axis">
-                  <div class="tl-time"><span class="tl-t {{nd.timeCls}}">{{nd.time}}</span><sc-if value="{{nd.hasDay}}" hint-placeholder-val="{{false}}"><span class="tl-d">{{nd.day}}</span></sc-if><sc-if value="{{nd.hasBatch}}" hint-placeholder-val="{{false}}"><span class="tl-batch">同抢 {{nd.batchN}} 场</span></sc-if></div>
+                  <div class="tl-time"><span class="tl-t {{nd.timeCls}}">{{nd.time}}</span><sc-if value="{{nd.hasDay}}" hint-placeholder-val="{{false}}"><span class="tl-d">{{nd.day}}</span></sc-if><sc-if value="{{nd.hasBatch}}" hint-placeholder-val="{{false}}"><span class="tl-batch">同时开放 {{nd.batchN}} 场</span></sc-if></div>
                   <span class="tl-dot {{nd.dotCls}}" aria-hidden="true"></span>
                 </div>
                 <div class="tl-cards">
@@ -1143,7 +1143,7 @@ class Component extends DCLogic {
       bar: bar, reselect: function () { var st = self.state; self.setState({ phase: 'draft', selected: st.tasks.filter(function (t) { return t.status === 'failed' || t.status === 'canceled'; }).map(function (t) { return t.id; }), signedLocal: st.signedLocal.concat(st.tasks.filter(function (t) { return t.status === 'success'; }).map(function (t) { return t.id; })), tasks: [], now: 51605, lines: ['14:20:05  已把未成功的场次放回计划（演示时间已复位）'] }); },
       finishView: function () { var st = self.state; self.setState({ phase: 'draft', selected: [], signedLocal: st.signedLocal.concat(st.tasks.filter(function (t) { return t.status === 'success'; }).map(function (t) { return t.id; })), tasks: [], now: 51605, lines: ['14:20:05  这次计划已结束（演示时间已复位）'] }); },
       sheetOn: !!s.sheet, sh: sh, batches: batches, retry: String(s.retry), maxA: s.maxA, onRetry: function (e) { self.setState({ retry: Number(e.target.value) }); }, onMax: function (e) { var v = Math.floor(Number(e.target.value)); if (v >= 0) self.setState({ maxA: v }); }, hasRetryHint: !!retryHint, retryHint: retryHint, cantStart: off || !s.termsOk || s.login !== 'valid' || !sel.length || !!actBlk, startPlan: this.startPlan,
-      timeChips: [{ k: 'all', t: '不限' }, { k: 'today', t: '今天' }, { k: 'week', t: '7 天内' }].map(function (c) { return { text: c.t, on: s.fTime === c.k, cls: s.fTime === c.k ? 'on' : '', pick: function () { self.setState({ fTime: c.k }); } }; }),
+      timeChips: [{ k: 'all', t: '全部' }, { k: 'today', t: '今天' }, { k: 'week', t: '7 天内' }].map(function (c) { return { text: c.t, on: s.fTime === c.k, cls: s.fTime === c.k ? 'on' : '', pick: function () { self.setState({ fTime: c.k }); } }; }),
       loginLine: loginHead + loginTail, relEntry: lc.reloginEntry, beginRelogin: this.beginRelogin, showWindow: function () { self.setState({ windowShown: true, lines: self.log(self.state, '已请电脑把窗口显示出来') }); }, showWindowLabel: s.windowShown ? '已请电脑显示窗口' : '显示电脑窗口', logLines: s.lines.slice(-6).map(function (t) { return { text: t }; }),
       demoOffline: function () { self.setState({ conn: 'off', tries: 1, sheet: '' }); }, demoExpired: function () { self.setState({ login: 'expired', sheet: '' }); }, demoNoCred: function () { var on = !(self.state.credReady || self.state.credMem); self.setState({ credReady: on, credMem: false }); }, demoCredLabel: has ? '模拟电脑没保存账号密码' : '恢复：电脑已保存账号密码',
       demoOcr: function () { self.setState({ ocrOn: !self.state.ocrOn }); }, demoOcrLabel: s.ocrOn ? '模拟电脑没装验证码识别' : '恢复：电脑已装验证码识别',

@@ -6,12 +6,12 @@ import { S } from "../shell/state-store.js";
  * 这类普通脚本只能经挂回名调用它）；菜单的开合状态归 actions-filters.js 管，这里不碰。 */
 import { availableTypes, normalizeTypeFilter } from "./state-types.js";
 
-const TIME_LABELS = { all: "不限", today: "今天", week: "7 天内" };
+const TIME_LABELS = { all: "全部", today: "今天", week: "7 天内" };
 const FLAG_LABELS = { all: "全部", yes: "需要", no: "无需" };
 
 function typeValueText(selected) {
   const list = normalizeTypeFilter(selected);
-  if (!list.length) return "不限";
+  if (!list.length) return "全部";
   return list.length === 1 ? list[0] : list[0] + " 等 " + list.length + " 类";
 }
 
@@ -24,7 +24,7 @@ function paintCapsuleState(capsuleId, clearId, label, value, on) {
 }
 
 function paintCapsules() {
-  const time = TIME_LABELS[S.filter.time] || "不限";
+  const time = TIME_LABELS[S.filter.time] || "全部";
   const checkin = FLAG_LABELS[S.filter.checkin] || "全部";
   const checkout = FLAG_LABELS[S.filter.checkout] || "全部";
   const types = typeValueText(S.filter.types);
