@@ -89,11 +89,11 @@ discover_bases = _RELEASE_BASES.discover_bases
 reuse_launcher = _RELEASE_BASES.reuse_launcher
 
 
-def write_site_build(origin: str) -> None:
-    """生成 local/_site_build.py（只含 BUILD_BASE 一个字符串常量）。"""
+def write_site_build(origin: str, timetable: str = "") -> None:
+    """生成 local/_site_build.py（BUILD_BASE 与课表地址 BUILD_TIMETABLE 两个字符串常量）。"""
     SITE_BUILD_MODULE.write_text(
         "# 构建时由 tools/release/release.py 生成，含站点地址，绝不入库（见 .gitignore）。\n"
-        "BUILD_BASE = %r\n" % origin,
+        "BUILD_BASE = %r\nBUILD_TIMETABLE = %r\n" % (origin, timetable),
         encoding="utf-8")
 
 
@@ -586,7 +586,7 @@ def stage_local_assets(version: str, *, with_component: bool = True,
     preview = bool(pre["dirty"])
     site_origin = site_origin_for_build(preview)
     if site_origin:
-        write_site_build(site_origin)
+        write_site_build(site_origin, _RELEASE_GUARDS.timetable_url_for_build())
         print("[prepare] 已注入构建环境 SCHOOL_ORIGIN（值只进发布物，不进仓库）")
     try:
         out = build_exe_onefile()

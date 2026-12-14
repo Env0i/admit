@@ -102,6 +102,7 @@ py -3.12 -m http.server 8792 --bind 127.0.0.1 --directory dist/site
 ```bash
 python tools/release/release.py --fetch-base <上一版本号>
 python tools/release/release.py --prepare
+# 构建环境须有 SCHOOL_ORIGIN；课表服务地址可选，用 TIMETABLE_URL 注入（缺了只提示，课表显示未配置）
 ```
 
 发布前升级演练（publish 之前）：对「上一已发布版本客户端 + 本次增量包」与「当前代码 + 本次构建两次之间的增量」各跑一次（用户名长度 20）；前者允许按预算失败但要把判定与最长路径写进发版记录，后者必须通过。脚本量实际触碰到的最长路径，不依赖系统报错。用法与参数见 `tools/release/rehearse_upgrade.py --help`。

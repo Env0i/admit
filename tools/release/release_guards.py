@@ -23,6 +23,7 @@ TIMEOUT_FULL = 3600
 # 构建前的站点地址检查：正式构建缺 SCHOOL_ORIGIN 或不是 https 直接失败。
 # 从 tools/release/release.py 搬来（函数体不改），release.py 经模块属性继续用旧名字。
 _SITE_ORIGIN_RE = re.compile(r"^https://[^/\s]+(/[^\s]*)?$")
+_TIMETABLE_URL_RE = re.compile(r"^https?://[^/\s]+(/[^\s]*)?$")
 
 
 def run_command(command: list[str], timeout: int, cwd: Path) -> tuple[int, str]:
@@ -81,6 +82,23 @@ def site_origin_for_build(preview: bool) -> str:
         raise SystemExit("[prepare] SCHOOL_ORIGIN 必须是 https 站点根地址（不带查询或空白）；"
                          "本次不产出任何资产")
     return origin.rstrip("/")
+
+
+def timetable_url_for_build() -> str:
+    """读取构建环境 TIMETABLE_URL（课表服务完整地址，决策 023）；可选，缺了只提示。
+
+    和站点地址一样只来自构建环境变量、不进仓库与 manifest；缺值或不是 http(s) 时
+    发布物不含课表地址，课表功能显示未配置，不挡发布。
+    """
+    url = (os.environ.get("TIMETABLE_URL") or "").strip()
+    if not url:
+        print("[prepare] 未设 TIMETABLE_URL：发布物不含课表地址，课表功能显示未配置")
+        return ""
+    if not _TIMETABLE_URL_RE.match(url):
+        print("[prepare] TIMETABLE_URL 不是 http(s) 地址，按未注入处理")
+        return ""
+    print("[prepare] 已注入构建环境 TIMETABLE_URL（值只进发布物，不进仓库）")
+    return url
 
 
 def guard_steps(root: Path) -> list[_Step]:

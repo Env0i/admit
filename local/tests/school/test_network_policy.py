@@ -207,3 +207,72 @@ class DefaultOpenerKeepsProxyTests(unittest.TestCase):
         source = (LOCAL.parent / "tools" / "release" / "release.py").read_text(encoding="utf-8")
         self.assertNotIn("127.0.0.1:7897", source, "发布脚本不能写死别人的代理端口")
         self.assertNotIn("HTTPS_PROXY=PROXY", source)
+
+
+class ScheduleRequestShapeTests(unittest.TestCase):
+    """课表请求（决策 023）：一次 GET、只带 Accept；非 200、不是 JSON 都算查不到。"""
+
+    URL = "https://timetable.example.invalid/api/schedule"
+
+    def _open(self, status, body, seen):
+        class _Resp:
+            def read(self, _limit=None):
+                return body
+
+            def close(self):
+                pass
+        resp = _Resp()
+        resp.status = status
+
+        def _fn(request, timeout=None):
+            seen.append((request, timeout))
+            return resp
+        return _fn
+
+    def test_request_carries_only_student_week_and_accept(self):
+        from infrastructure.school import schedule_queries
+        seen = []
+        got = schedule_queries.fetch_week(self.URL, "X1", 3, open_fn=self._open(200, b'{"week": 3}', seen))
+        self.assertEqual(got, {"week": 3})
+        request, timeout = seen[0]
+        self.assertEqual(request.full_url, self.URL + "?xh=X1&week=3")
+        self.assertEqual(dict(request.header_items()), {"Accept": "application/json"})
+        self.assertIsNone(request.data)
+        self.assertEqual(timeout, schedule_queries.TIMEOUT_S)
+
+    def test_non_200_or_non_json_is_unavailable(self):
+        from infrastructure.school import schedule_queries
+        cases = [(401, b"{}"), (500, b"{}"), (200, b"<html>"), (200, b"[1]")]
+        for status, body in cases:
+            with self.subTest(status=status, body=body):
+                with self.assertRaises(schedule_queries.ScheduleUnavailable):
+                    schedule_queries.fetch_week(self.URL, "X1", 0, open_fn=self._open(status, body, []))
+
+    def test_http_error_is_unavailable_without_retry(self):
+        from infrastructure.school import schedule_queries
+        calls = []
+
+        def _boom(request, timeout=None):
+            calls.append(request)
+            raise HTTPError(request.full_url, 401, "no", {}, io.BytesIO(b""))
+        with self.assertRaises(schedule_queries.ScheduleUnavailable):
+            schedule_queries.fetch_week(self.URL, "X1", 0, open_fn=_boom)
+        self.assertEqual(len(calls), 1, "不重试、不换路绕过")
+
+    def test_read_error_is_unavailable_and_closes_response(self):
+        from infrastructure.school import schedule_queries
+        closed = []
+
+        class _BrokenRead:
+            status = 200
+
+            def read(self, _limit=None):
+                raise OSError("connection reset")
+
+            def close(self):
+                closed.append(True)
+
+        with self.assertRaises(schedule_queries.ScheduleUnavailable) as ctx:
+            schedule_queries.fetch_week(self.URL, "X1", 0, open_fn=lambda req, timeout=None: _BrokenRead())
+        self.assertEqual(ctx.exception.args, ("OSError",))
+        self.assertEqual(closed, [True])

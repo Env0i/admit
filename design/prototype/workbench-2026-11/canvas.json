@@ -1331,6 +1331,13 @@
       "w": 1280,
       "h": 600,
       "title": "改名 Admit 与 Windows 应用身份（顶栏、启动应用、文件属性、开始菜单、通知；不改的内部标识）"
+    },
+    "Schedule.dc.html": {
+      "x": 0,
+      "y": 43370,
+      "w": 1280,
+      "h": 2200,
+      "title": "课表：本人周课表与撞课提示（整页运行图、窄窗口横向滚动、卡片第四行、点票签小卡、选周、各种状态；决策 023）"
     }
   },
   "order": [
@@ -1520,7 +1527,8 @@
     "FilterBar.dc.html",
     "Fonts.dc.html",
     "Autostart.dc.html",
-    "AppIdentity.dc.html"
+    "AppIdentity.dc.html",
+    "Schedule.dc.html"
   ],
   "notes": {},
   "designSystems": []

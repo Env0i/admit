@@ -4577,5 +4577,163 @@ class CheckFourStateOutputTests(unittest.TestCase):
         self.assertNotIn("1-登录.bat", out)
 
 
+SCHEDULE_URL = "https://timetable.example.invalid/api/schedule"
+
+
+class _ScheduleResponse:
+    def __init__(self, status, body):
+        self.status, self._body = status, body
+
+    def read(self, _limit=None):
+        return self._body
+
+    def close(self):
+        pass
+
+
+class _ScheduleSchool:
+    """假课表服务：按 week 参数回包；fail 里的周次回 401。"""
+
+    def __init__(self, current=15, fail=()):
+        self.current, self.fail, self.requests = current, set(fail), []
+
+    def open(self, request, timeout=None):
+        import urllib.parse
+        self.requests.append(request)
+        query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(request.full_url).query))
+        week = int(query["week"]) or self.current
+        if week in self.fail:
+            return _ScheduleResponse(401, b"")
+        body = {"jxbid": "2026-2027-1-000000000000", "week": week, "list": [
+            {"kcmc": "示例课程", "xq": 1, "jc": "1-3", "skdd": "教学A101", "jsxm": "样例姓名"}]}
+        return _ScheduleResponse(200, json.dumps(body, ensure_ascii=False).encode("utf-8"))
+
+
+class ScheduleWorkerContractTests(unittest.TestCase):
+    """课表子命令（决策 023）：stdout 一行 JSON，学号只进课表请求，输出只有学号摘要。"""
+
+    def _run(self, school, *, url=SCHEDULE_URL, session=None, account="", token=(True, "ok"), weeks=()):
+        out, err, logs = io.StringIO(), io.StringIO(), []
+        session = {"student_no": SCORE_XH} if session is None else session
+        with patch.object(grab, "TIMETABLE_URL", url), \
+                patch.object(grab, "read_json", return_value=session), \
+                patch.object(grab.credential_store, "read_stored_username", return_value=account), \
+                patch.object(grab, "check_token", return_value=token), \
+                patch.object(grab, "_post", side_effect=AssertionError("不该问学校要学号")), \
+                patch.object(grab, "_school_open", side_effect=school.open), \
+                patch.object(grab, "log", side_effect=logs.append), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = grab.cmd_schedule(SimpleNamespace(json=True, week=list(weeks)))
+        text = out.getvalue()
+        self.assertEqual(len(text.strip().splitlines()), 1, "标准输出恰好一行 JSON")
+        got = json.loads(text)
+        for leaked in (SCORE_XH, "样例姓名"):
+            self.assertNotIn(leaked, text)
+            self.assertNotIn(leaked, err.getvalue())
+            self.assertNotIn(leaked, "\n".join(logs))
+        return code, got
+
+    def test_success_fetches_current_then_extra_weeks_without_credentials(self):
+        school = _ScheduleSchool()
+        code, got = self._run(school, weeks=(16, 15, 16, 30, 17))
+        self.assertEqual(code, 0)
+        self.assertEqual((got["ok"], got["current_week"], sorted(got["weeks"])), (True, 15, ["15", "16", "17"]))
+        self.assertEqual(len(got["owner"]), 16)
+        self.assertEqual(got["weeks"]["16"]["classes"][0]["teacher"], "样老师")
+        weeks = [req.full_url.rsplit("week=", 1)[1] for req in school.requests]
+        self.assertEqual(weeks, ["0", "16", "17"], "先查本周；重复、越界与本周不再查")
+        for req in school.requests:
+            self.assertTrue(req.full_url.startswith(SCHEDULE_URL + "?xh=" + SCORE_XH + "&"))
+            self.assertEqual(req.get_method(), "GET")
+            self.assertEqual(dict(req.header_items()), {"Accept": "application/json"},
+                             "只带 Accept，不带 Cookie、Authorization、Referer")
+
+    def test_extra_week_failure_is_partial_current_week_failure_is_network(self):
+        code, got = self._run(_ScheduleSchool(fail={16}), weeks=(16,))
+        self.assertEqual((code, got["ok"], got["failed"], sorted(got["weeks"])), (0, True, [16], ["15"]))
+        code, got = self._run(_ScheduleSchool(fail={15}), weeks=(16,))
+        self.assertEqual((code, got["ok"], got["error"]), (2, False, "network"))
+
+    def test_unconfigured_or_unknown_student_never_requests(self):
+        school = _ScheduleSchool()
+        code, got = self._run(school, url="")
+        self.assertEqual((code, got["error"]), (2, "unconfigured"))
+        code, got = self._run(school, session={}, token=(False, "登录已过期"))
+        self.assertEqual((code, got["error"]), (2, "no_student"))
+        self.assertEqual(school.requests, [])
+
+    def test_saved_account_is_used_when_session_has_no_student_number(self):
+        school = _ScheduleSchool()
+        code, got = self._run(school, session={}, account=SCORE_XH)
+        self.assertEqual((code, got["ok"]), (0, True))
+        self.assertIn("xh=" + SCORE_XH, school.requests[0].full_url)
+
+    def test_numeric_exception_args_never_leak_student_no_to_logs(self):
+        from application.worker import worker_schedule
+        out, err, logs = io.StringIO(), io.StringIO(), []
+
+        def _boom(_url, _xh, _week):
+            raise RuntimeError(SCORE_XH)
+
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = worker_schedule.run_schedule(
+                SimpleNamespace(json=True, week=[]), url=SCHEDULE_URL, fetch_week=_boom,
+                load_session=lambda: {"student_no": SCORE_XH}, saved_account=lambda: "",
+                probe_student_no=lambda: "", log=logs.append,
+                stdout_to_stderr=lambda _on: contextlib.nullcontext())
+        got = json.loads(out.getvalue())
+        self.assertEqual((code, got["ok"], got["error"]), (2, False, "network"))
+        self.assertIn("RuntimeError", "\n".join(logs))
+        self.assertNotIn(SCORE_XH, "\n".join(logs) + out.getvalue() + err.getvalue())
+
+    def test_auth_info_fallback_fetches_student_no_when_site_configured(self):
+        school = _ScheduleSchool()
+        posts = []
+
+        def _fake_post(path, body):
+            posts.append((path, body))
+            if path.endswith("/auth/info"):
+                return {"code": 1, "data": {"xh": SCORE_XH, "xm": "样例姓名"}}
+            raise AssertionError("不该请求这个路径：%s" % path)
+
+        out, err, logs = io.StringIO(), io.StringIO(), []
+        with patch.object(grab, "TIMETABLE_URL", SCHEDULE_URL), \
+                patch.object(grab, "SITE_CONFIGURED", True), \
+                patch.object(grab, "read_json", return_value={}), \
+                patch.object(grab.credential_store, "read_stored_username", return_value=""), \
+                patch.object(grab, "check_token", return_value=(True, "ok")), \
+                patch.object(grab, "_post", side_effect=_fake_post), \
+                patch.object(grab, "_school_open", side_effect=school.open), \
+                patch.object(grab, "log", side_effect=logs.append), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = grab.cmd_schedule(SimpleNamespace(json=True, week=[]))
+        got = json.loads(out.getvalue())
+        self.assertEqual((code, got["ok"], got["current_week"]), (0, True, 15))
+        self.assertEqual(len(posts), 1)
+        self.assertTrue(posts[0][0].endswith("/auth/info"))
+        self.assertIn("xh=" + SCORE_XH, school.requests[0].full_url)
+        for leaked in (SCORE_XH, "样例姓名"):
+            self.assertNotIn(leaked, out.getvalue() + err.getvalue() + "\n".join(logs))
+
+    def test_unconfigured_site_skips_auth_info_and_returns_no_student(self):
+        school = _ScheduleSchool()
+        posts = []
+        out, err, logs = io.StringIO(), io.StringIO(), []
+        with patch.object(grab, "TIMETABLE_URL", SCHEDULE_URL), \
+                patch.object(grab, "SITE_CONFIGURED", False), \
+                patch.object(grab, "read_json", return_value={}), \
+                patch.object(grab.credential_store, "read_stored_username", return_value=""), \
+                patch.object(grab, "check_token", return_value=(True, "ok")), \
+                patch.object(grab, "_post", side_effect=lambda *a, **k: posts.append(a)), \
+                patch.object(grab, "_school_open", side_effect=school.open), \
+                patch.object(grab, "log", side_effect=logs.append), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = grab.cmd_schedule(SimpleNamespace(json=True, week=[]))
+        got = json.loads(out.getvalue())
+        self.assertEqual((code, got["ok"], got["error"]), (2, False, "no_student"))
+        self.assertEqual(posts, [], "学校站点未配置时不调 _post")
+        self.assertEqual(school.requests, [])
+
+
 if __name__ == "__main__":
     unittest.main()

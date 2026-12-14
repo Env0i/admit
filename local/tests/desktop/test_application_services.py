@@ -29,6 +29,7 @@ for _p in (str(LOCAL), str(TESTS)):
         sys.path.insert(0, _p)
 
 from application.login import login_service  # noqa: E402
+from application.schedule import schedule_service  # noqa: E402
 from application.score import score_service  # noqa: E402
 from application.desktop import (  # noqa: E402
     autostart_service, diagnostic_service, event_log, event_publisher, update_service)
@@ -5759,6 +5760,189 @@ class DiagnosticServiceTests(unittest.TestCase):
             self.assertEqual(wiring_desktop._school_host(), "portal.demo.edu")
         with mock.patch.object(wiring_desktop.site_target, "CONFIGURED", False):
             self.assertEqual(wiring_desktop._school_host(), "")
+
+
+def _schedule_worker_stdout(owner="o1", failed=(), weeks=(15,)):
+    body = {"ok": True, "owner": owner, "current_week": 15, "failed": list(failed), "weeks": {
+        str(w): {"term": "2026-2027-1", "week": w, "classes": [
+            {"name": "数据库实验", "day": 4, "first": 7, "last": 10, "room": "实训B204", "teacher": "赵老师"}]}
+        for w in weeks}}
+    return {"stdout": json.dumps(body, ensure_ascii=False) + "\n"}
+
+
+def _schedule_ports(**overrides):
+    """课表服务的端口替身：本机记录放在字典里，今天是第 15 周的周三。"""
+    box = {"record": {}, "saved": []}
+    ports = {
+        "terms_gate": lambda: None, "configured": lambda: True, "demo": lambda: False,
+        "closing": lambda: False, "cancelling": lambda: False, "plan_soon": lambda: False,
+        "worker_problem": lambda: "", "problem_text": lambda code: "人话：" + code,
+        "component_error": lambda exc: "component_x", "emit": lambda kind, payload: None,
+        "run_worker": lambda args: _schedule_worker_stdout(),
+        "school_now": lambda: (datetime(2026, 12, 16).date(), "18:05"),
+        "load_record": lambda: box["record"],
+        "save_record": lambda record: (box["saved"].append(record), box.update(record=record)),
+    }
+    ports.update(overrides)
+    return ports, box
+
+
+class ScheduleServiceContractTests(unittest.TestCase):
+    """课表用例（决策 023）：查到就并进本机记录；查不到、被拒时照样把本机记录给界面。"""
+
+    def test_success_saves_record_and_returns_dated_view(self):
+        seen = []
+        ports, box = _schedule_ports(run_worker=lambda args: (seen.append(args), _schedule_worker_stdout())[1])
+        got = schedule_service.ScheduleService(ports).query([16, True, 99, 17])
+        self.assertEqual(seen, [["schedule", "--json", "--week", "16", "--week", "17"]])
+        self.assertEqual((got["ok"], got["error"], got["current_week"]), (True, "", 15))
+        thursday = got["weeks"]["15"]["days"]["2026-12-17"][0]
+        self.assertEqual((thursday["start"], thursday["end"], thursday["teacher"]), ("16:00", "20:10", "赵老师"))
+        self.assertEqual(box["saved"][0]["anchor"], {"week": 15, "monday": "2026-12-14"})
+        self.assertEqual(got["weeks"]["15"]["fetched_at"], "12-16 18:05")
+
+    def test_failures_keep_showing_the_stored_record(self):
+        ports, box = _schedule_ports()
+        service = schedule_service.ScheduleService(ports)
+        service.query()
+        cases = [
+            ({"run_worker": lambda args: {"stdout": '{"ok": false, "error": "network", "text": "连不上"}'}},
+             "network"),
+            ({"run_worker": lambda args: {"stdout": "garbage"}}, "worker"),
+            ({"run_worker": lambda args: _schedule_worker_stdout(failed=[16])}, "partial"),
+            ({"plan_soon": lambda: True}, "plan_soon"),
+            ({"closing": lambda: True}, "closing"),
+            ({"school_now": lambda: None}, "clock"),
+        ]
+        for overrides, error in cases:
+            with self.subTest(error=error):
+                again, _box = _schedule_ports(**overrides)
+                again["load_record"] = lambda: box["record"]
+                got = schedule_service.ScheduleService(again).query()
+                self.assertEqual(got["error"], error)
+                self.assertFalse(got["ok"], "出错或被拒时 ok 必须为 False")
+                self.assertTrue(got["has_record"], "查不到也给上次存的")
+
+    def test_refusals_without_record_or_address_never_run_worker(self):
+        no_run = {"run_worker": lambda args: self.fail("不该起 worker")}
+        gate = {"ok": False, "error": "terms_required", "text": "先同意条款"}
+        ports, _box = _schedule_ports(terms_gate=lambda: dict(gate), **no_run)
+        self.assertEqual(schedule_service.ScheduleService(ports).query(), gate)
+        ports, _box = _schedule_ports(configured=lambda: False, **no_run)
+        got = schedule_service.ScheduleService(ports).cached()
+        self.assertEqual((got["ok"], got["error"], got["configured"]), (False, "unconfigured", False))
+        ports, _box = _schedule_ports(plan_soon=lambda: True, **no_run)
+        got = schedule_service.ScheduleService(ports).query()
+        self.assertEqual((got["ok"], got["has_record"]), (False, False))
+
+    def test_cached_reads_record_without_worker(self):
+        ports, box = _schedule_ports()
+        schedule_service.ScheduleService(ports).query()
+        ports2, _box = _schedule_ports(run_worker=lambda args: self.fail("cached 不联网"))
+        ports2["load_record"] = lambda: box["record"]
+        got = schedule_service.ScheduleService(ports2).cached()
+        self.assertEqual((got["ok"], sorted(got["weeks"])), (True, ["15"]))
+
+    def test_store_round_trip_ignores_broken_files(self):
+        from infrastructure.stores import schedule_store
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "schedule.json"
+            self.assertEqual(schedule_store.load(path), {})
+            path.write_text("{bad", encoding="utf-8")
+            self.assertEqual(schedule_store.load(path), {})
+            weeks = {str(w): {"classes": []} for w in range(1, 23)}
+            weeks["١"] = {"classes": []}
+            schedule_store.save(path, {"owner": "o", "term": "t", "anchor": {"week": 1, "monday": "m"},
+                                       "weeks": weeks})
+            got = schedule_store.load(path)
+            self.assertEqual(sorted(got["weeks"], key=int), [str(w) for w in range(1, 23)])
+            self.assertNotIn("١", got["weeks"], "非 ASCII 数字周次键必须丢掉")
+
+    def test_week_args_dedup_and_merge_rejects_bad_worker_payload(self):
+        seen = []
+        ports, box = _schedule_ports(run_worker=lambda args: (seen.append(args), _schedule_worker_stdout())[1])
+        svc = schedule_service.ScheduleService(ports)
+        svc.query([16, 16, 17, 18])
+        self.assertEqual(seen, [["schedule", "--json", "--week", "16", "--week", "17"]])
+        saved_before = len(box["saved"])
+        for bad_week in (True, 0, 23, "15", None):
+            with self.subTest(current_week=bad_week):
+                bad_body = {"ok": True, "owner": "o1", "current_week": bad_week, "weeks": {}, "failed": []}
+                bad_ports, _ = _schedule_ports(
+                    run_worker=lambda _a, b=bad_body: {"stdout": json.dumps(b) + "\n"})
+                bad_ports["load_record"] = lambda: box["record"]
+                bad_ports["save_record"] = lambda _r: self.fail("非法 current_week 不得落盘")
+                got = schedule_service.ScheduleService(bad_ports).query()
+                self.assertEqual((got["ok"], got["error"], got["has_record"]), (False, "worker", True))
+        self.assertEqual(len(box["saved"]), saved_before)
+        mixed = {"ok": True, "owner": "o1", "current_week": 15, "weeks": "bad", "failed": [True, 16]}
+        p_mixed, _ = _schedule_ports(run_worker=lambda _a: {"stdout": json.dumps(mixed) + "\n"})
+        got_mixed = schedule_service.ScheduleService(p_mixed).query()
+        self.assertEqual((got_mixed["ok"], got_mixed["error"]), (False, "partial"))
+        self.assertIn("16", got_mixed["text"])
+        self.assertNotIn("True", got_mixed["text"])
+
+    def test_single_clock_read_per_query_and_demo_without_clock(self):
+        calls = []
+
+        def _now():
+            calls.append(1)
+            return datetime(2026, 12, 16).date(), "18:05"
+
+        ports, _ = _schedule_ports(school_now=_now)
+        got = schedule_service.ScheduleService(ports).query()
+        self.assertEqual((got["ok"], len(calls)), (True, 1), "单次查询只读一次时钟")
+        calls.clear()
+        ports["school_now"] = lambda: (calls.append(1), None)[1]
+        got_no_clock = schedule_service.ScheduleService(ports).query()
+        self.assertEqual((got_no_clock["error"], len(calls)), ("clock", 1), "时钟不可用也不二次读时钟")
+        ports["demo"] = lambda: True
+        got_demo = schedule_service.ScheduleService(ports).cached()
+        self.assertEqual((got_demo["ok"], got_demo["current_week"]), (True, 15))
+
+
+class ScheduleBridgeContractTests(unittest.TestCase):
+    """课表桥接薄转发：演示模式给演示课表；真实模式只换进程、时钟与记录文件三处边界。"""
+
+    NOW = datetime(2026, 12, 16, 9, 5, tzinfo=time_contract.SCHOOL_TZ).timestamp()
+
+    def _api(self, run_worker=None):
+        import app as local_app
+        from infrastructure.school import site_target
+        clock = OverridableClock(local_app._UnavailableClock(), now=self.NOW)
+        api = stop_auto_relogin_on_cleanup(self, local_app.Api(
+            terms_gate=lambda *args, **kwargs: None, clock=clock, run_worker=run_worker))
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        for patch in (mock.patch.object(local_app, "SCHEDULE_FILE", Path(tmp.name) / "schedule.json"),
+                      mock.patch.object(local_app, "worker_problem", lambda: ""),
+                      mock.patch.object(local_app, "worker_command", lambda *args: ["fake-worker"] + list(args)),
+                      mock.patch.object(site_target, "TIMETABLE_CONFIGURED", True)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        return local_app, api
+
+    def test_demo_returns_demo_weeks_without_worker(self):
+        local_app, api = self._api(lambda *args: self.fail("演示模式不起 worker"))
+        with mock.patch.object(local_app, "DEMO", True):
+            got = api.schedule_query([16])
+        self.assertEqual((got["ok"], got["current_week"], sorted(got["weeks"])), (True, 15, ["15", "16"]))
+        self.assertTrue(any(c["teacher"] == "欧阳老师" for day in got["weeks"]["15"]["days"].values()
+                            for c in day))
+
+    def test_real_mode_runs_worker_and_cached_reads_file(self):
+        seen = []
+
+        def run_worker(args, timeout):
+            seen.append((args, timeout))
+            return _schedule_worker_stdout()
+        local_app, api = self._api(run_worker)
+        with mock.patch.object(local_app, "DEMO", False):
+            got = api.schedule_query([16])
+            again = api.schedule_cached()
+        self.assertEqual(seen, [(["fake-worker", "schedule", "--json", "--week", "16"], 60)])
+        self.assertEqual((got["ok"], got["current_week"]), (True, 15))
+        self.assertEqual(again["weeks"], got["weeks"], "存下来的就是界面拿到的")
 
 
 if __name__ == "__main__":

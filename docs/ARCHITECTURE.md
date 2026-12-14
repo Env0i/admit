@@ -210,7 +210,7 @@ ui/（WebView 界面）→ app.py（Api 外观/组合根入口）→ application
 `self._x = _wiring_m.build_x(self, _APP)` 构造（锁图守卫按这一行穿透进 wiring
 文件）；新增桥接方法放进门面对应的段，新功能的接线写进 composition。
 
-接线函数拿到的 `api` 按文件标成 `composition/deps.py` 里的类型视图（`ScoreDeps`、`LoginDeps`、
+接线函数拿到的 `api` 按文件标成 `composition/deps.py` 里的类型视图（`QueryDeps`、`LoginDeps`、
 `PlanDeps` 等）：每个视图只列这个文件用到的服务与门面方法，mypy 据此检查接线里每处
 `api.<名字>`，并在 `Api.__init__` 调装配函数的地方核对 Api 满足视图。`ApiServices` 只有注解，
 标出 Api 上各服务的类型，是门面的基类，运行期不起作用；服务仍在调用时经 `api` 现取，
@@ -282,8 +282,8 @@ controller/view DOM 分离不在本轮范围。
 
 ### 进程、时钟、数据目录与站点地址（要点）
 
-- **两种 worker 形态**：源码态是 `python local/grab.py <子命令>`，冻结态是打进资源根的 `grab-worker.exe`（onefile 打包，每次启动先解包）。两者都由 `worker_command()` 用同一份参数表拉起；要联网的事（check、list、grab、login、score、cancel）都不在界面进程里做。
-- **worker 输出就是协议**：`list --json` 的 stdout 由 app 解析成 JSON；计划运行时的 `[retry]` 行由 `domain/worker/worker_lines` 与 `domain/signup/retry_rules` 解析；`score --json` 与 `cancel --json` 同样只有一行 JSON。往 `grab.py` 加打印之前，先查清这一路输出是谁在解析。
+- **两种 worker 形态**：源码态是 `python local/grab.py <子命令>`，冻结态是打进资源根的 `grab-worker.exe`（onefile 打包，每次启动先解包）。两者都由 `worker_command()` 用同一份参数表拉起；要联网的事（check、list、grab、login、score、cancel、schedule）都不在界面进程里做。
+- **worker 输出就是协议**：`list --json` 的 stdout 由 app 解析成 JSON；计划运行时的 `[retry]` 行由 `domain/worker/worker_lines` 与 `domain/signup/retry_rules` 解析；`score --json`、`schedule --json` 与 `cancel --json` 同样只有一行 JSON。往 `grab.py` 加打印之前，先查清这一路输出是谁在解析。
 - **业务时钟**：业务时刻一律走 `business_clock`（公共 NTP 锚点加单调时钟，不读也不改系统时间），换算走 `time_contract`；界面进程经 `CAMPUS_CLOCK_SNAPSHOT` 与 `CAMPUS_CLOCK_OWNER` 把时钟快照交给 worker；时钟不可用时不能开始报名，登录与活动列表照常可用（决策 012）。
 - **数据目录**：由 `runtime_paths` 决定——源码态在 `local/data/`，冻结态在 `%LOCALAPPDATA%\TianSoftActivityPreRegistration\data`，环境变量 `CAMPUS_DATA_DIR` 可以覆盖。登录态只经 `grab.save_session` 写入，它用进程内锁加跨进程文件锁。
 - **站点地址**：由 `site_target`（本机版在 `local/infrastructure/school/site_target.py`，服务器版在 `server/scripts/lib/site_target.py`）按 `SCHOOL_ORIGIN` → `config.json` 的 `site.base` → 构建时生成的 `_site_build.py` → 占位地址 的顺序取，取到即止；落到占位地址时 `CONFIGURED=False`，所有学校动作直接拒绝。

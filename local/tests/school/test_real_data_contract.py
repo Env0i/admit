@@ -27,6 +27,7 @@ for _path in (str(LOCAL), str(TESTS)):
 
 from fixtures.business_clock import TestWallClock  # noqa: E402
 from fixtures.api_threads import stop_auto_relogin_on_cleanup  # noqa: E402
+from local.domain.schedule import schedule_rules  # noqa: E402
 from local.domain.score import score_rules  # noqa: E402
 from local.signup_plan import TaskSpec, parse_timestamp, validate_plan  # noqa: E402
 
@@ -338,6 +339,167 @@ class ScoreRulesContractTests(unittest.TestCase):
         self.assertIsNone(score_rules.pick_term([]), "空列表没有学期可选")
         self.assertIsNone(score_rules.pick_term([{"year": "", "term_name": "第一学期"}]),
                           "缺 year 的行跳过")
+
+
+class ScheduleRulesContractTests(unittest.TestCase):
+    """课表纯规则（决策 023）：节次左闭右开、隔得近的节连成一段、教室与教师的写法。"""
+
+    def _sample(self):
+        import json
+        path = Path(__file__).resolve().parents[3] / "contracts" / "school-api" / "schedule-week.json"
+        cases = {case["case"]: case["response"] for case in json.loads(path.read_text(encoding="utf-8"))}
+        return cases
+
+    def test_jc_is_left_closed_right_open(self):
+        cases = [("7-11", (7, 10)), ("1-3", (1, 2)), (" 9 - 11 ", (9, 10)), ("1-2", (1, 1)),
+                 ("11-12", None), ("3-3", None), ("0-2", None), ("x", None), (None, None)]
+        for value, want in cases:
+            with self.subTest(value=value):
+                self.assertEqual(schedule_rules.parse_jc(value), want)
+
+    def test_spans_join_short_breaks_but_not_lunch_or_dinner(self):
+        cases = [((1, 4), [[500, 720]]), ((4, 5), [[675, 720], [840, 885]]),
+                 ((7, 10), [[960, 1060], [1110, 1210]]), ((9, 9), [[1110, 1155]])]
+        for (first, last), want in cases:
+            with self.subTest(first=first, last=last):
+                self.assertEqual(schedule_rules.class_spans(first, last), want)
+
+    def test_room_and_teacher_text(self):
+        rooms = [("示例工程学院教学A101", "教学A101"), ("教学B203", "教学B203"),
+                 ("体育学院", "体育学院"), ("", "")]
+        for value, want in rooms:
+            with self.subTest(room=value):
+                self.assertEqual(schedule_rules.room_text(value), want)
+        teachers = [("王小明", "王老师"), ("欧阳某某,李某、*", "欧阳老师、李老师"), ("王**", "王老师"),
+                    ("<已遮>", ""), ("某老师", ""), ("Tom", ""), ("", ""), ("王一 / 王二", "王老师")]
+        for value, want in teachers:
+            with self.subTest(teacher=value):
+                self.assertEqual(schedule_rules.teacher_text(value), want)
+
+    def test_contract_sample_normalizes_and_drops_bad_rows(self):
+        raw = dict(self._sample()["schedule_week"])
+        raw["list"] = raw["list"] + [{"kcmc": "", "xq": 1, "jc": "1-3"}, {"kcmc": "坏", "xq": 9, "jc": "1-3"},
+                                     {"kcmc": "坏", "xq": "2", "jc": "12-13"}, "x"]
+        got = schedule_rules.normalize_week(raw)
+        self.assertEqual(got["term"], "2026-2027-1")
+        self.assertEqual(got["week"], 15)
+        self.assertEqual([(c["name"], c["day"], c["first"], c["last"]) for c in got["classes"]],
+                         [("示例课程A", 1, 1, 2), ("示例课程B", 4, 7, 10)])
+        self.assertNotIn("jsxm", got["classes"][0], "教师全名不出这一层")
+        self.assertEqual(schedule_rules.normalize_week(self._sample()["schedule_week_empty"])["classes"], [])
+        for bad in (None, [], {"week": 0, "list": []}, {"week": 23, "list": []}, {"week": True, "list": []},
+                    {"week": 3, "list": None}):
+            with self.subTest(bad=bad):
+                self.assertIsNone(schedule_rules.normalize_week(bad))
+
+    def test_week_and_date_follow_the_anchor(self):
+        import datetime as dt
+        monday = dt.date(2026, 12, 14)
+        self.assertEqual(schedule_rules.week_of(15, monday, dt.date(2026, 12, 20)), 15)
+        self.assertEqual(schedule_rules.week_of(15, monday, dt.date(2026, 12, 21)), 16)
+        self.assertEqual(schedule_rules.week_of(15, monday, dt.date(2026, 9, 7)), 1)
+        self.assertIsNone(schedule_rules.week_of(15, monday, dt.date(2027, 2, 15)), "推到 22 周以外当不知道")
+        self.assertEqual(schedule_rules.week_monday(15, monday, 16), dt.date(2026, 12, 21))
+
+    def test_overlap_counts_only_minutes_inside_class(self):
+        spans = schedule_rules.class_spans(7, 10)
+        cases = [((1191, 1251), 19), ((1065, 1105), 0), ((900, 1300), 200), ((1060, 1110), 0)]
+        for (start, end), want in cases:
+            with self.subTest(start=start, end=end):
+                self.assertEqual(schedule_rules.overlap_minutes(spans, start, end), want)
+
+    def test_merge_drops_old_weeks_on_owner_or_term_change(self):
+        week = {"term": "2026-2027-1", "week": 15, "classes": []}
+        old = schedule_rules.merge_record({}, "a", {"14": dict(week, week=14)}, (14, "2026-12-07"), "t1")
+        same = schedule_rules.merge_record(old, "a", {"15": week}, (15, "2026-12-14"), "t2")
+        self.assertEqual(sorted(same["weeks"]), ["14", "15"])
+        self.assertEqual(same["anchor"], {"week": 15, "monday": "2026-12-14"})
+        other = schedule_rules.merge_record(old, "b", {"15": week}, (15, "2026-12-14"), "t2")
+        self.assertEqual(sorted(other["weeks"]), ["15"], "换了人不留上一个人的课")
+        next_term = schedule_rules.merge_record(old, "a", {"1": dict(week, term="2026-2027-2", week=1)},
+                                                (1, "2027-03-01"), "t3")
+        self.assertEqual(sorted(next_term["weeks"]), ["1"], "换了学期不留旧学期的课")
+
+    def test_record_view_dates_classes_and_skips_broken_items(self):
+        import datetime as dt
+        record = {"owner": "a", "term": "", "anchor": {"week": 15, "monday": "2026-12-14"},
+                  "weeks": {"16": {"fetched_at": "t", "classes": [
+                      {"name": "数据库实验", "day": 4, "first": 7, "last": 10, "room": "", "teacher": ""},
+                      {"name": "坏", "day": 4, "first": 9, "last": 99}, "x"]}}}
+        view = schedule_rules.record_view(record, dt.date(2026, 12, 16))
+        self.assertEqual(view["current_week"], 15)
+        week = view["weeks"]["16"]
+        self.assertEqual(week["monday"], "2026-12-21")
+        self.assertEqual([c["name"] for c in week["days"]["2026-12-24"]], ["数据库实验"])
+        self.assertEqual((week["days"]["2026-12-24"][0]["start"], week["days"]["2026-12-24"][0]["end"]),
+                         ("16:00", "20:10"))
+        broken = schedule_rules.record_view({"anchor": {"week": "x"}}, None)
+        self.assertEqual((broken["weeks"], broken["current_week"]), ({}, None))
+
+    def test_merge_record_guards_owner_term_calendar_and_week_keys(self):
+        week14 = {"term": "2026-2027-1", "week": 14, "classes": []}
+        old = schedule_rules.merge_record({}, "a", {"14": week14}, (14, "2026-12-07"), "t1")
+        other_no_term = schedule_rules.merge_record(
+            old, "b", {"15": {"term": "", "week": 15, "classes": []}}, (15, "2026-12-14"), "t2")
+        self.assertEqual((other_no_term["term"], sorted(other_no_term["weeks"])), ("", ["15"]))
+        multi = schedule_rules.merge_record(
+            old, "a", {"15": {"term": "2026-2027-1", "week": 15, "classes": []},
+                       "16": {"term": "2026-2027-2", "week": 16, "classes": []}},
+            (15, "2026-12-14"), "t2")
+        self.assertEqual((multi["term"], sorted(multi["weeks"])), ("", ["15", "16"]))
+        shifted = schedule_rules.merge_record(
+            old, "a", {"15": {"term": "2026-2027-1", "week": 15, "classes": []}},
+            (15, "2026-12-21"), "t2")
+        self.assertEqual(sorted(shifted["weeks"]), ["15"], "第 1 周周一变了不保留旧周")
+        bad_anchor = schedule_rules.merge_record(
+            {"owner": "a", "term": "2026-2027-1", "anchor": {"week": "x", "monday": "bad"},
+             "weeks": {"14": {"fetched_at": "t1", "classes": []}}},
+            "a", {"15": {"term": "", "week": 15, "classes": []}}, (15, "2026-12-14"), "t2")
+        self.assertEqual((bad_anchor["term"], sorted(bad_anchor["weeks"])), ("2026-2027-1", ["15"]))
+        dirty_old = {"owner": "a", "term": "2026-2027-1", "anchor": {"week": 14, "monday": "2026-12-07"},
+                     "weeks": {"01": {"fetched_at": "t1", "classes": []},
+                               "0": {"fetched_at": "t1", "classes": []},
+                               "23": {"fetched_at": "t1", "classes": []},
+                               "١": {"fetched_at": "t1", "classes": []}}}
+        cleaned = schedule_rules.merge_record(
+            dirty_old, "a", {"02": {"term": "", "week": 2, "classes": []},
+                             "24": {"term": "", "week": 24, "classes": []},
+                             "٢": {"term": "", "week": 2, "classes": []}},
+            (15, "2026-12-14"), "t2")
+        self.assertEqual(sorted(cleaned["weeks"]), ["1", "2"])
+
+    def test_record_view_handles_malformed_records_non_monday_and_overflow(self):
+        import datetime as dt
+        cls = {"name": "数学", "day": 1, "first": 1, "last": 2, "room": "", "teacher": ""}
+        for bad in ({"anchor": ["bad"], "weeks": {"1": {"classes": [cls]}}},
+                    {"anchor": {"week": 0, "monday": "2026-12-14"}, "weeks": {"1": {"classes": [cls]}}},
+                    {"anchor": {"week": 23, "monday": "2026-12-14"}, "weeks": {"1": {"classes": [cls]}}},
+                    {"anchor": {"week": True, "monday": "2026-12-14"}, "weeks": {"1": {"classes": [cls]}}}):
+            with self.subTest(bad=bad):
+                got = schedule_rules.record_view(bad, dt.date(2026, 12, 16))
+                self.assertEqual((got["weeks"], got["current_week"]), ({}, None))
+        bad_weeks = schedule_rules.record_view(
+            {"anchor": {"week": 15, "monday": "2026-12-16"}, "weeks": ["not-dict"]},
+            dt.date(2026, 12, 16))
+        self.assertEqual((bad_weeks["weeks"], bad_weeks["current_week"]), ({}, 15))
+        non_monday = schedule_rules.record_view(
+            {"anchor": {"week": 15, "monday": "2026-12-16"},
+             "weeks": {"15": {"fetched_at": "t", "classes": [cls]},
+                       "bad": {"classes": [cls]}, "0": {"classes": [cls]},
+                       "23": {"classes": [cls]}, "١": {"classes": [cls]}}},
+            dt.date(2026, 12, 16))
+        self.assertEqual(sorted(non_monday["weeks"]), ["15"])
+        self.assertEqual(non_monday["weeks"]["15"]["monday"], "2026-12-14")
+        self.assertIn("2026-12-14", non_monday["weeks"]["15"]["days"])
+        near_max = schedule_rules.record_view(
+            {"anchor": {"week": 1, "monday": "9999-12-27"},
+             "weeks": {"1": {"fetched_at": "t", "classes": [
+                           {"name": "周一", "day": 1, "first": 1, "last": 2, "room": "", "teacher": ""},
+                           {"name": "周六越界", "day": 6, "first": 1, "last": 2, "room": "", "teacher": ""}]},
+                       "2": {"fetched_at": "t", "classes": [cls]}}},
+            dt.date(9999, 12, 27))
+        self.assertEqual(sorted(near_max["weeks"]), ["1"])
+        self.assertEqual(list(near_max["weeks"]["1"]["days"]), ["9999-12-27"])
 
 
 if __name__ == "__main__":

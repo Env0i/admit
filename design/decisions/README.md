@@ -29,6 +29,7 @@
 | [019](019-auto-join-rules.md) | 按规则自动加入报名计划（选中后开放前 10 分钟进计划；改硬边界、条款升 r7） | confirmed（已实现，待用户真窗口验收；r7 措辞已定稿） |
 | [020](020-second-classroom-score.md) | 我的二课：成绩单与活动得分（只读、只在电脑上、不落盘；条款并进 r7） | confirmed（已实现，待用户真窗口验收） |
 | [021](021-autostart-background.md) | 登录 Windows 后自动在后台启动（默认关；没跑完的手动计划只提醒；条款升 r8） | confirmed（已实现，待用户真窗口验收） |
+| [023](023-course-schedule.md) | 课表：本人周课表与撞课提示（只在电脑上；课表存本机、教师只存姓；主动、打开即更新、每 6 小时更新；条款升 r9） | confirmed（待实现） |
 | [022](022-name-and-windows-identity.md) | 改名 Admit：窗口与顶栏写 Admit，系统列表写 Admit 二课；发布者 Env0i、应用标识 Env0i.Admit；内部标识不动 | confirmed（已实现，待用户真窗口验收） |
 
 > 008/010 机制已有隔离运行证据；有效登录真机验收和正式发行仍各自待确认。

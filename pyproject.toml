@@ -1,4 +1,4 @@
-# mypy 配置：纳管 local/domain 全量，以及 application 的 plan、signup、login、phone、components、activity、score、desktop 八个目录与三个单文件，其余模块随「拆 Api」分批接入。
+# mypy 配置：纳管 local/domain 全量，以及 application 的 plan、signup、login、phone、components、activity、score、schedule、desktop 九个目录与三个单文件，其余模块随「拆 Api」分批接入。
 # python_version 钉在 3.10：README 的最低运行版本，3.11/3.12 专属语法一律禁用。
 # 这里不放 [project] 安装元数据——本仓库从不 pip install 自己（零构建链约束，见 AGENTS.md）；
 # ruff.toml 保持独立不动（test_code_shape.py 直接读取并逐项校验）。
@@ -16,6 +16,7 @@ files = [
     "local/application/worker/worker_service.py",
     "local/application/activity",
     "local/application/score",
+    "local/application/schedule",
     "local/application/desktop",
     "local/composition/wiring_plan.py",
     "local/composition/wiring_login.py",
@@ -25,6 +26,7 @@ files = [
     "local/composition/wiring_autostart.py",
     "local/composition/wiring_desktop.py",
     "local/composition/wiring_score.py",
+    "local/composition/wiring_schedule.py",
     "local/composition/deps.py",
     "local/composition/api_facade.py",
     "local/app.py",
@@ -79,6 +81,8 @@ module = [
     "application.activity.*",
     "local.application.score.*",
     "application.score.*",
+    "local.application.schedule.*",
+    "application.schedule.*",
     "local.application.desktop.*",
     "application.desktop.*",
 ]

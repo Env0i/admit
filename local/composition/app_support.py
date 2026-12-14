@@ -10,9 +10,12 @@ app.X 打补丁或直接调用的语义不变（app.py 里是 from composition.a
 @author Env0i
 """
 
+from __future__ import annotations
+
 import time
 from datetime import datetime
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from domain.common import demo_data as _demo_data
 from domain.common import time_text as _time_text
@@ -20,6 +23,14 @@ from domain.login import login_rules as _login_rules
 from domain.signup import retry_rules as _retry_rules
 from infrastructure.clock.business_clock import ClockUnavailable
 from infrastructure.clock.time_contract import school_epoch, school_time_text
+
+if TYPE_CHECKING:
+    from composition.deps import QueryDeps
+
+# 计划里未终态场次离开放这么近（或已过开放）就先让人去抢：查询要等 worker，
+# 抢的窗口只有几秒。与决策 020、决策 023「快开抢先不查」同一口径。
+PLAN_SOON_S = 300.0
+TERMINAL_TASKS = {"success", "failed", "canceled", "cancelled", "skipped"}
 
 
 def _retry_options_payload() -> dict:
@@ -176,4 +187,29 @@ def screen_size():
         return int(screen.width), int(screen.height)
     except Exception:
         return None
+
+
+def plan_soon_for(api: QueryDeps, ns: Any) -> bool:
+    """计划里有未终态场次离开放不到 300 秒或已过开放时返回 True。"""
+    try:
+        current = api._plan_manager.plan
+        plan = current.snapshot() if current else None
+        if not isinstance(plan, dict):
+            return False
+        if str(plan.get("status") or "") not in ("ready", "running"):
+            return False
+        now = api._clock_now()
+        for task in plan.get("tasks") or []:
+            if not isinstance(task, dict):
+                continue
+            if str(task.get("status") or "") in TERMINAL_TASKS:
+                continue
+            at = school_epoch(task.get("sign_start"))
+            if at is None:
+                continue
+            if at - now <= PLAN_SOON_S:
+                return True
+    except Exception:  # noqa: BLE001 - 判不出来就不拦查询
+        return False
+    return False
 

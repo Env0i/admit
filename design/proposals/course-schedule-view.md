@@ -4,7 +4,7 @@
 
 ## 状态
 
-proposed（已纳入 [post-refactor-roadmap.md](post-refactor-roadmap.md) 阶段 2 内测主线，排在 [engineering-refactor.md](engineering-refactor.md) E 节重构收口之后，尚未进入正式原型设计与实现计划）
+已转为[决策 023](../decisions/023-course-schedule.md)（2026-12-14）：三个待确认问题已定——撞课只在浏览和勾选时提示、自动加入不看课表；`.ics` 这一版不做；课表地址整条注入、连不上照常显示本机存的。下文保留为提案原文。
 
 ## 目标
 

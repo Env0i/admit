@@ -107,3 +107,19 @@ def parse_http_date_epoch(value: object) -> "tuple[str, float | None]":
     except Exception:
         epoch = None
     return text, epoch
+
+
+def json_result(stdout: str, fallback_text: str) -> dict:
+    """一次性 worker 的协议：stdout 最后一个非空行是带 "ok" 的 JSON；解析不了就给人话。"""
+    for line in reversed(str(stdout or "").splitlines()):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            data = json.loads(line)
+        except ValueError:
+            break
+        if isinstance(data, dict) and "ok" in data:
+            return data
+        break
+    return {"ok": False, "error": "worker", "text": fallback_text}

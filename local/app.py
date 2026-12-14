@@ -115,7 +115,7 @@ from composition import wiring_activity as _wiring_activity, wiring_components a
 from composition import wiring_login as _wiring_login
 from composition import wiring_phone as _wiring_phone
 from composition import wiring_plan as _wiring_plan
-from composition import wiring_score as _wiring_score
+from composition import wiring_schedule as _wiring_schedule, wiring_score as _wiring_score
 from composition import startup_background as _startup_background, wiring_autostart as _wiring_autostart
 from composition.api_facade import ApiFacade
 
@@ -201,6 +201,7 @@ _bind_app_module(sys.modules[__name__])
 # 手机设备信任：只存 token 的 SHA-256，仍由 DPAPI 封在外层，明文 token 只活在手机浏览器里
 DEVICE_FILE = DATA_DIR / "phone-devices.dpapi.json"
 AUTO_JOIN_FILE = DATA_DIR / "auto_join.json"
+SCHEDULE_FILE = DATA_DIR / "schedule.json"
 PHONE_LOG = DATA_DIR / "phone.log"
 _PHONE_LOG_LOCK = threading.Lock()
 _PHONE_LOG_MAX_BYTES = 512 * 1024
@@ -433,6 +434,7 @@ class Api(ApiFacade):
         self._activity_list = _wiring_activity.build_activity_list(self, _APP)
         self._signup_cancellation = _wiring_plan.build_signup_cancellation(self, _APP)
         self._score = _wiring_score.build_score_service(self, _APP)
+        self._schedule = _wiring_schedule.build_schedule_service(self, _APP)
         self._plan_manager = _wiring_plan.build_plan_manager(self, _APP)
         self._plan_control = _wiring_plan.build_plan_control(self, _APP)
         self._worker_service = _wiring_plan.build_worker_service(self, _APP)

@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from application.plan.plan_admission import PlanAdmission
     from application.plan.plan_control import PlanControl
     from application.ports import EventEmitPort, LogSinkPort
+    from application.schedule.schedule_service import ScheduleService
     from application.score.score_service import ScoreService
     from application.signup.signup_cancellation import SignupCancellation
     from application.worker.school_actions import SchoolActions
@@ -72,6 +73,7 @@ class ApiServices:
     _activity_list: ActivityListService
     _signup_cancellation: SignupCancellation
     _score: ScoreService
+    _schedule: ScheduleService
     _plan_manager: PlanAdmission
     _plan_control: PlanControl
     _worker_service: WorkerService
@@ -99,8 +101,8 @@ class ApiServices:
     _autostart: AutostartService
 
 
-class ScoreDeps(Protocol):
-    """wiring_score 用到的部分。"""
+class QueryDeps(Protocol):
+    """成绩与课表接线共用的类型视图（wiring_score 与 wiring_schedule）。"""
 
     @property
     def _coord(self) -> Coordinator: ...

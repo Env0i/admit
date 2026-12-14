@@ -19,6 +19,7 @@
 | `second-classroom-report.json` | `POST /dr/api/rjySjcj/detail` 返回的 `data`（二课成绩单：分类得分、分类结果、总评） | 2026-11-29，本次运行观测（已登录学生端会话打开二课成绩单） |
 | `second-classroom-score-items.json` | `POST /dr/api/rjySjcj/listScoreSituation` 返回的 `data`（加分/减分明细） | 2026-11-29，同上（素质画像页） |
 | `term-list.json` | `POST /dr/api/upms/term/select/list` 返回的学期数组 | 2026-11-29，同上 |
+| `schedule-week.json` | 学校课表服务按学号与周次查一周（GET，不带登录凭据；地址与路径不入库） | 2026-12-14，用户提供的脱敏回包与字段口径（决策 023） |
 | `my-activity-list.json` | `POST /dr/api/rjyHdCyr/listMyActivity` 返回的 `data`（我的活动与得分，分页） | 2026-11-30 真实回包确认外壳与 7 个字段；待认定形状待补 |
 
 ### 原始 vs 映射后

@@ -9,7 +9,9 @@
 """
 from __future__ import annotations
 
+import datetime as _dt
 from collections.abc import Callable
+from typing import Any
 
 
 # lab 与 career 报名同时开放，但举办时段重叠；workshop 同批开放却不重叠。
@@ -179,3 +181,20 @@ def demo_score() -> dict[str, object]:
             {"name": "学术诚信专题报告", "type": "思想成长", "date": "11-02", "points": 1.0},
         ],
     }
+
+
+# 演示课表：形状与学校课表接口一致（决策 023），课程名、教室、教师都是示意。
+_DEMO_WEEK = [
+    ("高等数学", 1, "1-3", "示例工程学院教学A101", "王某某"), ("大学英语", 1, "5-7", "教学B203", "李某"),
+    ("程序设计基础", 2, "3-5", "实训B202", "欧阳某某"), ("思想道德与法治", 2, "7-9", "教学A305", "*"),
+    ("高等数学", 3, "1-3", "示例工程学院教学A101", "王某某"), ("大学英语", 4, "3-5", "教学B203", "李某"),
+    ("数据库实验", 4, "7-11", "实训B204", "赵某,钱某"), ("体育", 5, "5-7", "体育馆", ""),
+]
+
+
+def demo_schedule() -> dict[str, Any]:
+    """演示课表：本周第 15 周与下周两份学校原样回包；today 只在时钟不可用时兜底。"""
+    rows = [{"kcmc": n, "xq": d, "jc": jc, "skdd": room, "jsxm": t} for n, d, jc, room, t in _DEMO_WEEK]
+    return {"today": _dt.date(2026, 12, 14), "current_week": 15,
+            "weeks": {"15": {"jxbid": "2026-2027-1-000000000000", "week": 15, "list": rows},
+                      "16": {"jxbid": "2026-2027-1-000000000000", "week": 16, "list": rows[:-1]}}}

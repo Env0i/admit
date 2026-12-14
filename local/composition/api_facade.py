@@ -71,6 +71,13 @@ class ApiFacade(ApiServices):
         """我的二课：只读查询本人成绩与活动得分，结果只在本次运行里显示。"""
         return self._score.query(term)
 
+    # ---------- 课表 ----------
+    def schedule_cached(self) -> dict:
+        return self._schedule.cached()
+
+    def schedule_query(self, weeks: list | None = None) -> dict:
+        return self._schedule.query(weeks)
+
     # ---------- 报名结果回写 ----------
     # 学校列表短暂滞后是常态：报名成功后立即刷新仍可能拿到 signed=false。
     # 已确认成功在这段窗口内不被撤销；超过窗口仍为 false 时以学校列表为最终权威

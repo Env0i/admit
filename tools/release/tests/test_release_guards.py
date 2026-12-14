@@ -318,5 +318,30 @@ class ComponentBuildBundleGuardTests(unittest.TestCase):
                             f"第 {idx + 1} 条 PyInstaller 命令漏收 {siblings}: {cmd}")
 
 
+class TimetableBuildInjectionTests(unittest.TestCase):
+    """课表地址（决策 023）只来自构建环境 TIMETABLE_URL：可选，缺了或不像地址都不挡发布。"""
+
+    def test_timetable_url_is_optional_and_http_only(self):
+        guards = load_guards()
+        cases = [("", ""), ("ftp://x.example.invalid/a", ""), ("https://tt.example.invalid/api/s",
+                                                                 "https://tt.example.invalid/api/s")]
+        for value, want in cases:
+            with self.subTest(value=value), mock.patch.dict(os.environ, {"TIMETABLE_URL": value}), \
+                    contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(guards.timetable_url_for_build(), want)
+                self.assertNotIn("tt.example.invalid", out.getvalue(), "地址不打印")
+
+    def test_site_build_module_carries_both_constants(self):
+        release = load_release()
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "_site_build.py"
+            with mock.patch.object(release, "SITE_BUILD_MODULE", target):
+                release.write_site_build("https://s.example.invalid", "https://tt.example.invalid/x")
+            namespace = {}
+            exec(target.read_text(encoding="utf-8"), namespace)
+        self.assertEqual(namespace["BUILD_BASE"], "https://s.example.invalid")
+        self.assertEqual(namespace["BUILD_TIMETABLE"], "https://tt.example.invalid/x")
+
+
 if __name__ == "__main__":
     unittest.main()

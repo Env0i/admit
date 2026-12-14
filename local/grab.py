@@ -1,16 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""校园活动「到点自动报名」—— 本机 Windows 版（单账号，不依赖服务器）。
+"""Admit 本机版 worker：登录、活动列表、报名、取消、成绩与课表查询的一次性子命令。
 
-用途：
-    在报名开放瞬间自动点「立即报名 → 确定」，避免手速不够被抢光。
-
-安全边界：
-    - 只操作本机 data/session.json 里那一个账号，不代他人报名；
-    - 密码不落盘：登录是在弹出的真实浏览器窗口里由你手动输入（含验证码），
-      脚本只在登录成功后保存 cookie + localStorage（等价于浏览器"保持登录"）；
-    - 日志不记录 token、姓名、学号、密码、验证码；
-    - 只对传入的单个 activity-id 动作，不批量扫活动、不做任何超出报名的操作。
+安全边界：只操作本机登录态里那一个账号，不代他人报名、不批量扫活动；日志不记录 token、姓名、学号、密码、验证码。
 
 @author Env0i
 """
@@ -28,7 +20,7 @@ from types import SimpleNamespace
 
 # 站点根地址来自 site_target：本机从 config.json 的 site.base 读真实域名，
 # 仓库里只留占位值（公开树不含真实域名）
-from infrastructure.school.site_target import BASE_URL as BASE, CONFIGURED as SITE_CONFIGURED
+from infrastructure.school.site_target import BASE_URL as BASE, CONFIGURED as SITE_CONFIGURED, TIMETABLE_URL
 from infrastructure.school.site_target import CONFIG_MESSAGE as SITE_CONFIG_MESSAGE
 
 API = BASE + "/dr/api"
@@ -45,7 +37,7 @@ from infrastructure.stores.runtime_paths import CREDENTIAL_FILE, LOG_FILE, LOG_L
 from infrastructure.stores.prefs_store import PrefsLockTimeout, acquire_file_lock, release_file_lock  # noqa: F401
 from infrastructure.stores import credential_store, login_session_store
 from application.signup import signup_outcome, signup_policy, signup_run, signup_target
-from application.worker import (worker_activity_list, worker_auth, worker_cancel,
+from application.worker import (worker_activity_list, worker_auth, worker_cancel, worker_schedule,
                                 worker_clock, worker_login, worker_runtime, worker_score)
 from domain.signup import retry_window, signup_reply
 from domain.signup.cancel_rules import sanitize_message as sanitize_school_message
@@ -57,7 +49,7 @@ from domain.signup.signup_reply import (
     classify_signup_reply, stop_reason_label)
 from domain.worker import worker_lines
 from domain.worker.log_events import format_event_line
-from infrastructure.school import activity_queries, school_http, score_queries
+from infrastructure.school import activity_queries, school_http, schedule_queries, score_queries
 from infrastructure.worker import worker_log
 from infrastructure.clock.time_contract import (
     BudgetExhausted, RetryBudget, configure_time_source, default_now,
@@ -486,6 +478,13 @@ def cmd_score(args):
         post=_post, log=log, stdout_to_stderr=_stdout_to_stderr, saved_account=lambda: credential_store.read_stored_username(CREDENTIAL_FILE))
 
 
+def cmd_schedule(args):
+    """课表子命令薄转发：学号取法、查询与输出都在 application/worker/worker_schedule。"""
+    return worker_schedule.run_schedule(
+        args, url=TIMETABLE_URL, log=log, stdout_to_stderr=_stdout_to_stderr, load_session=lambda: read_json(SESSION_FILE, {}) or {}, fetch_week=lambda url, xh, week: schedule_queries.fetch_week(url, xh, week, open_fn=_school_open),
+        saved_account=lambda: credential_store.read_stored_username(CREDENTIAL_FILE), probe_student_no=lambda: score_queries.fetch_student_no(_post) if SITE_CONFIGURED and check_token()[0] else "")
+
+
 def candidates(acts, now=None):
     """可抢的活动筛选转发；编排在 signup_target。"""
     return signup_target.candidates(
@@ -738,13 +737,14 @@ def main():
     p.set_defaults(func=cmd_cancel)
 
     worker_score.add_score_parser(sub, cmd_score)
+    worker_schedule.add_schedule_parser(sub, cmd_schedule)
     worker_runtime.add_grab_parser(sub, cmd_grab)
 
     p = sub.add_parser("selftest", help="自检浏览器与网络")
     p.set_defaults(func=cmd_selftest)
 
     args = ap.parse_args()
-    if not SITE_CONFIGURED and args.cmd != "cancel":
+    if not SITE_CONFIGURED and args.cmd not in ("cancel", "schedule"):
         print("[X] %s" % SITE_CONFIG_MESSAGE)
         return 2
     if args.cmd in ("check", "list", "cancel"):

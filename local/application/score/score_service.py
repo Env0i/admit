@@ -9,13 +9,13 @@
 """
 from __future__ import annotations
 
-import json
 import threading
 from collections.abc import Callable
 from typing import Any, TypedDict
 
 from application.ports import EventEmitPort
 from domain.common.errors import ERR_BUSY, ERR_CLOSING
+from domain.worker import worker_lines
 
 
 class ScorePorts(TypedDict):
@@ -95,16 +95,4 @@ class ScoreService:
 
 def _parse_output(res):
     """worker stdout 的最后一行 JSON 就是协议；解析不了也给人话。"""
-    stdout = str((res or {}).get("stdout") or "")
-    for line in reversed(stdout.splitlines()):
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            data = json.loads(line)
-        except ValueError:
-            break
-        if isinstance(data, dict) and "ok" in data:
-            return data
-        break
-    return {"ok": False, "error": "worker", "text": "成绩查询没有返回可用的结果，稍后再试"}
+    return worker_lines.json_result((res or {}).get("stdout") or "", "成绩查询没有返回可用的结果，稍后再试")

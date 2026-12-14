@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>课表：本人周课表与撞课提示</title>
+<!-- 静态画板：决策 023 的原型，假数据（课程名、教室、活动都是示意；第 15 周 = 2026-12-14 至 12-20）。
+     设计意图：课表画成一张「运行图」——一天一条轨道，时间从左往右走（08:00–21:00，线性刻度），
+     课是轨道上沿安静的灰块，活动是和产品标志同款的缺口票签，排在课的下面、按需要分行；
+     票签和课叠住的那一段画红色斜纹。头部沿用「我的二课」的深色点阵底，周次用同一套琥珀灯珠数字。
+     2026-12-14 agy 审稿后修订：窄窗口横向滚动、活动分行、课跨饭点拆段、没查过的周给提示、各状态保留关闭与周次。 -->
+<style>
+@font-face{font-family:"Inter";src:url("fonts/InterVariable.woff2") format("woff2");font-weight:100 900}
+@font-face{font-family:"Smiley Sans";src:url("fonts/SmileySans-Oblique.ttf.woff2") format("woff2");font-weight:400}
+:root{--hall:#e8ecef;--paper:#fff;--paper-2:#f4f6f8;--ink:#1a1f24;--ink-2:#4e5964;--ink-3:#616c76;--line:#dde3e8;--line-2:#c5cdd4;
+--blue:#1e5a8c;--blue-tint:#e3edf6;--board:#121513;--board-2:#1b201c;--board-line:#2c332e;--board-line-2:#4b544d;--on-board:#ecefea;--on-board-2:#a7afa9;
+--amber:#ffb020;--ok:#146c43;--bad:#b03a2c;--bad-on-board:#ff8f7d;--warn:#8f5600;--warn-tint:#fff0d4;--now:#c2610f;
+--plan:#4c82b3;--got:#2a8a5b;
+--ui:"Inter","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;--n:"Inter","Microsoft YaHei UI",sans-serif;--title:"Smiley Sans","Microsoft YaHei UI",sans-serif;
+--dots:radial-gradient(circle at 1.5px 1.5px,rgba(255,255,255,.045) 1px,transparent 1.4px) 0 0/6px 6px;
+/* 运行图比例：08:00 为 0，21:00 为 780 分钟。宽窗口铺满时间区；窄于 1100 的窗口时间区最少 900px，横向滚动 */
+--k:1.4308px}
+*{box-sizing:border-box}
+body{margin:0;width:1280px;min-height:2010px;background:var(--hall);color:var(--ink);font:13px/1.5 var(--ui);font-feature-settings:"tnum" 1;-webkit-font-smoothing:antialiased}
+.page{display:grid;grid-template-columns:repeat(3,392px);gap:28px 24px;padding:24px 28px;align-items:start}
+.page>.wide{grid-column:1 / -1}
+.cap{margin:0 0 8px;color:var(--ink-3);font-size:12px;font-weight:600}
+.note{margin:10px 2px 0;color:var(--ink-3);font-size:11px;line-height:1.6}
+
+/* 整页 */
+.sheet{border-radius:12px;overflow:hidden;background:var(--paper);box-shadow:0 24px 64px rgba(17,29,38,.16),0 0 0 1px var(--line)}
+.head{padding:12px 18px 14px;background:var(--dots),var(--board);color:var(--on-board)}
+.hh{display:flex;align-items:center;gap:12px;min-height:36px}
+.hh h2{margin:0;padding-left:10px;border-left:3px solid var(--amber);font:400 20px/1.2 var(--title);letter-spacing:.03em}
+.wk{display:flex;align-items:center;gap:8px;margin-left:12px}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:7px;box-shadow:inset 0 0 0 1px var(--board-line-2);color:var(--on-board)}
+.ib svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib.off{color:var(--board-line-2);box-shadow:inset 0 0 0 1px var(--board-line)}
+.ib.focus{box-shadow:inset 0 0 0 1px var(--board-line-2),0 0 0 2px var(--board),0 0 0 4px var(--amber)}
+.wkn{display:inline-flex;align-items:flex-end;gap:7px;height:36px;padding:0 22px 4px 8px;border-radius:7px;box-shadow:inset 0 0 0 1px var(--board-line-2)}
+.wkn::after{content:"";position:absolute;right:9px;top:13px;width:5px;height:5px;border-right:1.5px solid var(--on-board-2);border-bottom:1.5px solid var(--on-board-2);transform:rotate(45deg)}
+.wkn .u{padding-bottom:1px;color:var(--on-board-2);font-size:12px}
+.range{color:var(--on-board-2);font-size:12px}
+.range b{color:var(--on-board);font:600 12px var(--n)}
+.hr{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--on-board-2);font-size:12px}
+.hb{display:inline-flex;align-items:center;height:30px;padding:0 11px;border-radius:7px;box-shadow:inset 0 0 0 1px var(--board-line-2);color:var(--on-board);font-size:12px;font-weight:600;white-space:nowrap}
+.hb.back{background:var(--board-2)}
+.x{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:7px;color:var(--on-board-2);font-size:18px}
+.sum{margin:10px 0 0;font-size:13px;color:var(--on-board)}
+.sum b{font:700 13px var(--n)}
+.sum .clash{color:var(--bad-on-board)}
+.sum.dim{color:var(--on-board-2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{height:28px;padding:0 10px;border-radius:6px;background:rgba(255,143,125,.12);box-shadow:inset 0 0 0 1px rgba(255,143,125,.5);color:var(--bad-on-board);font-size:12px;line-height:28px}
+/* 灯珠数字 */
+.led{display:inline-flex;gap:5px}
+.led .ch{display:grid;grid-template-columns:repeat(var(--w),4px);grid-auto-rows:4px;gap:2px}
+.led i{width:4px;height:4px;border-radius:1px;background:rgba(255,176,32,.10)}
+.led i.on{background:var(--amber);box-shadow:0 0 4px rgba(255,176,32,.55)}
+.led.dim i.on{background:rgba(255,176,32,.5);box-shadow:none}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wkn{position:relative}
+
+/* 提示条 */
+.bar{display:flex;align-items:center;gap:10px;padding:9px 14px;font-size:12px;line-height:1.5}
+.bar b{font-size:13px}
+.bar.warn{background:var(--warn-tint);color:#5e3a00}
+.bar .hbl{margin-left:auto}
+
+/* 运行图 */
+.chart{padding:8px 18px 12px}
+.axis,.lane{display:grid;grid-template-columns:72px minmax(0,1fr)}
+.axis{height:36px}
+.ax,.tr{position:relative}
+.vp{position:relative;overflow:hidden}
+.ax .h{position:absolute;top:0;transform:translateX(-50%);color:var(--ink-3);font:500 11px var(--n)}
+.ax .h.last{transform:translateX(-100%)}
+.ax .p{position:absolute;top:18px;height:15px;display:flex;align-items:center;justify-content:center;border-radius:3px;background:var(--paper-2);color:var(--ink-2);font:600 11px/1 var(--n)}
+.ax .brk{position:absolute;top:18px;height:15px;color:var(--ink-3);font-size:11px;line-height:15px;text-align:center}
+.ax .p,.ax .brk,.blk,.band,.ovl,.act,.lnk{left:calc(var(--a) * var(--k));width:calc((var(--b) - var(--a)) * var(--k))}
+.ax .h,.now{left:calc(var(--a) * var(--k))}
+.lanes{border-top:1px solid var(--line)}
+.lane{border-bottom:1px solid var(--line)}
+.dl{display:flex;flex-direction:column;justify-content:center;padding-left:2px}
+.dl b{font-size:13px;line-height:1.25}
+.dl small{color:var(--ink-3);font:500 11px var(--n)}
+.lane.today .dl b,.lane.today .dl small{color:var(--blue)}
+.tr{height:calc(var(--t0,50px) + var(--R,1) * 28px)}
+.lane.today .tr{background:rgba(227,237,246,.38)}
+.band{position:absolute;top:0;bottom:0;background:rgba(244,246,248,.85)}
+.lane.thin .tr{height:32px}
+.lane.thin .dl{flex-direction:row;align-items:center;gap:6px}
+.lane.thin .tr{display:flex;align-items:center;padding-left:10px;color:var(--ink-3);font-size:12px}
+/* 课 */
+.blk{position:absolute;top:6px;height:38px;padding:3px 8px;border-radius:6px;background:#e9edf1;box-shadow:inset 0 0 0 1px #cfd7df,inset 3px 0 0 #7d8b98;overflow:hidden}
+.blk b{display:block;overflow:hidden;font-size:12px;font-weight:600;line-height:16px;text-overflow:ellipsis;white-space:nowrap}
+.blk small{display:block;overflow:hidden;color:var(--ink-2);font:500 11px/16px var(--n);text-overflow:ellipsis;white-space:nowrap}
+.blk small span+span{margin-left:8px;font-family:var(--ui)}
+.blk.hot{background:#f6e4e0;box-shadow:inset 0 0 0 1px #e3b3aa,inset 3px 0 0 var(--bad)}
+.blk.hot small{color:#5e231c}
+.blk.hot b{padding-right:38px}
+.blk .tag{position:absolute;top:4px;right:5px;height:16px;padding:0 5px;border-radius:4px;background:var(--bad);color:#fff;font:600 11px/16px var(--ui);font-style:normal;z-index:2}
+.lnk{position:absolute;top:24px;height:0;border-top:1.5px dashed #9aa6b1}
+/* 活动：票签只画时段，名字写在下面；同一天按需要分行 */
+.act{position:absolute;top:calc(var(--t0,50px) + var(--r,0) * 28px);height:26px}
+.tk{position:absolute;left:0;right:0;top:0;height:10px;
+  -webkit-mask:radial-gradient(circle 3px at 0 50%,transparent 2.5px,#000 3px) left/51% 100% no-repeat,radial-gradient(circle 3px at 100% 50%,transparent 2.5px,#000 3px) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 3px at 0 50%,transparent 2.5px,#000 3px) left/51% 100% no-repeat,radial-gradient(circle 3px at 100% 50%,transparent 2.5px,#000 3px) right/51% 100% no-repeat}
+.tk.sel{background:var(--blue)}
+.tk.plan{background:repeating-linear-gradient(-45deg,var(--plan) 0 3px,#a9c6e2 3px 6px)}
+.tk.got{background:var(--got)}
+.act.hit::before{content:"";position:absolute;left:0;right:0;top:-4px;height:2px;border-radius:1px;background:var(--bad)}
+.act.cut-r .tk{-webkit-mask:radial-gradient(circle 3px at 0 50%,transparent 2.5px,#000 3px) left/100% 100% no-repeat;mask:radial-gradient(circle 3px at 0 50%,transparent 2.5px,#000 3px) left/100% 100% no-repeat}
+.act.cut-l .tk{-webkit-mask:radial-gradient(circle 3px at 100% 50%,transparent 2.5px,#000 3px) right/100% 100% no-repeat;mask:radial-gradient(circle 3px at 100% 50%,transparent 2.5px,#000 3px) right/100% 100% no-repeat}
+.tn{position:absolute;top:11px;left:0;max-width:360px;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:600;line-height:15px;white-space:nowrap}
+.tn.end{left:auto;right:0}
+.tn em{margin-left:6px;font-style:normal;font-weight:500;font-family:var(--n);color:var(--ink-3)}
+.tn.sel{color:var(--blue)}.tn.plan{color:var(--blue)}.tn.got{color:var(--ok)}.tn.hit{color:var(--bad)}
+.tn .ok{display:inline-block;width:12px;height:12px;margin-right:3px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tn .edge{margin-right:3px;color:var(--ink-3);font-weight:500}
+/* 重叠的那一段：只画在课块上，最窄 8px；票签那头由红色上划线标出 */
+.ovl{position:absolute;top:6px;height:38px;z-index:1;min-width:8px;border-radius:4px;background:repeating-linear-gradient(-45deg,rgba(176,58,44,.26) 0 4px,rgba(176,58,44,.07) 4px 8px);box-shadow:inset 0 0 0 1px rgba(176,58,44,.6)}
+/* 现在 */
+.now{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--now)}
+.now.r span{left:auto;right:4px}
+.now span{position:absolute;top:2px;left:4px;padding:0 4px;border-radius:3px;background:#fde9d6;color:#7a3b06;font:600 11px/16px var(--n);white-space:nowrap}
+
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:10px 18px;border-top:1px solid var(--line);color:var(--ink-2);font-size:12px}
+.key i{display:inline-block;width:22px;height:10px;margin-right:6px;border-radius:3px;vertical-align:-1px}
+.key i.c{background:#e9edf1;box-shadow:inset 0 0 0 1px #cfd7df,inset 3px 0 0 #7d8b98}
+.key i.ch{background:#f6e4e0;box-shadow:inset 0 0 0 1px #e3b3aa,inset 3px 0 0 var(--bad)}
+.key i.s{background:var(--blue)}.key i.p{background:repeating-linear-gradient(-45deg,var(--plan) 0 3px,#a9c6e2 3px 6px)}.key i.g{background:var(--got)}
+.key i.o{background:repeating-linear-gradient(-45deg,rgba(176,58,44,.3) 0 3px,rgba(176,58,44,.07) 3px 6px);box-shadow:inset 0 0 0 1px rgba(176,58,44,.6)}
+.foot{padding:10px 18px;border-top:1px solid var(--line);background:var(--paper-2);color:var(--ink-2);font-size:12px;line-height:1.6}
+.foot b{color:var(--ink);font-weight:600}
+
+/* 窄窗口：横向滚动，星期列不动 */
+.nar{width:744px}
+.nar .chart{--k:1.1538px}
+.nar .vp .in{position:relative;width:900px;transform:translateX(-264px)}
+.nar .vp::before{content:"";position:absolute;z-index:2;left:0;top:0;bottom:0;width:18px;background:linear-gradient(90deg,var(--paper),rgba(255,255,255,0))}
+.nar .vp::after{content:"";position:absolute;z-index:2;right:0;top:0;bottom:0;width:18px;background:linear-gradient(270deg,var(--paper),rgba(255,255,255,0))}
+.sbar{display:grid;grid-template-columns:72px minmax(0,1fr);margin-top:6px}
+.sbar .t{position:relative;height:6px;border-radius:3px;background:var(--paper-2)}
+.sbar .t i{position:absolute;left:187px;width:449px;top:0;bottom:0;border-radius:3px;background:#b7c1ca}
+
+/* 下排 */
+.top{display:flex;align-items:center;gap:2px;padding:6px 8px;border-radius:10px;background:var(--paper);box-shadow:0 0 0 1px var(--line)}
+.tb{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 9px;border-radius:8px;color:var(--ink);font-size:13px;font-weight:600}
+.tb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tb.on{background:var(--blue-tint);color:var(--blue)}
+.card{margin-top:8px;border-radius:10px;background:var(--paper);box-shadow:0 0 0 1px var(--line)}
+.c1{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}
+.c1 .ck{width:16px;height:16px;border-radius:4px;background:var(--blue);display:inline-flex;align-items:center;justify-content:center}
+.c1 .ck svg{width:11px;height:11px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.c1 b{font-size:14px}
+.c1 .pts{margin-left:auto;height:22px;padding:0 8px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line-2);font:600 12px/22px var(--n)}
+.c2{display:flex;gap:8px;padding:0 12px 6px;color:var(--ink-2);font-size:12px}
+.c2 .tag{height:20px;padding:0 6px;border-radius:5px;box-shadow:inset 0 0 0 1px var(--line-2);font-size:11px;line-height:20px}
+.c3{display:grid;grid-template-columns:1.3fr 1fr;gap:2px 12px;margin:0 12px;padding:6px 10px;border-radius:6px;background:var(--paper-2);color:var(--ink-2);font-size:12px}
+.c3 b{color:var(--ink);font-weight:500}
+.c4{display:flex;align-items:flex-start;gap:7px;margin:6px 12px 12px;padding:6px 10px;border-radius:6px;font-size:12px;line-height:1.5}
+.c4.hit{background:var(--warn-tint);color:#5e3a00}
+.c4.unk{background:var(--paper-2);color:var(--ink-2)}
+.c4 svg{flex:none;width:14px;height:14px;margin-top:2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.c4 a{margin:-4px -6px -4px auto;padding:4px 6px;flex:none;color:var(--blue);font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.pop{padding:12px 14px;border-radius:10px;background:var(--paper);box-shadow:0 12px 32px rgba(17,29,38,.16),0 0 0 1px var(--line);font-size:12px;color:var(--ink-2)}
+.pop b{display:block;color:var(--ink);font-size:14px}
+.pop dl{display:grid;grid-template-columns:3em minmax(0,1fr);gap:3px 10px;margin:8px 0 10px}
+.pop dt{color:var(--ink-3)}.pop dd{margin:0;color:var(--ink)}
+.pop dd.bad{color:var(--bad)}
+.pick{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:10px;border-radius:10px;background:var(--board);box-shadow:0 12px 32px rgba(17,29,38,.2)}
+.pick span{height:30px;border-radius:6px;color:var(--on-board-2);font:600 12px/30px var(--n);text-align:center;box-shadow:inset 0 0 0 1px var(--board-line)}
+.pick span.has{color:var(--on-board);box-shadow:inset 0 0 0 1px var(--board-line-2)}
+.pick span.view{background:var(--amber);color:var(--board);box-shadow:none}
+.pick span.cur{position:relative}.pick span.cur::after{content:"";position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--amber)}
+.pick .lg{grid-column:1 / -1;display:flex;gap:14px;height:auto;margin-top:4px;box-shadow:none;color:var(--on-board-2);font:400 11px/1.5 var(--ui);text-align:left}
+.pick .lg span{height:auto;box-shadow:none;color:inherit;font:inherit}
+.st{margin-top:10px;border-radius:12px;overflow:hidden;background:var(--paper);box-shadow:0 0 0 1px var(--line)}
+.st .head{padding:8px 12px}
+.st .hh h2{flex:none;font-size:18px;white-space:nowrap}
+.st .hh{gap:8px}
+.st .wk{margin-left:6px;gap:6px}
+.st .ib,.st .x{width:28px;height:28px}
+.st .msg{display:flex;align-items:center;gap:12px;padding:11px 14px;font-size:12px;color:var(--ink-2);line-height:1.55}
+.st .msg b{display:block;color:var(--ink);font-size:13px}
+.st .msg .btn{margin-left:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;flex:none;height:30px;padding:0 12px;border:0;border-radius:8px;font:600 12px var(--ui);white-space:nowrap}
+.btn-line{background:var(--paper);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink)}.btn-solid{background:var(--ink);color:#fff}
+.ghost{padding:8px 14px 12px;opacity:.55}
+.ghost .ln{height:18px;margin:6px 0;border-radius:4px;background:var(--paper-2)}
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- ① 宽窗口 -->
+<section class="wide">
+<p class="cap">① 打开「课表」：整页盖住列表和计划栏（Esc 或 × 收起，焦点回到顶栏「课表」）；第 15 周，今天周一 18:07；「下一周」画的是键盘聚焦的样子</p>
+<div class="sheet" role="dialog" aria-modal="true" aria-label="课表">
+  <div class="head">
+    <div class="hh">
+      <h2>课表</h2>
+      <div class="wk">
+        <span class="ib" title="上一周"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span>
+        <span class="wkn" title="选周次"><span class="u">第</span><span class="led" data-led="15" aria-hidden="true"></span><span class="sr">15</span><span class="u">周</span></span>
+        <span class="ib focus" title="下一周"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+        <span class="range"><b>12-14</b> 至 <b>12-20</b>，本周</span>
+      </div>
+      <div class="hr"><span>今天 18:05 更新</span><span class="hb">重新查询</span><span class="x" title="关闭">×</span></div>
+    </div>
+    <p class="sum" aria-live="polite">本周 <b>8</b> 次课，共 <b>18</b> 节。<span class="clash">勾选的「程序设计实验室开放日」和周四第 9–10 节「数据库实验」重叠 19 分钟。</span></p>
+  </div>
+
+  <div class="chart">
+    <div class="axis">
+      <span></span>
+      <div class="ax" aria-hidden="true">
+        <span class="h" style="--a:0">08</span><span class="h" style="--a:60">09</span><span class="h" style="--a:120">10</span><span class="h" style="--a:180">11</span><span class="h" style="--a:240">12</span><span class="h" style="--a:300">13</span><span class="h" style="--a:360">14</span><span class="h" style="--a:420">15</span><span class="h" style="--a:480">16</span><span class="h" style="--a:540">17</span><span class="h" style="--a:600">18</span><span class="h" style="--a:660">19</span><span class="h" style="--a:720">20</span><span class="h last" style="--a:780">21</span>
+        <span class="p" style="--a:20;--b:65">1</span><span class="p" style="--a:75;--b:120">2</span><span class="p" style="--a:140;--b:185">3</span><span class="p" style="--a:195;--b:240">4</span>
+        <span class="brk" style="--a:240;--b:360">午休</span>
+        <span class="p" style="--a:360;--b:405">5</span><span class="p" style="--a:415;--b:460">6</span><span class="p" style="--a:480;--b:525">7</span><span class="p" style="--a:535;--b:580">8</span>
+        <span class="brk" style="--a:580;--b:630">晚饭</span>
+        <span class="p" style="--a:630;--b:675">9</span><span class="p" style="--a:685;--b:730">10</span>
+      </div>
+    </div>
+    <div class="lanes">
+      <div class="lane today">
+        <div class="dl"><b>周一</b><small>12-14 今天</small></div>
+        <div class="tr">
+          <span class="band" style="--a:20;--b:240"></span><span class="band" style="--a:360;--b:580"></span><span class="band" style="--a:630;--b:730"></span>
+          <span class="blk" style="--a:20;--b:120"><b>高等数学</b><small><span>08:20–10:00</span><span>教学A101</span></small></span>
+          <span class="blk" style="--a:360;--b:460"><b>大学英语</b><small><span>14:00–15:40</span><span>教学B203</span></small></span>
+          <span class="now" style="--a:607"><span>现在 18:07</span></span>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="dl"><b>周二</b><small>12-15</small></div>
+        <div class="tr">
+          <span class="band" style="--a:20;--b:240"></span><span class="band" style="--a:360;--b:580"></span><span class="band" style="--a:630;--b:730"></span>
+          <span class="blk" style="--a:140;--b:240"><b>程序设计基础</b><small><span>10:20–12:00</span><span>实训B202</span></small></span>
+          <span class="blk" style="--a:480;--b:580"><b>思想道德与法治</b><small><span>16:00–17:40</span><span>教学A305</span></small></span>
+          <span class="act" style="--a:660;--b:750"><span class="tk got"></span><span class="tn got end"><svg class="ok" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>职业规划讲座<em>19:00–20:30 已报名</em></span></span>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="dl"><b>周三</b><small>12-16</small></div>
+        <div class="tr" style="--R:2">
+          <span class="band" style="--a:20;--b:240"></span><span class="band" style="--a:360;--b:580"></span><span class="band" style="--a:630;--b:730"></span>
+          <span class="blk" style="--a:20;--b:120"><b>高等数学</b><small><span>08:20–10:00</span><span>教学A101</span></small></span>
+          <span class="act" style="--a:390;--b:510;--r:0"><span class="tk plan"></span><span class="tn plan">社区志愿服务日<em>14:30–16:30 计划里</em></span></span>
+          <span class="act" style="--a:520;--b:570;--r:1"><span class="tk sel"></span><span class="tn sel">读书分享会<em>16:40–17:30 已勾选</em></span></span>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="dl"><b>周四</b><small>12-17</small></div>
+        <div class="tr">
+          <span class="band" style="--a:20;--b:240"></span><span class="band" style="--a:360;--b:580"></span><span class="band" style="--a:630;--b:730"></span>
+          <span class="blk" style="--a:140;--b:240"><b>大学英语</b><small><span>10:20–12:00</span><span>教学B203</span></small></span>
+          <span class="blk" style="--a:480;--b:580"><b>数据库实验</b><small><span>16:00–17:40</span><span>实训B204</span></small></span>
+          <span class="lnk" style="--a:580;--b:630"></span>
+          <span class="blk hot" style="--a:630;--b:730"><b>数据库实验（续）</b><small><span>18:30–20:10</span></small><i class="tag">撞课</i></span>
+          <span class="ovl" style="--a:711;--b:730" aria-hidden="true"></span>
+          <span class="act hit" style="--a:711;--b:771"><span class="tk sel"></span><span class="tn hit end">撞课：程序设计实验室开放日<em>19:51–20:51 已勾选</em></span></span>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="dl"><b>周五</b><small>12-18</small></div>
+        <div class="tr">
+          <span class="band" style="--a:20;--b:240"></span><span class="band" style="--a:360;--b:580"></span><span class="band" style="--a:630;--b:730"></span>
+          <span class="blk" style="--a:360;--b:460"><b>体育</b><small><span>14:00–15:40</span><span>体育馆</span></small></span>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="dl"><b>周六</b><small>12-19</small></div>
+        <div class="tr" style="--R:2;--t0:10px">
+          <span class="act cut-l" style="--a:0;--b:30;--r:0"><span class="tk got"></span><span class="tn got"><span class="edge">‹</span><svg class="ok" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>晨跑打卡<em>07:00–08:30 已报名</em></span></span>
+          <span class="act" style="--a:90;--b:210;--r:1"><span class="tk plan"></span><span class="tn plan">校园开放日引导<em>09:30–11:30 计划里</em></span></span>
+        </div>
+      </div>
+      <div class="lane thin"><div class="dl"><b>周日</b><small>12-20</small></div><div class="tr">没课，也没有活动</div></div>
+    </div>
+  </div>
+  <div class="key"><span><i class="c"></i>课</span><span><i class="ch"></i>撞课的课</span><span><i class="s"></i>已勾选</span><span><i class="p"></i>计划里</span><span><i class="g"></i>已报名（名字前带对勾）</span><span><i class="o"></i>重叠的那一段</span></div>
+  <div class="foot"><b>撞课只提醒，不拦你勾选；按规则自动加入不看课表。</b>节次按学校作息，第 1 节 08:20 开始，第 10 节 20:10 结束；跨午休、晚饭的课分两段画，饭点不算撞课。课表按你的学号向学校查，存在这台电脑上；调课以学校为准。</div>
+</div>
+<p class="note">课块第二行写钟点和教室（钟点比节次好对照活动时间）；完整课名、节次和「王老师」在悬停或 Tab 聚焦课块时弹出；教师只存姓、不存名。票签只画时段，名字写在下面；同一天的票签按「时段或名字」谁长占位，放不下就另起一行，轨道跟着加高。8 点前、21 点后的活动钉在轨道边上，名字前加 ‹ 或 ›，钟点照实写；跨天的活动在每一天各画一段。<br>
+状态不只靠颜色：已勾选是实心蓝，计划里是斜纹，已报名名字前有对勾；撞课的票签保留原状态、外加红框，撞课的课块右上角写「撞课」。重叠的那一段只在课块上画斜纹，票签那头用一道红色上划线标出，活动被挤到第二行也不用跨行画。重叠不到 6 分钟也至少画 8px。一场活动撞了同一天两节以上的课时写「和周四「数据库实验」等 2 节课重叠 N 分钟」。同一时段有两门课（重修、单双周）时课块上下叠两行。<br>
+周六、周日只在既没课也没活动时收成细条。看别的周时不画「今天」底色和「现在」竖线，「本周」换成「回到本周」按钮；打开时先画本机存的，后台静默更新正在看的那一周，更新完头部时刻跟着变；打开过一次以后程序开着时每 6 小时更新本周和下周。现在早于 08:00 或晚于 21:00 时不画竖线；19:30 以后「现在」小签挪到竖线左边。<br>实现时按钮都用 button，浅底上的焦点框用蓝色，深底上用琥珀色；票签、斜纹、灯珠对读屏隐藏，另给每天一段文字（几节课、哪场活动、撞没撞）。</p>
+</section>
+
+<!-- ② 窄窗口 -->
+<section class="wide">
+<p class="cap">② 窗口窄于 1100（半屏 960、768）：时间区最少 900px，横向滚动，星期列不动；打开时自动滚到第一处撞课，没有就滚到现在</p>
+<div class="sheet nar">
+  <div class="head">
+    <div class="hh">
+      <h2>课表</h2>
+      <div class="wk">
+        <span class="ib"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span>
+        <span class="wkn"><span class="u">第</span><span class="led" data-led="15" aria-hidden="true"></span><span class="u">周</span></span>
+        <span class="ib"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>
+      </div>
+      <div class="hr"><span class="hb">重新查询</span><span class="x">×</span></div>
+    </div>
+    <p class="sum">12-14 至 12-20，本周 <b>8</b> 次课。<span class="clash">「程序设计实验室开放日」和周四「数据库实验」重叠 19 分钟。</span></p>
+  </div>
+  <div class="chart">
+    <div class="axis">
+      <span></span>
+      <div class="vp"><div class="in ax">
+        <span class="h" style="--a:240">12</span><span class="h" style="--a:300">13</span><span class="h" style="--a:360">14</span><span class="h" style="--a:420">15</span><span class="h" style="--a:480">16</span><span class="h" style="--a:540">17</span><span class="h" style="--a:600">18</span><span class="h" style="--a:660">19</span><span class="h" style="--a:720">20</span><span class="h last" style="--a:780">21</span>
+        <span class="p" style="--a:195;--b:240">4</span><span class="brk" style="--a:240;--b:360">午休</span><span class="p" style="--a:360;--b:405">5</span><span class="p" style="--a:415;--b:460">6</span><span class="p" style="--a:480;--b:525">7</span><span class="p" style="--a:535;--b:580">8</span><span class="brk" style="--a:580;--b:630">晚饭</span><span class="p" style="--a:630;--b:675">9</span><span class="p" style="--a:685;--b:730">10</span>
+      </div></div>
+    </div>
+    <div class="lanes">
+      <div class="lane today"><div class="dl"><b>周一</b><small>今天</small></div><div class="vp"><div class="in tr">
+        <span class="band" style="--a:20;--b:240"></span><span class="band" style="--a:360;--b:580"></span><span class="band" style="--a:630;--b:730"></span>
+        <span class="blk" style="--a:360;--b:460"><b>大学英语</b><small><span>14:00–15:40</span></small></span>
+        <span class="now" style="--a:607"><span>现在 18:07</span></span></div></div></div>
+      <div class="lane"><div class="dl"><b>周二</b><small>12-15</small></div><div class="vp"><div class="in tr">
+        <span class="band" style="--a:20;--b:240"></span><span class="band" style="--a:360;--b:580"></span><span class="band" style="--a:630;--b:730"></span>
+        <span class="blk" style="--a:140;--b:240"><b>程序设计基础</b><small><span>10:20–12:00</span></small></span>
+        <span class="blk" style="--a:480;--b:580"><b>思想道德与法治</b><small><span>16:00–17:40</span></small></span>
+        <span class="act" style="--a:660;--b:750"><span class="tk got"></span><span class="tn got end"><svg class="ok" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>职业规划讲座<em>19:00–20:30</em></span></span></div></div></div>
+      <div class="lane"><div class="dl"><b>周四</b><small>12-17</small></div><div class="vp"><div class="in tr">
+        <span class="band" style="--a:20;--b:240"></span><span class="band" style="--a:360;--b:580"></span><span class="band" style="--a:630;--b:730"></span>
+        <span class="blk" style="--a:140;--b:240"><b>大学英语</b><small><span>10:20–12:00</span></small></span>
+        <span class="blk" style="--a:480;--b:580"><b>数据库实验</b><small><span>16:00–17:40</span></small></span>
+        <span class="lnk" style="--a:580;--b:630"></span>
+        <span class="blk hot" style="--a:630;--b:730"><b>数据库实验（续）</b><small><span>18:30–20:10</span></small><i class="tag">撞课</i></span>
+        <span class="ovl" style="--a:711;--b:730" aria-hidden="true"></span>
+        <span class="act hit" style="--a:711;--b:771"><span class="tk sel"></span><span class="tn hit end">撞课：程序设计实验室开放日<em>19:51–20:51</em></span></span></div></div></div>
+    </div>
+    <div class="sbar"><span></span><div class="t"><i></i></div></div>
+  </div>
+</div>
+<p class="note">窄窗口里课块第二行只写钟点，教室收进悬停或聚焦弹出的小卡；左边缘的渐隐提示还能往左滚。只画周一、周二、周四三条，其余同 ①。实现时整张图放进一个横向滚动容器，星期列用 sticky 固定。</p>
+</section>
+
+<!-- ③ 入口与卡片 -->
+<section>
+<p class="cap">③ 顶栏入口：「我的二课」右边；中档写「课表」两个字</p>
+<div class="top">
+  <span class="tb"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg>刷新</span>
+  <span class="tb"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>我的二课</span>
+  <span class="tb on"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>课表</span>
+  <span class="tb"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>设置</span>
+</div>
+
+<p class="cap" style="margin-top:18px">④ 时刻表卡片第四行：撞课写清撞哪节、几分钟</p>
+<div class="card">
+  <div class="c1"><span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><b>程序设计实验室开放日</b><span class="pts">4 分</span></div>
+  <div class="c2"><span>实践学习</span><span class="tag">预报名</span><span>12-17 19:51 截止</span></div>
+  <div class="c3"><span>举办 <b>12-17 19:51–20:51</b></span><span>地点 <b>实训楼 3 层</b></span></div>
+  <div class="c4 hit"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg><span>和周四第 9–10 节「数据库实验」重叠 19 分钟</span><a>看课表</a></div>
+</div>
+<div class="card">
+  <div class="c1"><span class="ck"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><b>冬季长跑接力</b><span class="pts">2 分</span></div>
+  <div class="c3" style="margin-top:4px"><span>举办 <b>12-29 15:00–17:00</b></span><span>地点 <b>田径场</b></span></div>
+  <div class="c4 unk"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16"/></svg><span>第 17 周的课表还没查过</span><a>查课表</a></div>
+</div>
+<p class="note">卡片只用这台电脑上已存的课表来判断，不为这一行去问学校；勾选了、但那一周还没查过时写灰色一行。「看课表」「查课表」都直接打开活动所在的那一周，并滚到那一天。一周都没查过、还算不出第几周时写「课表还没查过」。</p>
+</section>
+
+<section>
+<p class="cap">⑤ 点票签：小卡写全，能回到列表</p>
+<div class="pop">
+  <b>程序设计实验室开放日</b>
+  <dl><dt>时间</dt><dd>12-17 周四 19:51–20:51</dd><dt>状态</dt><dd>已勾选，还没进计划</dd><dt>撞课</dt><dd class="bad">第 9–10 节「数据库实验」18:30–20:10，重叠 19 分钟（19:51–20:10）</dd></dl>
+  <span class="btn btn-line">在列表里找到它</span>
+</div>
+<p class="note">「在列表里找到它」收起课表、滚到这张卡并闪一下。点课块弹同样的小卡：课名、钟点与节次、教室、「王老师」。这场被筛选挡住时先清掉筛选再定位；列表里已经没有这场时按钮变灰，写「列表里已没有这场」。</p>
+
+<p class="cap" style="margin-top:18px">⑥ 点周次数字：选第几周（正在看第 18 周，本周是第 15 周）</p>
+<div class="pick" aria-label="选周次">
+  <span class="has">1</span><span class="has">2</span><span class="has">3</span><span class="has">4</span><span class="has">5</span><span class="has">6</span><span class="has">7</span><span class="has">8</span>
+  <span class="has">9</span><span class="has">10</span><span class="has">11</span><span class="has">12</span><span class="has">13</span><span class="has">14</span><span class="has cur">15</span><span class="has">16</span>
+  <span>17</span><span class="view">18</span><span>19</span><span>20</span><span>21</span><span>22</span>
+  <span class="lg"><span>亮框：这台电脑上存过</span><span>下面带点：本周</span><span>琥珀底：正在看</span></span>
+</div>
+<p class="note">键盘左右键切上一周、下一周；第 1 周、第 22 周时对应的箭头变灰但不消失，数字不挪位。</p>
+
+<p class="cap" style="margin-top:18px">⑦ 撞了 2 场以上：头部第二行换成计数和小签</p>
+<div class="st" style="margin-top:0"><div class="head">
+  <p class="sum" style="margin:0">本周 <b>8</b> 次课。<span class="clash">有 <b>2</b> 场活动撞课，点一下跳到那一天：</span></p>
+  <div class="chips"><span class="chip">周三 社区志愿服务日，30 分钟</span><span class="chip">周四 程序设计实验室开放日，19 分钟</span></div>
+</div></div>
+</section>
+
+<section>
+<p class="cap">⑧ 其他状态（同一页；关闭和周次一直都在）</p>
+<div class="st" style="margin-top:0"><div class="head"><div class="hh"><h2>课表</h2><div class="hr"><span class="x">×</span></div></div></div>
+  <div class="msg"><span><b>还不知道你的学号</b>课表按学号查。先在顶栏登录一次，或在设置里保存账号。</span><span class="btn btn-solid">登录</span></div></div>
+<div class="st"><div class="head"><div class="hh"><h2>课表</h2><div class="wk"><span class="ib off"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span><span class="wkn"><span class="u">第</span><span class="led dim" data-led="15" aria-hidden="true"></span><span class="u">周</span></span><span class="ib off"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div><div class="hr"><span>正在查…</span><span class="x">×</span></div></div></div>
+  <div class="ghost"><div class="ln" style="width:92%"></div><div class="ln" style="width:70%"></div><div class="ln" style="width:84%"></div></div></div>
+<div class="st"><div class="head"><div class="hh"><h2>课表</h2><div class="wk"><span class="ib"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span><span class="wkn"><span class="u">第</span><span class="led" data-led="15" aria-hidden="true"></span><span class="u">周</span></span><span class="ib"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div><div class="hr"><span class="x">×</span></div></div></div>
+  <div class="bar warn"><span><b>学校课表这会儿连不上</b><br>下面是 12-13 21:40 查到的，之后的调课可能没跟上。</span><span class="btn btn-line hbl">重新查询</span></div></div>
+<div class="st"><div class="head"><div class="hh"><h2>课表</h2><div class="wk"><span class="ib"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span><span class="wkn"><span class="u">第</span><span class="led" data-led="16" aria-hidden="true"></span><span class="u">周</span></span><span class="ib"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span><span class="hb back">回到本周</span></div><div class="hr"><span class="x">×</span></div></div></div>
+  <div class="msg"><span><b>第 16 周的课表还没查到</b>学校这会儿连不上，这台电脑上也没存过这一周。</span><span class="btn btn-line">重新查询</span></div></div>
+<div class="st"><div class="head"><div class="hh"><h2>课表</h2><div class="wk"><span class="ib"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span><span class="wkn"><span class="u">第</span><span class="led" data-led="15" aria-hidden="true"></span><span class="u">周</span></span><span class="ib"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></div><div class="hr"><span class="x">×</span></div></div></div>
+  <div class="bar warn"><span><b>快开抢了，先不查</b><br>计划里有场次离开放不到 5 分钟，这一批报完再查；下面是上次查到的。这一周没存过时只写前一句。</span></div></div>
+<div class="st"><div class="head"><div class="hh"><h2>课表</h2><div class="wk"><span class="ib"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></span><span class="wkn"><span class="u">第</span><span class="led" data-led="18" aria-hidden="true"></span><span class="u">周</span></span><span class="ib"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span><span class="hb back">回到本周</span></div><div class="hr"><span class="x">×</span></div></div>
+  <p class="sum dim" style="margin-top:6px">01-11 至 01-17，这一周没课。</p></div>
+  <div class="msg"><span>这一周没课，也没有勾选、计划里或报了名的活动。</span></div></div>
+<div class="st"><div class="head"><div class="hh"><h2>课表</h2><div class="hr"><span class="x">×</span></div></div></div>
+  <div class="msg"><span><b>这个版本没带学校课表的地址</b>课表和撞课提示都用不了，报名不受影响；等下个版本。</span></div></div>
+<p class="note">登录失效不影响查课表：课表只要学号，学号从本机登录记录或保存的账号里取；两样都没有、也问不到学校时才显示第一种。课表按学号分开存，换了账号不会看到别人的课表。</p>
+</section>
+
+</div>
+<script>
+// 5×7 点阵：与「我的二课」、计划栏倒计时同一种灯珠；只画数字。
+const G={"0":["01110","10001","10011","10101","11001","10001","01110"],"1":["00100","01100","00100","00100","00100","00100","01110"],"2":["01110","10001","00001","00010","00100","01000","11111"],"3":["11111","00010","00100","00010","00001","10001","01110"],"4":["00010","00110","01010","10010","11111","00010","00010"],"5":["11111","10000","11110","00001","00001","10001","01110"],"6":["00110","01000","10000","11110","10001","10001","01110"],"7":["11111","00001","00010","00100","01000","01000","01000"],"8":["01110","10001","10001","01110","10001","10001","01110"],"9":["01110","10001","10001","01111","00001","00010","01100"]};
+document.querySelectorAll("[data-led]").forEach((el)=>{
+  for(const c of el.dataset.led){const g=G[c];if(!g)continue;const ch=document.createElement("span");ch.className="ch";ch.style.setProperty("--w",g[0].length);
+    g.forEach((row)=>{for(const b of row){const i=document.createElement("i");if(b==="1")i.className="on";ch.appendChild(i);}});el.appendChild(ch);}
+});
+</script>
+</body></html>
