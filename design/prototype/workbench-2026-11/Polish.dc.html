@@ -34,19 +34,19 @@ td.n{font-family:var(--font-num);color:var(--ink-2);white-space:nowrap}
 .btn-line{background:var(--paper);box-shadow:inset 0 0 0 1px var(--line-2)}.btn-line.h{background:var(--paper-2);box-shadow:inset 0 0 0 1px #a9b3bc}.btn-line.a{background:#e9edf1;box-shadow:inset 0 0 0 1px #a9b3bc,inset 0 1px 2px rgba(17,29,38,.08)}
 .btn-ghost.h{background:rgba(26,31,36,.07)}.btn-ghost.a{background:rgba(26,31,36,.12)}
 .btn-danger{background:var(--bad);color:#fff}.btn-danger.h{background:#9a2a20}.btn-danger.a{background:#82231b}
-.f{outline:2px solid var(--blue);outline-offset:2px}
-.d{opacity:.45;cursor:not-allowed}
+.f{outline:2px solid var(--ink);outline-offset:2px}
+.d{cursor:not-allowed}.btn.d{background:var(--paper-2);color:var(--ink-3);box-shadow:inset 0 0 0 1px var(--line)}.bb.d{color:#7e8781}
 .dark{padding:14px;border-radius:var(--r-lg);background:var(--board);color:var(--on-board)}
 .bb{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 16px;border:0;border-radius:var(--r-md);font:700 14px/1 var(--font-ui)}
-.bb-p{background:var(--amber);color:#1a1405}.bb-p.h{background:#ffbe45}.bb-p.a{background:#eea213;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}.bb-p.d{opacity:1;background:var(--amber-dim);color:rgba(26,20,5,.55)}
+.bb-p{background:var(--amber);color:#1a1405}.bb-p.h{background:#ffbe45}.bb-p.a{background:#eea213;box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}.bb-p.d{opacity:1;background:transparent;color:#a7afa9;box-shadow:inset 0 0 0 1px #4b544d}
 .bb-g{background:transparent;color:var(--on-board);box-shadow:inset 0 0 0 1px var(--board-line-2)}.bb-g.h{background:rgba(255,255,255,.07)}.bb-g.a{background:rgba(255,255,255,.12)}
-.bb.f{outline-color:var(--amber)}
+.bb.f{outline-color:#fff}
 .state{display:grid;grid-template-columns:96px repeat(5,1fr);gap:10px;align-items:center}
 .state>b{color:var(--ink-3);font-size:11px;font-weight:600}
 .state>span{color:var(--ink-3);font-size:11px;text-align:center}
 .dark .state>b,.dark .state>span{color:var(--on-board-2)}
 .in{width:100%;height:36px;padding:0 10px;border:0;border-radius:var(--r-sm);background:var(--paper);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink);font:13px var(--font-ui)}
-.in.h{box-shadow:inset 0 0 0 1px #a9b3bc}.in.fo{box-shadow:inset 0 0 0 1px var(--blue),0 0 0 3px rgba(30,90,140,.18)}.in.er{box-shadow:inset 0 0 0 1px var(--bad),0 0 0 3px rgba(182,50,39,.14)}
+.in.h{box-shadow:inset 0 0 0 1px #a9b3bc}.in.fo{box-shadow:inset 0 0 0 1px var(--ink),0 0 0 3px rgba(26,31,36,.14)}.in.er{box-shadow:inset 0 0 0 1px var(--bad),0 0 0 3px rgba(182,50,39,.14)}
 .sel{position:relative;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 28px 0 10px;border-radius:var(--r-sm);background:var(--paper);box-shadow:inset 0 0 0 1px var(--line-2);font-size:12px;white-space:nowrap}
 .sel small{color:var(--ink-3);font-size:11px}
 .sel::after{content:"";position:absolute;right:11px;top:10px;width:5px;height:5px;border-right:1.5px solid var(--ink-2);border-bottom:1.5px solid var(--ink-2);transform:rotate(45deg)}
@@ -118,7 +118,7 @@ td.n{font-family:var(--font-num);color:var(--ink-2);white-space:nowrap}
 </section>
 
 <section class="sec wide">
-<h2>按钮：五种状态</h2><p class="why">现在只有悬停，没有“按下去”的反馈（整份样式只有 1 条按下规则）。按下统一再深一级并带一点内阴影；焦点框跟随按钮自身圆角，不再固定 6px。</p>
+<h2>按钮：五种状态</h2><p class="why">现在只有悬停，没有“按下去”的反馈（整份样式只有 1 条按下规则）。按下统一再深一级并带一点内阴影；焦点框跟随按钮自身圆角，不再固定 6px；浅底用墨色、深底用白色。不能点的按钮不再整体变淡：浅色按钮改浅灰底灰字，深色面板主按钮改透明底灰描边。</p>
 <div class="state">
 <b></b><span>静止</span><span>悬停</span><span>按下</span><span>键盘焦点</span><span>不能点</span>
 <b>主按钮</b><button class="btn btn-solid">保存到本机</button><button class="btn btn-solid h">保存到本机</button><button class="btn btn-solid a">保存到本机</button><button class="btn btn-solid f">保存到本机</button><button class="btn btn-solid d">保存到本机</button>
@@ -135,7 +135,7 @@ td.n{font-family:var(--font-num);color:var(--ink-2);white-space:nowrap}
 </section>
 
 <section class="sec">
-<h2>输入与下拉</h2><p class="why">输入框聚焦：描边变蓝加 3px 淡蓝光晕，不再外面再套一圈框；出错同理用红。下拉统一自绘小箭头、右侧留 28px，不用系统箭头。</p>
+<h2>输入与下拉</h2><p class="why">输入框聚焦：描边变墨色加 3px 淡灰光晕，不再外面再套一圈框；出错同理用红。下拉统一自绘小箭头、右侧留 28px，不用系统箭头。</p>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px">
 <input class="in" placeholder="静止"><input class="in h" placeholder="悬停">
 <input class="in fo" value="聚焦"><input class="in er" value="出错">
@@ -149,7 +149,7 @@ td.n{font-family:var(--font-num);color:var(--ink-2);white-space:nowrap}
 <h2>分段与小标签</h2><p class="why">分段里文字和数字之间留一个字距，数字用等宽数字字体、颜色降一级；选中项白底加一档阴影。小标签一律 20px 高、4px 圆角。</p>
 <div class="seg"><button class="on">可报名<i>4</i></button><button>已报名<i>1</i></button><button>全部<i>6</i></button></div>
 <div class="row" style="margin-top:12px">
-<span class="chip c-ok"><i></i>已报名</span><span class="chip c-warn"><i></i>开放中</span><span class="chip c-bad"><i></i>报名未成功</span><span class="chip c-blue">预报名</span><span class="chip c-n">已截止</span>
+<span class="chip c-ok"><i></i>已报名</span><span class="chip c-ok"><i></i>开放中</span><span class="chip c-bad"><i></i>报名未成功</span><span class="chip c-n">预报名</span><span class="chip c-n">已截止</span>
 </div>
 </section>
 
