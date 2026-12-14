@@ -23,6 +23,7 @@
 | [python-type-architecture.md](python-type-architecture.md) Python 类型体系与契约工程化对齐（含 P0 卫生支线） | proposed（待审定并分批执行） |
 | [course-schedule-view.md](course-schedule-view.md) 课表展示（桌面端实时周课表 + 上课冲突软提示） | proposed（纳入阶段 2 内测主线，待 E 节后立项设计） |
 | [post-refactor-roadmap.md](post-refactor-roadmap.md) 重构后的高层迭代路线（2.0.0 对外推广与桌面端主线） | proposed（高层路线总览：E 节收口 → 内测课表与 UI 打磨 → 2.0.0 改名首发） |
+| [ui-refine-2026-12.md](ui-refine-2026-12.md) 界面精修方向稿（颜色语义、计划栏 LED 规则、卡片与设置层级） | proposed（阶段 2 第一项，方向待拍板） |
 
 ## 生命周期
 
