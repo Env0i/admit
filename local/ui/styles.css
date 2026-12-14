@@ -505,6 +505,7 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .nl-title .name { flex: 0 1 auto; min-width: 0; display: -webkit-box; overflow: hidden; color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.4; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .desc-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 19px; height: 19px; margin-top: 1px; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: var(--paper-2); color: var(--ink-2); font: 700 11px/1 var(--font-ui); }
 .desc-btn:hover { border-color: var(--ink-2); background: var(--paper-2); color: var(--ink); }
+.desc-btn svg.i { width: 13px; height: 13px; stroke-width: 2.4; }
 .card-4l.row.is-selected .desc-btn { background: var(--paper); }
 .dlg.desc-dlg { width: min(32rem, calc(100vw - 24px)); max-height: calc(100vh - 32px); display: flex; flex-direction: column; overflow: hidden; background: var(--paper); }
 .dlg.desc-dlg:not([open]) { display: none; }
@@ -572,6 +573,22 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .l3-c span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
 .l3-c.na span { color: var(--ink-3); }
 .l3-c.pend span { color: var(--warn); }
+/* 宽档（≥1040）卡片压成两行（决策 014 的 2026-12-13 修订）：第一行勾选、名称、奖励、状态与动作；
+ * 第二行标签、风险、截止、举办、地点，签到签退只在「需要」时出现。中档、窄档仍是原来的层次。
+ * 两层容器改成 display: contents，各格直接排进卡片的网格，不改标记、不复制状态格。
+ * 还要看列表本身宽不宽于 45rem（与第三层四格并排同一条线）：宽档刚过 1040 时列表只有六百来像素，排两行会把标签挤掉，照旧四层。 */
+@container list (width > 45rem) {
+.zd[data-band="wide"] .card-4l.row { display: grid; grid-template-columns: 15px auto minmax(0, 1fr) auto; grid-template-areas: "sel main main state" ". tags facts facts"; column-gap: 8px; row-gap: 4px; }
+.zd[data-band="wide"] .card-4l.row > .l1, .zd[data-band="wide"] .card-4l.row > .l2 { display: contents; }
+.zd[data-band="wide"] .card-4l.row .c-sel { grid-area: sel; }
+.zd[data-band="wide"] .card-4l.row .c-main.nl { grid-area: main; }
+.zd[data-band="wide"] .card-4l.row .l2-r { grid-area: state; align-self: start; margin-left: 0; }
+.zd[data-band="wide"] .card-4l.row .l2-l { grid-area: tags; align-self: start; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.zd[data-band="wide"] .card-4l.row .l3, .zd[data-band="wide"] .card-4l.row.is-selected .l3 { grid-area: facts; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0; padding: 0; background: none; }
+.zd[data-band="wide"] .card-4l.row .l3-c { flex: 0 1 auto; }
+.zd[data-band="wide"] .card-4l.row .l3-c.att.na { display: none; }
+.zd[data-band="wide"] .card-4l.row .l4 { grid-column: 2 / -1; padding-left: 0; }
+}
 /* 键盘可到、聚焦即展开：完整地点不只能靠鼠标 title（R19）；Enter/Space 固定展开：失焦后仍保持，再按一次收起 */
 .c-place:focus { overflow: visible; outline: 2px solid var(--focus); outline-offset: 1px; }
 .c-place:focus span, .c-place.is-open span { white-space: normal; overflow: visible; overflow-wrap: anywhere; }

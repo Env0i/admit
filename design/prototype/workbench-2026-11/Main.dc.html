@@ -154,7 +154,7 @@ body{margin:0}
 .sign-end{color:var(--ink-3);white-space:nowrap}
 .l3{margin-left:1.4375rem;padding:.3125rem .5rem;border-radius:6px;background:var(--paper-2);color:var(--ink-2);font-size:.75rem;line-height:1.35}
 .card-4l.sel .l3{background:#edf2f7}
-.l3.l3-4{display:grid;grid-template-columns:9.5rem minmax(0,1fr) 7.5rem 7.5rem;gap:.25rem .75rem}.list{container:list / inline-size}@container list (max-width: 45rem){.l3.l3-4{grid-template-columns:9.5rem minmax(0,1fr)}}
+.l3.l3-4{display:grid;grid-template-columns:9.5rem minmax(0,1fr) 7.5rem 7.5rem;gap:.25rem .75rem}.desc-btn svg.i{width:.8125rem;height:.8125rem;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}@container list (width > 45rem){.list.wide .card-4l.row{display:grid;grid-template-columns:.9375rem auto minmax(0,1fr) auto;grid-template-areas:"sel main main state" ". tags facts facts";column-gap:.5rem;row-gap:.25rem}.list.wide .card-4l.row>.l1,.list.wide .card-4l.row>.l2{display:contents}.list.wide .card-4l.row .c-sel{grid-area:sel}.list.wide .card-4l.row .nl{grid-area:main}.list.wide .card-4l.row .l2-r{grid-area:state;align-self:start;margin-left:0}.list.wide .card-4l.row .l2-l{grid-area:tags;align-self:start;white-space:nowrap}.list.wide .card-4l.row .l3{grid-area:facts;display:flex;flex-wrap:wrap;align-items:baseline;gap:.125rem .875rem;margin:0;padding:0;background:none}.list.wide .card-4l.row .l3-c{flex:0 1 auto}.list.wide .card-4l.row .l3-c.att.na{display:none}.list.wide .card-4l.row .l4{grid-column:2/-1;padding-left:0}}.list{container:list / inline-size}@container list (max-width: 45rem){.l3.l3-4{grid-template-columns:9.5rem minmax(0,1fr)}}
 .l3.l3-2{display:flex;flex-direction:column;gap:.1875rem}
 .l3-r{display:flex;align-items:baseline;gap:.125rem .625rem;min-width:0}
 .l3-r .l3-c:first-child{flex:none}
@@ -745,7 +745,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
                           <div class="l1">
                             <span class="c-sel"><input type="checkbox" checked="{{r.selected}}" disabled="{{r.disabled}}" onClick="{{r.chkClick}}" onChange="{{r.toggle}}" aria-label="{{r.aria}}"></span>
                             <div class="nl">
-                              <div class="nl-title"><span class="name" title="{{r.name}}">{{r.name}}</span><button class="desc-btn" type="button" aria-label="查看活动简介" title="查看活动简介" onClick="{{r.openDesc}}">?</button></div>
+                              <div class="nl-title"><span class="name" title="{{r.name}}">{{r.name}}</span><button class="desc-btn" type="button" aria-label="查看活动简介" title="活动简介" onClick="{{r.openDesc}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v5.5"/><path d="M12 7.6h.01"/></svg></button></div>
                               <span class="l1-r"><span class="rw" title="{{r.rw.title}}"><sc-if value="{{r.rw.pend}}" hint-placeholder-val="{{false}}"><span class="rw-p">奖励同步中</span></sc-if><sc-if value="{{r.rw.ready}}" hint-placeholder-val="{{true}}"><span class="rw-c pt {{r.rw.ptsCls}}"><b>{{r.rw.ptsN}}</b>{{r.rw.ptsU}}</span><span class="rw-c wg {{r.rw.wageCls}}">{{r.rw.wageL}}<b>{{r.rw.wageN}}</b></span></sc-if></span></span>
                             </div>
                           </div>
@@ -757,14 +757,14 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
                             <div class="l3 l3-4">
                               <span class="l3-c {{r.actCls}}" title="{{r.actCell}}"><em>举办</em><span>{{r.actCell}}</span></span>
                               <span class="l3-c {{r.placeCls}}" title="{{r.placeCell}}"><em>地点</em><span>{{r.placeCell}}</span></span>
-                              <span class="l3-c {{r.inCls}}" title="{{r.inCell}}"><em>签到</em><span>{{r.inCell}}</span></span>
-                              <span class="l3-c {{r.outCls}}" title="{{r.outCell}}"><em>签退</em><span>{{r.outCell}}</span></span>
+                              <span class="l3-c att {{r.inCls}}" title="{{r.inCell}}"><em>签到</em><span>{{r.inCell}}</span></span>
+                              <span class="l3-c att {{r.outCls}}" title="{{r.outCell}}"><em>签退</em><span>{{r.outCell}}</span></span>
                             </div>
                           </sc-if>
                           <sc-if value="{{r.l3Two}}" hint-placeholder-val="{{false}}">
                             <div class="l3 l3-2">
                               <div class="l3-r"><span class="l3-c {{r.actCls}}" title="{{r.actCell}}"><em>举办</em><span>{{r.actCell}}</span></span><span class="l3-c {{r.placeCls}}" title="{{r.placeCell}}"><em>地点</em><span>{{r.placeCell}}</span></span></div>
-                              <div class="l3-r"><span class="l3-c {{r.inCls}}" title="{{r.inCell}}"><em>签到</em><span>{{r.inCell}}</span></span><span class="l3-c {{r.outCls}}" title="{{r.outCell}}"><em>签退</em><span>{{r.outCell}}</span></span></div>
+                              <div class="l3-r"><span class="l3-c att {{r.inCls}}" title="{{r.inCell}}"><em>签到</em><span>{{r.inCell}}</span></span><span class="l3-c att {{r.outCls}}" title="{{r.outCell}}"><em>签退</em><span>{{r.outCell}}</span></span></div>
                             </div>
                           </sc-if>
                           <sc-if value="{{r.hasL4}}" hint-placeholder-val="{{false}}">
@@ -787,7 +787,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
                       <div class="l1">
                         <span class="c-sel c-mark {{r.markCls}}" aria-hidden="true"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7"></circle><path class="ok" d="M4.8 8.2l2.2 2.2 4.2-4.4"></path><path class="na" d="M5 8h6"></path></svg></span>
                         <div class="nl">
-                          <div class="nl-title"><span class="name" title="{{r.name}}">{{r.name}}</span><button class="desc-btn" type="button" aria-label="查看活动简介" title="查看活动简介" onClick="{{r.openDesc}}">?</button></div>
+                          <div class="nl-title"><span class="name" title="{{r.name}}">{{r.name}}</span><button class="desc-btn" type="button" aria-label="查看活动简介" title="活动简介" onClick="{{r.openDesc}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v5.5"/><path d="M12 7.6h.01"/></svg></button></div>
                           <span class="l1-r"><span class="rw" title="{{r.rw.title}}"><sc-if value="{{r.rw.pend}}" hint-placeholder-val="{{false}}"><span class="rw-p">奖励同步中</span></sc-if><sc-if value="{{r.rw.ready}}" hint-placeholder-val="{{true}}"><span class="rw-c pt {{r.rw.ptsCls}}"><b>{{r.rw.ptsN}}</b>{{r.rw.ptsU}}</span><span class="rw-c wg {{r.rw.wageCls}}">{{r.rw.wageL}}<b>{{r.rw.wageN}}</b></span></sc-if></span></span>
                         </div>
                       </div>
@@ -799,14 +799,14 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
                         <div class="l3 l3-4">
                           <span class="l3-c {{r.actCls}}" title="{{r.actCell}}"><em>举办</em><span>{{r.actCell}}</span></span>
                           <span class="l3-c {{r.placeCls}}" title="{{r.placeCell}}"><em>地点</em><span>{{r.placeCell}}</span></span>
-                          <span class="l3-c {{r.inCls}}" title="{{r.inCell}}"><em>签到</em><span>{{r.inCell}}</span></span>
-                          <span class="l3-c {{r.outCls}}" title="{{r.outCell}}"><em>签退</em><span>{{r.outCell}}</span></span>
+                          <span class="l3-c att {{r.inCls}}" title="{{r.inCell}}"><em>签到</em><span>{{r.inCell}}</span></span>
+                          <span class="l3-c att {{r.outCls}}" title="{{r.outCell}}"><em>签退</em><span>{{r.outCell}}</span></span>
                         </div>
                       </sc-if>
                       <sc-if value="{{r.l3Two}}" hint-placeholder-val="{{false}}">
                         <div class="l3 l3-2">
                           <div class="l3-r"><span class="l3-c {{r.actCls}}" title="{{r.actCell}}"><em>举办</em><span>{{r.actCell}}</span></span><span class="l3-c {{r.placeCls}}" title="{{r.placeCell}}"><em>地点</em><span>{{r.placeCell}}</span></span></div>
-                          <div class="l3-r"><span class="l3-c {{r.inCls}}" title="{{r.inCell}}"><em>签到</em><span>{{r.inCell}}</span></span><span class="l3-c {{r.outCls}}" title="{{r.outCell}}"><em>签退</em><span>{{r.outCell}}</span></span></div>
+                          <div class="l3-r"><span class="l3-c att {{r.inCls}}" title="{{r.inCell}}"><em>签到</em><span>{{r.inCell}}</span></span><span class="l3-c att {{r.outCls}}" title="{{r.outCell}}"><em>签退</em><span>{{r.outCell}}</span></span></div>
                         </div>
                       </sc-if>
                       <sc-if value="{{r.hasL4}}" hint-placeholder-val="{{false}}">
@@ -3098,7 +3098,7 @@ class Component extends DCLogic {
       showFSum: s.fv !== 'b' && !s.fOpen && fN > 0, fvA: s.fv !== 'b', fvB: s.fv === 'b', fOpenA: s.fv !== 'b' && s.fOpen, sortText: s.fSort === 'name' ? '按活动名' : '按开放时间', toggleSort: function () { self.setState({ fSort: self.state.fSort === 'name' ? 'open' : 'name' }); }, fSum: [].concat(s.fTime !== 'all' ? [{ text: s.fTime === 'today' ? '今天开放' : '7 天内开放', k: { fTime: 'all' } }] : [], s.fIn !== 'all' ? [{ text: s.fIn === 'yes' ? '需要签到' : '无需签到', k: { fIn: 'all' } }] : [], s.fOut !== 'all' ? [{ text: s.fOut === 'yes' ? '需要签退' : '无需签退', k: { fOut: 'all' } }] : [], s.fTypes.map(function (tp) { return { text: tp, tp: tp }; })).map(function (c) { return { text: c.text, aria: '去掉条件：' + c.text, drop: function () { if (c.tp) self.setState({ fTypes: self.state.fTypes.filter(function (x) { return x !== c.tp; }) }); else self.setState(c.k); } }; }),
       fChips: (function () { var one = function (key, k, field, opts) { var cur = opts.filter(function (o) { return o[0] === s[field]; })[0] || opts[0]; var on = s[field] !== opts[0][0]; var clr = {}; clr[field] = opts[0][0]; return { k: k, v: cur[1], on: on, cls: (on ? 'on' : '') + (s.fMenu === key ? ' open' : ''), open: s.fMenu === key, multi: false, multiNote: '', clearAria: '去掉条件：' + k + ' ' + cur[1], toggle: function () { self.setState({ fMenu: self.state.fMenu === key ? '' : key }); }, clear: function () { var p = Object.assign({ fMenu: '' }, clr); self.setState(p); }, opts: opts.map(function (o) { var sel = s[field] === o[0]; return { text: o[1], on: sel, role: 'menuitemradio', cls: sel ? 'on' : '', pick: function () { var p = { fMenu: '' }; p[field] = o[0]; self.setState(p); } }; }) }; }; var tN = s.fTypes.length; var tc = { k: '活动类型', v: tN ? (tN === 1 ? s.fTypes[0] : s.fTypes[0] + ' 等 ' + tN + ' 类') : '不限', on: tN > 0, cls: (tN ? 'on' : '') + (s.fMenu === 'type' ? ' open' : ''), open: s.fMenu === 'type', multi: true, multiNote: tN ? '已选 ' + tN + ' 类，可以多选' : '可以多选', clearAria: '去掉条件：活动类型', toggle: function () { self.setState({ fMenu: self.state.fMenu === 'type' ? '' : 'type' }); }, clear: function () { self.setState({ fTypes: [] }); }, opts: allTypes.map(function (tp) { var sel = s.fTypes.indexOf(tp) >= 0; return { text: tp, on: sel, role: 'menuitemcheckbox', cls: 'ck' + (sel ? ' on' : ''), pick: function () { var cur = self.state.fTypes.slice(), i = cur.indexOf(tp); if (i >= 0) cur.splice(i, 1); else cur.push(tp); self.setState({ fTypes: cur }); } }; }) }; return [one('time', '开放时间', 'fTime', [['all', '不限'], ['today', '今天'], ['week', '7 天内']]), one('in', '签到', 'fIn', [['all', '全部'], ['yes', '需要'], ['no', '无需']]), one('out', '签退', 'fOut', [['all', '全部'], ['yes', '需要'], ['no', '无需']]), tc]; })(),
       typeOpts: allTypes.map(function (tp) { var on = s.fTypes.indexOf(tp) >= 0; return { label: tp, on: on, cls: on ? 'on' : '', toggle: function () { var cur = self.state.fTypes.slice(), k = cur.indexOf(tp); if (k >= 0) cur.splice(k, 1); else cur.push(tp); self.setState({ fTypes: cur }); } }; }), hasTypeSel: s.fTypes.length > 0, clearTypes: function () { self.setState({ fTypes: [] }); },
-      listRows: s.list === 'ready' && groups.length > 0, groups: groups, listCls: (narrow ? 'nohead narrow ' : '') + (compact ? 'compact' : ''), showHead: !narrow, showPlace: showPlace, cols: cols, listLoading: s.list === 'loading', skels: [{ w1: '58%', w2: '42%' }, { w1: '72%', w2: '50%' }, { w1: '64%', w2: '38%' }, { w1: '52%', w2: '45%' }], hasEmpty: !!empty, empty: empty ? Object.assign({ hasAction: !!empty.action }, empty) : { title: '', text: '', action: '', hasAction: false, fn: function () {} }, preWarn: this.preWarn(s), hasPreWarn: this.preWarn(s).length > 0, pwCount: this.preWarn(s).length, showMoreTile: s.phase === 'draft' && !s.editing && s.selected.length < 3, jumpPreWarn: function (e) { var r = e && e.currentTarget && e.currentTarget.closest('.board'); var g = r && r.querySelector('#prew-g'); if (g) g.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },
+      listRows: s.list === 'ready' && groups.length > 0, groups: groups, listCls: (narrow ? 'nohead narrow ' : '') + (compact ? 'compact' : '') + (two ? ' wide' : ''), showHead: !narrow, showPlace: showPlace, cols: cols, listLoading: s.list === 'loading', skels: [{ w1: '58%', w2: '42%' }, { w1: '72%', w2: '50%' }, { w1: '64%', w2: '38%' }, { w1: '52%', w2: '45%' }], hasEmpty: !!empty, empty: empty ? Object.assign({ hasAction: !!empty.action }, empty) : { title: '', text: '', action: '', hasAction: false, fn: function () {} }, preWarn: this.preWarn(s), hasPreWarn: this.preWarn(s).length > 0, pwCount: this.preWarn(s).length, showMoreTile: s.phase === 'draft' && !s.editing && s.selected.length < 3, jumpPreWarn: function (e) { var r = e && e.currentTarget && e.currentTarget.closest('.board'); var g = r && r.querySelector('#prew-g'); if (g) g.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },
       isDraft: s.phase === 'draft', isRun: s.phase === 'running', isResult: s.phase === 'result', hasSel: sel.length > 0, showClear: sel.length > 0 && s.phase === 'draft', batches: batches, clear: function () { self.setState({ selected: [], notice: '' }); },
       hasPick: !sel.length && !!nextIt && s.list === 'ready' && s.terms, nextItem: nextIt ? { pick: function () { self.toggle(nextIt.id, true); } } : { pick: function () {} },
       hasNotice: !!s.notice, notice: s.notice,

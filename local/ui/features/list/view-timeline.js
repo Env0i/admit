@@ -127,8 +127,8 @@ function cardLayer3Html(item, invalid) {
     + '<span class="l3-c' + actCls + '" title="' + esc(actText) + '"><em>举办</em><span>' + esc(actText) + "</span></span>"
     + '<span class="l3-c c-place' + placeCls + '" tabindex="0" role="button" aria-expanded="false" aria-label="地点：'
     + esc(place) + '，按回车展开全部" title="' + esc(place) + '"><em>地点</em><span>' + esc(place) + "</span></span>"
-    + '<span class="l3-c' + inCls + '" title="' + esc(cells.inCell.full) + '"><em>签到</em><span>' + esc(cells.inCell.text) + "</span></span>"
-    + '<span class="l3-c' + outCls + '" title="' + esc(cells.outCell.full) + '"><em>签退</em><span>' + esc(cells.outCell.text) + "</span></span>"
+    + '<span class="l3-c att' + inCls + '" title="' + esc(cells.inCell.full) + '"><em>签到</em><span>' + esc(cells.inCell.text) + "</span></span>"
+    + '<span class="l3-c att' + outCls + '" title="' + esc(cells.outCell.full) + '"><em>签退</em><span>' + esc(cells.outCell.text) + "</span></span>"
     + "</div>";
 }
 
@@ -183,7 +183,8 @@ export function buildCardHtml(item) {
   /* D3 四层卡片将奖励统一放进第一层右侧 .l1-r（宽窄同源，取代旧 .sub 内 rwInline） */
   const l1 = '<div class="l1">' + selCellHtml(item, state, selected, disabled)
     + '<div class="c-main nl"><div class="nl-title"><div class="name" title="' + esc(item.name) + '">' + esc(item.name) + "</div>"
-    + '<button class="desc-btn" type="button" data-desc="' + esc(id) + '" aria-label="查看活动简介" title="查看活动简介">?</button></div>'
+    + '<button class="desc-btn" type="button" data-desc="' + esc(id) + '" aria-label="查看活动简介" title="活动简介">'
+    + '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v5.5"/><path d="M12 7.6h.01"/></svg></button></div>'
     + '<div class="l1-r">' + rewardChips(item) + "</div></div></div>";
   return '<div class="' + cls + '" data-id="' + esc(id) + '" aria-label="' + esc(item.name) + '">'
     + l1 + cardLayer2Html(item, state, armed) + cardLayer3Html(item, invalid) + cardLayer4Html(item, state, conflict, clash)
