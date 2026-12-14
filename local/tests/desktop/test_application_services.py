@@ -5521,7 +5521,7 @@ class LoginExpiredNoticeTests(unittest.TestCase):
         self.assertEqual(len(posts), 1)
 
 
-TERMS_VERSION = "2026-11-30-r8"   # 条款版本（与 app.TERMS_VERSION 同值）：启动判定只比字符串
+TERMS_VERSION = "2026-12-14-r9"   # 条款版本（与 app.TERMS_VERSION 同值）：启动判定只比字符串
 
 
 class StartupBackgroundTests(unittest.TestCase):

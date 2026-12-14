@@ -65,7 +65,7 @@ CTYPES = {
     ".woff2": "font/woff2",
 }
 # 与 local/app.py 的 TERMS_VERSION 必须同值，契约测试 test_qa_bridge_contract 会核对
-TERMS_VERSION = "2026-11-30-r8"
+TERMS_VERSION = "2026-12-14-r9"
 
 
 def _ui_root() -> Path:

@@ -233,7 +233,7 @@ APP_VERSION = read_version()
 # 2026-11-29 升到 r7：新增按规则自动加入的说明与提醒，隐私补自动加入记录与本机飞书提醒，对外通信由四类改为五类。
 # 2026-11-30 升到 r8：新增「登录 Windows 后自动在后台启动」与其披露——启动项、
 # 后台运行提醒、重启后没跑完的计划记录（只存本机）。
-TERMS_VERSION = "2026-11-30-r8"
+TERMS_VERSION = "2026-12-14-r9"
 
 
 def terms_state(prefs: dict) -> dict:

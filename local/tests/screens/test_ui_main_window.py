@@ -2159,7 +2159,7 @@ LOCAL = Path(__file__).resolve().parents[2]
 # 「已同意版本 == 当前版本」的判定失效，测试就是要盯住这一点。
 # r6：只补披露（手机访问通道、GitHub 下载、手机配对记录），仍要求重新同意，
 # 旧 r1–r5 的同意记录不再放行。
-TEST_TERMS = "2026-11-30-r8"
+TEST_TERMS = "2026-12-14-r9"
 
 SCHOOL_METHODS = ("check", "list_activities", "login", "grab", "start_plan")
 HELPER_METHODS = ("_remember_start", "_start_replay")
