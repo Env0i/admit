@@ -138,9 +138,9 @@ function editRuleHtml(sum) {
     : "";
   return '<div class="rule"><div class="rule-track"><i class="rule-fill" style="width:' + sum.totalPct.toFixed(1) + '%"></i>'
     + ticks + '</div><div class="rule-legend rule-edit">'
-    + '<label class="rule-key"><i class="rule-mark"></i>学校及格线<input class="sc-in sc-in-board" type="text" inputmode="decimal" data-score-total value="' + esc(draft.total) + '" aria-label="学校及格线"></label>'
+    + '<label class="rule-key"><i class="rule-mark"></i>学校及格线<input class="sc-in sc-in-board" type="text" inputmode="decimal" data-score-total value="' + esc(draft.total) + '" placeholder="不设" aria-label="学校及格线（分）">分</label>'
     + '<label class="rule-key goal"><i class="rule-mark goal"></i>' + TARGET_WORD
-    + '<input class="sc-in sc-in-board" type="text" inputmode="decimal" data-score-target value="' + esc(draft.target) + '" aria-label="我的目标"></label>'
+    + '<input class="sc-in sc-in-board" type="text" inputmode="decimal" data-score-target value="' + esc(draft.target) + '" placeholder="不设" aria-label="我的目标（分）">分</label>'
     + "</div>" + note + "</div>";
 }
 
@@ -289,7 +289,7 @@ function paintFoot(state) {
   if (state.editing) {
     foot.innerHTML = '<div class="score-edit-foot">'
       + '<span class="score-err" id="score-edit-err" role="alert" hidden></span>'
-      + '<button class="btn btn-line" type="button" data-score-action="clear">全部清空</button>'
+      + '<button class="btn btn-text bad" type="button" data-score-action="clear">全部清空</button><span class="grow"></span>'
       + '<button class="btn btn-line" type="button" data-score-action="cancel">取消</button>'
       + '<button class="btn btn-solid" type="button" id="btn-score-save" data-score-action="save" disabled>保存</button>'
       + "</div>";

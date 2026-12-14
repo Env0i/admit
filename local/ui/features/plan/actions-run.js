@@ -23,7 +23,7 @@ export function cancelTask(taskId) {
   }).catch((err) => addLog("[X] 取消这一场失败：" + msg(err)));
 }
 
-/* 停止确认是计划栏里的遮罩弹层（原型 P19 stopAsk），不是原生 dialog：
+/* 停止确认是盖住整个窗口的遮罩弹层（原型 P19 stopAsk，2026-12-13 起不再只盖计划栏），不是原生 dialog：
  * 打开时焦点落「继续计划」；Esc / 继续计划关闭并把焦点还给 #btn-stop；Tab 只在两个按钮间循环 */
 export function stopAskOpen() {
   const ask = $("#plan-stop-ask");
@@ -42,7 +42,11 @@ export function closeStopAsk(restoreFocus) {
   if (!ask || ask.hidden) return;
   ask.hidden = true;
   const opener = $("#btn-stop");
-  if (restoreFocus !== false && opener && !opener.disabled) opener.focus();
+  if (restoreFocus === false) return;
+  /* 弹层开着时窗口缩到中档，计划栏会收起：焦点改还给底栏「查看计划」，不落到看不见的按钮上 */
+  const dock = $("#btn-dock-open");
+  if (opener && !opener.disabled && opener.offsetParent !== null) opener.focus();
+  else if (dock && dock.offsetParent !== null) dock.focus();
 }
 
 /* 弹层打开时的键盘：Esc 只关弹层（不停止、不穿透到清空选择）；Tab 在两个按钮间循环；

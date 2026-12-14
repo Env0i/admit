@@ -9,7 +9,6 @@ import { clearSelection, handleAutoJoinBannerClick, tipGoSigned, toggleSelection
 import { nextOpen } from "../list/state-filters.js";
 import { loginEntry } from "../login/actions-relogin.js";
 import { cancelTask, closeStopAsk, stopAskKey, stopAskOpen } from "../plan/actions-run.js";
-import { startPlan } from "../plan/actions-start.js";
 import { placeTip, tipClose, tipLater, tipOpen, tipSoon, tipStay } from "../plan/view-conflict-tip.js";
 import { paintChecks } from "../plan/view-draft.js";
 import { api, hasBridge } from "./actions-bridge.js";
@@ -239,7 +238,7 @@ $("#board-text").addEventListener("click", (event) => {
   const target = event.target;
   if (target && target.closest && target.closest("[data-open-clock]")) toggleClockPop();
 });
-/* 停止确认弹层（计划栏内遮罩）：只有「停止计划」才真正停止；Esc/继续计划只关弹层 */
+/* 停止确认弹层（整窗遮罩）：只有「停止计划」才真正停止；Esc/继续计划只关弹层 */
 $("#btn-stop-keep").addEventListener("click", () => closeStopAsk(true));
 $("#plan-tasks").addEventListener("click", (event) => {
   const button = event.target.closest(".task-cancel");
@@ -369,7 +368,7 @@ document.addEventListener("keydown", (event) => {
    * 按钮激活与正常重载交给浏览器原生；保存中的 Esc 由 dialog 的 cancel 拦。
    * FU01/TM08（UI_SPEC §5.13 第 2 条）：两个条款小框同样独占键盘——Esc 的
    * 拒绝语义由各自 dialog 的 cancel 监听处理（原生 Esc→cancel），这里只负责
-   * 不让背景快捷键（F5/Ctrl+F//、Enter 开始计划）穿透到模态背后的业务。 */
+   * 不让背景快捷键（F5/Ctrl+F//）穿透到模态背后的业务。 */
   const termsDlg = $("#dlg-terms");
   if (termsDlg && termsDlg.open) return;
   if (["#dlg-terms-intro", "#dlg-terms-update"].some((sel) => {
@@ -404,12 +403,8 @@ document.addEventListener("keydown", (event) => {
     $("#q").select();
     return;
   }
-  if (event.key === "Escape") { escapeChain(event, typing); return; }
-  if (event.key !== "Enter") return;
-  const active = document.activeElement;
-  const tagName = active && active.tagName ? active.tagName : "BODY";
-  if (["INPUT", "SELECT", "TEXTAREA", "BUTTON", "A"].indexOf(tagName) >= 0 || $("#help").open) return;
-  startPlan();
+  /* Enter 不再开始计划（决策 014 的 2026-12-13 修订）：只能点「开始报名计划」，免得焦点落在空白处时误触 */
+  if (event.key === "Escape") escapeChain(event, typing);
 });
 
 window.addEventListener("online", () => { S.online = true; paintBanners(); paintChecks(); });

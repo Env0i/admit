@@ -3165,13 +3165,16 @@ class LedAndStopContractTests(unittest.TestCase):
         html = read("ui/index.html")
         self.assertIn('<script src="led.js"></script>', html, "必须在 app.js 之前引入 led.js")
         self.assertIn('id="led"', html, "缺少 LED 点阵容器 #led")
-        # 原因：停止确认从原生 <dialog id="dlg-stop"> 改成计划栏内的遮罩弹层（决策 014 / 原型 P19），
-        # 旧 id 与 form method=dialog 的 value=no/yes 通道随之取消，改钉新结构
+        # 原因：停止确认从原生 <dialog id="dlg-stop"> 改成遮罩弹层（决策 014 / 原型 P19），
+        # 旧 id 与 form method=dialog 的 value=no/yes 通道随之取消，改钉新结构；
+        # 2026-12-13 修订起遮罩盖住整个窗口：挪出 #board，放在 </main> 之后
         self.assertNotIn('id="dlg-stop"', html, "停止确认不再是原生 dialog：旧 #dlg-stop 必须删掉")
         start = html.index('id="plan-stop-ask"')
-        ask = html[html.rindex("<div", 0, start):html.index("</aside>", start)]
-        board = html[html.index('<aside class="board plan-panel" id="board"'):html.index("</aside>", start)]
-        self.assertIn(ask, board, "停止确认弹层必须在 #board 内部，只盖计划栏")
+        ask = html[html.rindex("<div", 0, start):html.index("\n", start)]
+        board_at = html.index('<aside class="board plan-panel" id="board"')
+        board = html[board_at:html.index("</aside>", board_at)]
+        self.assertNotIn('id="plan-stop-ask"', board, "停止确认盖住整个窗口，不再放在 #board 里")
+        self.assertLess(html.index("</main>"), start, "遮罩在 </main> 之后，确认期间列表点不到")
         self.assertTrue(ask.startswith('<div class="scrim"'), "外层是原型的 .scrim 遮罩")
         for attr in ('role="dialog"', 'aria-modal="true"', 'aria-labelledby="plan-stop-title"', "hidden"):
             self.assertIn(attr, ask.split(">")[0], "遮罩缺 %s：读屏与默认隐藏靠它" % attr)
@@ -3346,13 +3349,12 @@ out.push({ hidden: document.querySelector("#plan-stop-ask").hidden });
         self.assertTrue(res[0]["hidden"], "没有计划就没有可停止的东西")
 
     def test_overlay_styles_follow_prototype(self):
-        """样式照原型：遮罩绝对定位铺满计划栏、z-index 8；窄弹层 26rem；btn-stop 用危险色。"""
+        """样式照原型：遮罩固定定位铺满整个窗口（2026-12-13 修订），层级高过抽屉与气泡；窄弹层 26rem；btn-stop 用危险色。"""
         css = read("ui/styles.css")
-        self.assertRegex(css, r"\.board \{[^}]*position: relative", ".board 是遮罩的定位父级")
-        scrim = css[css.index(".board .scrim {"):css.index("}", css.index(".board .scrim {"))]
-        for want in ("position: absolute", "inset: 0", "z-index: 8", "rgba(17,29,38,.38)"):
-            self.assertIn(want, scrim, "遮罩缺 %s（原型 .scrim）" % want)
-        self.assertIn(".board .dlg.sm { width: min(26rem, 100%); }", css, "窄弹层宽度照原型 .dlg.sm")
+        scrim = css[css.index("\n.scrim {"):css.index("}", css.index("\n.scrim {"))]
+        for want in ("position: fixed", "inset: 0", "z-index: 50", "rgba(17,29,38,.38)"):
+            self.assertIn(want, scrim, "遮罩缺 %s" % want)
+        self.assertIn(".scrim .dlg.sm { width: min(26rem, 100%); }", css, "窄弹层宽度照原型 .dlg.sm")
         self.assertIn(".btn-stop { background: var(--bad); color: #fff; }", css, "「停止计划」用危险色（原型 .btn-stop）")
         self.assertNotIn("btn-stop-confirm", css + read("ui/index.html"), "旧的 btn-stop-confirm 样式随原生 dialog 一起删掉")
 
@@ -5095,6 +5097,20 @@ out.push({ startCalled, selKept: S.selected.has("a1"), tourOpen: S.tour.open });
         self.assertEqual(res[0]["startCalled"], 0, "弹窗打开时 Enter 不得穿透开始计划")
         self.assertTrue(res[0]["selKept"], "弹窗打开时 Esc 不得清空选择")
         self.assertFalse(res[0]["tourOpen"], "弹窗打开时 Esc 不得误触引导")
+
+    def test_enter_on_background_never_starts_plan(self):
+        """2026-12-13 起 Enter 不再开始计划：没有任何弹窗、焦点在空白处、已勾了活动，按 Enter 也只能点按钮开始。"""
+        res = run_js(r"""
+S.selected.add("a1");
+let startCalled = 0;
+const realStart = startPlan;
+startPlan = () => { startCalled += 1; };
+__dispatchKey({ key: "Enter" });
+startPlan = realStart;
+out.push({ startCalled, selKept: S.selected.has("a1") });
+""")
+        self.assertEqual(res[0]["startCalled"], 0, "Enter 不开始计划")
+        self.assertTrue(res[0]["selKept"])
 
     def test_latest_and_data_actions_called_once_per_click(self):
         """「GitHub 最新版本」与「打开数据目录」各走一次既有后端接口。"""

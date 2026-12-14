@@ -289,7 +289,7 @@ body{margin:0}
 .pol-e{display:grid;gap:.375rem;margin-top:.375rem;padding:.625rem;border-radius:8px;background:var(--board-2);box-shadow:inset 0 0 0 1px var(--board-line)}
 .pol-e label{display:flex;align-items:center;justify-content:space-between;gap:.5rem;color:var(--on-2);font-size:.75rem}
 .pol-e select,.pol-e input[type=number]{height:1.625rem;padding:0 .375rem;border:0;border-radius:4px;background:var(--board);color:var(--on);font:.75rem var(--n);box-shadow:inset 0 0 0 1px #4b544d}
-.pol-e input[type=number]{width:3.25rem;text-align:right}
+.pol-e input[type=number]{width:3.25rem;text-align:right}.pol-e select,.pol-e input[type=number]{color-scheme:dark}.pol-e option{background:var(--board);color:var(--on)}
 .pol-e input[type=checkbox]{width:1rem;height:1rem;margin:0;accent-color:var(--amber)}
 .b-foot{flex:none;display:flex;flex-direction:column;gap:.5rem;padding:.625rem 1.125rem .875rem;border-top:1px solid var(--board-line)}
 .checks{display:flex;flex-wrap:wrap;gap:.375rem}
@@ -848,7 +848,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
             <sc-if value="{{editPolicy}}" hint-placeholder-val="{{false}}">
               <div class="pol-e">
                 <label>尝试时长<select value="{{retry}}" onChange="{{onRetry}}" aria-label="尝试时长"><option value="120">2 分钟</option><option value="600">10 分钟</option><option value="1800">30 分钟</option><option value="3600">1 小时</option><option value="-1">自动延长（最多 25 分钟）</option><option value="0">直到报名截止</option></select></label>
-                <label>最多提交次数（0 = 不限）<input type="number" min="0" step="1" value="{{maxA}}" onChange="{{onMax}}" aria-label="最多提交次数"></label>
+                <label>最多提交几次（0 表示不限）<input type="number" min="0" step="1" value="{{maxA}}" onChange="{{onMax}}" aria-label="最多提交几次，0 表示不限"></label>
                 <label>改用页面点击时显示浏览器<input type="checkbox" checked="{{headed}}" onChange="{{onHeaded}}" aria-label="改用页面点击时显示浏览器窗口"></label>
               </div>
             </sc-if>
@@ -886,9 +886,6 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
           <div class="b-foot"><sc-if value="{{res.canRetry}}" hint-placeholder-val="{{true}}"><button class="bb bb-primary bb-lg" type="button" onClick="{{reselect}}">重新选择未成功的场次</button></sc-if><button class="bb bb-ghost" type="button" onClick="{{finishView}}">完成，回到活动列表</button></div>
         </sc-if>
 
-        <sc-if value="{{stopAsk}}" hint-placeholder-val="{{false}}">
-          <div class="scrim" role="dialog" aria-modal="true" aria-label="停止报名计划"><div class="dlg sm"><div class="dlg-h"><h2>停止报名计划？</h2></div><div class="dlg-b"><p class="dlg-p">工具会停止后续尝试。已经发出的提交仍可能成功，停止不会取消已成功的报名。</p></div><div class="dlg-f"><button class="btn btn-line" type="button" onClick="{{keepGoing}}">继续计划</button><button class="btn btn-stop" type="button" onClick="{{doStop}}">停止计划</button></div></div></div>
-        </sc-if>
       </aside>
     </sc-if>
   </div>
@@ -1077,6 +1074,11 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
         </section>
       </div>
     </div>
+  </sc-if>
+
+  <!-- 停止确认：遮罩盖住整个窗口（2026-12-13 起），确认期间列表点不到 -->
+  <sc-if value="{{stopAsk}}" hint-placeholder-val="{{false}}">
+    <div class="scrim" role="dialog" aria-modal="true" aria-label="停止报名计划"><div class="dlg sm"><div class="dlg-h"><h2>停止报名计划？</h2></div><div class="dlg-b"><p class="dlg-p">工具会停止后续尝试。已经发出的提交仍可能成功，停止不会取消已成功的报名。</p></div><div class="dlg-f"><button class="btn btn-line" type="button" onClick="{{keepGoing}}">继续计划</button><button class="btn btn-stop" type="button" onClick="{{doStop}}">停止计划</button></div></div></div>
   </sc-if>
 
   <sc-if value="{{help}}" hint-placeholder-val="{{false}}">

@@ -1250,8 +1250,8 @@ class RetryLabelTests(unittest.TestCase):
         for source in (html, store):
             self.assertIn("自动延长（最多 25 分钟）", source)
             self.assertNotIn("最多25分钟", source)
-        self.assertIn("最多提交次数（0 = 不限）", html)
-        self.assertNotIn("最多提交次数（0=不限）", html)
+        self.assertIn("最多提交几次（0 表示不限）", html)
+        self.assertNotIn("最多提交次数", html)
 
     def test_summary_line_says_just_auto_extend(self):
         out = run_js(PLAN_SETUP + r"""

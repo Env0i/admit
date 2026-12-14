@@ -130,6 +130,14 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .btn-blue:hover:not(:disabled) { background: #2f373f; }
 .btn-blue:active:not(:disabled) { background: #0d1013; }
 .btn:disabled { background: var(--paper-2); color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--line); cursor: not-allowed; }
+/* 文字按钮（2026-12-13 按钮主次）：打开、查看、跳转用中性字色；破坏性动作加 .bad 用砖红，放在确认组左侧。
+ * 放在 .btn:disabled 之后，悬停、按下、禁用都不冒出底色块 */
+.btn-text { padding: 0 4px; color: var(--ink-2); }
+.btn-text:hover:not(:disabled), .btn-text:active:not(:disabled) { background: none; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.btn-text:disabled { background: none; box-shadow: none; }
+.btn-text.bad { color: var(--bad); }
+.btn-text.bad:hover:not(:disabled) { color: #9a2a20; }
+.btn-text.bad:active:not(:disabled) { color: #82231b; }
 .icon { display: inline-flex; width: 17px; justify-content: center; color: currentColor; font-size: 16px; line-height: 1; }
 
 /* 横幅：断网 / 电脑睡过一觉 */
@@ -162,17 +170,18 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 /* 未知（待核对/未提交）用中性琥珀，不替用户宣布「确定失败」 */
 .board[data-plan-state="attention"] { box-shadow: inset 0 0 0 2px var(--amber-dim); }
 .board :focus-visible { outline-color: var(--focus); }
-/* 停止确认遮罩（原型 P19 .scrim / .dlg.sm / .btn-stop）：绝对定位只盖计划栏；白纸弹层里焦点环用蓝，不用板上的琥珀 */
-.board .scrim { position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(17,29,38,.38); }
-.board .scrim[hidden] { display: none; }
-.board .dlg { display: flex; flex-direction: column; width: min(38rem, 100%); max-width: none; max-height: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--paper); color: var(--ink); box-shadow: var(--sh-3); }
-.board .dlg.sm { width: min(26rem, 100%); }
-.board .dlg :focus-visible { outline-color: var(--focus); }
-.board .dlg-h { flex: none; padding: 1.125rem 1.375rem; background: radial-gradient(circle at 1.5px 1.5px, rgba(255,255,255,.045) 1px, transparent 1.4px) 0 0/6px 6px, var(--board); color: var(--on-board); }
-.board .dlg-h h2 { margin: 0; padding-left: .6875rem; border-left: 3px solid var(--amber); font-size: 1.125rem; line-height: 1.3; }
-.board .dlg-b { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem 1.375rem .75rem; }
-.board .dlg-p { margin: 0; color: var(--ink-2); }
-.board .dlg-f { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; padding: .6875rem 1.375rem; border-top: 1px solid var(--line); }
+/* 停止确认遮罩（原型 P19 .scrim / .dlg.sm / .btn-stop）：固定定位盖住整个窗口（2026-12-13 起），确认期间列表点不到；
+ * 层级在抽屉（30）与气泡（40）之上、引导（60）之下；白纸弹层里焦点环用墨色 */
+.scrim { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(17,29,38,.38); }
+.scrim[hidden] { display: none; }
+.scrim .dlg { display: flex; flex-direction: column; width: min(38rem, 100%); max-width: none; max-height: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--paper); color: var(--ink); box-shadow: var(--sh-3); }
+.scrim .dlg.sm { width: min(26rem, 100%); }
+.scrim .dlg :focus-visible { outline-color: var(--focus); }
+.scrim .dlg-h { flex: none; padding: 1.125rem 1.375rem; background: radial-gradient(circle at 1.5px 1.5px, rgba(255,255,255,.045) 1px, transparent 1.4px) 0 0/6px 6px, var(--board); color: var(--on-board); }
+.scrim .dlg-h h2 { margin: 0; padding-left: .6875rem; border-left: 3px solid var(--amber); font-size: 1.125rem; line-height: 1.3; }
+.scrim .dlg-b { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem 1.375rem .75rem; }
+.scrim .dlg-p { margin: 0; color: var(--ink-2); }
+.scrim .dlg-f { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; padding: .6875rem 1.375rem; border-top: 1px solid var(--line); }
 .btn-stop { background: var(--bad); color: #fff; }
 .btn-stop:hover:not(:disabled) { background: #9a2a20; }
 .btn-stop:active:not(:disabled) { background: #82231b; }
@@ -323,6 +332,9 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .policy-select span { font-size: 12px; }
 .policy-select select, .policy-select input { height: 24px; padding: 0 6px; border: 0; border-radius: var(--r-xs); background: var(--board-2); color: var(--on-board); font-size: 12px; font-family: var(--font-num); box-shadow: inset 0 0 0 1px var(--board-line-2); }
 .policy-select select { cursor: pointer; }
+/* 深色面板里的下拉框与数字框：弹出的选项列表与上下箭头也走深色，不再冒出系统白色 */
+.policy-select select, .policy-select input { color-scheme: dark; }
+.policy-select option { background: var(--board-2); color: var(--on-board); }
 .policy-select input { width: 52px; text-align: right; }
 .policy-select select:focus-visible, .policy-select input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; box-shadow: none; }
 
@@ -1562,6 +1574,7 @@ dialog.dlg[open]::backdrop { animation: dlg-backdrop-in var(--t-in) ease-out; }
 /* 头部两个输入框在深色条上：通用 .sc-in 在后面，用两个类压过它，别调顺序、也别加 !important */
 .sc-in.sc-in-board { width: 52px; height: 22px; padding: 0 6px; border: 0; border-radius: var(--r-sm); background: var(--board-2); box-shadow: inset 0 0 0 1px #6f9fc9; color: var(--on-board); font: 600 12px var(--font-num); text-align: right; }
 .sc-in.sc-in-board.bad { box-shadow: inset 0 0 0 1px var(--bad); }
+.sc-in.sc-in-board::placeholder { color: var(--on-board-2); font-weight: 400; opacity: 1; }
 .score-sec { padding: 12px 22px 6px; }
 .score-sec-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; color: var(--ink-2); font-size: 12px; font-weight: 600; }
 .score-sec-r { display: inline-flex; align-items: center; gap: 14px; }
@@ -1713,5 +1726,5 @@ dialog.dlg[open]::backdrop { animation: dlg-backdrop-in var(--t-in) ease-out; }
 .aj-dlg-body li b { color: var(--ink); }
 
 /* 焦点环跟着底色走（决策 014 的 2026-12-13 修订）：浅底墨色，深底白色；蓝色只留给选中与链接 */
-.board, .dock, .slip, .draw-h, .pop-card .sc-h, .tk, .board .dlg-h, .dlg.desc-dlg .desc-head, .dlg-close .dlg-head, .dlg-help .help-head, .dlg-terms .terms-head, .dlg-terms-intro .dlg-head, .dlg-tu .dlg-head, .dlg-relogin .dlg-head, .dlg-auto-join .dlg-head, .dlg-autostart .dlg-head, .tour-head { --focus: #fff; }
-.board .dlg { --focus: var(--ink); }
+.board, .dock, .slip, .draw-h, .pop-card .sc-h, .tk, .scrim .dlg-h, .dlg.desc-dlg .desc-head, .dlg-close .dlg-head, .dlg-help .help-head, .dlg-terms .terms-head, .dlg-terms-intro .dlg-head, .dlg-tu .dlg-head, .dlg-relogin .dlg-head, .dlg-auto-join .dlg-head, .dlg-autostart .dlg-head, .tour-head { --focus: #fff; }
+.scrim .dlg { --focus: var(--ink); }
