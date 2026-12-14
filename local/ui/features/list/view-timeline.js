@@ -127,8 +127,8 @@ function cardLayer3Html(item, invalid) {
     + '<span class="l3-c' + actCls + '" title="' + esc(actText) + '"><em>举办</em><span>' + esc(actText) + "</span></span>"
     + '<span class="l3-c c-place' + placeCls + '" tabindex="0" role="button" aria-expanded="false" aria-label="地点：'
     + esc(place) + '，按回车展开全部" title="' + esc(place) + '"><em>地点</em><span>' + esc(place) + "</span></span>"
-    + '<span class="l3-c att' + inCls + '" title="' + esc(cells.inCell.full) + '"><em>签到</em><span>' + esc(cells.inCell.text) + "</span></span>"
-    + '<span class="l3-c att' + outCls + '" title="' + esc(cells.outCell.full) + '"><em>签退</em><span>' + esc(cells.outCell.text) + "</span></span>"
+    + '<span class="l3-c' + inCls + '" title="' + esc(cells.inCell.full) + '"><em>签到</em><span>' + esc(cells.inCell.text) + "</span></span>"
+    + '<span class="l3-c' + outCls + '" title="' + esc(cells.outCell.full) + '"><em>签退</em><span>' + esc(cells.outCell.text) + "</span></span>"
     + "</div>";
 }
 

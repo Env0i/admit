@@ -1951,27 +1951,16 @@ out.push(rowHtml(findItem("r1")));
         self.assertLess(out.index('class="rf"'), out.index('class="l3 '))
         self.assertGreater(out.index("无需签到"), out.index('class="l3 '))
 
-    def test_card_marks_attendance_cells_for_wide_two_rows(self):
-        """宽档两行卡片靠 att 且 na 藏起「无需 / 待确认」的签到签退：只有这两格带 att，「需要」与「同步中」不带 na；简介按钮是 ⓘ。"""
+    def test_card_desc_button_is_info_icon(self):
+        """简介入口是 ⓘ 图标按钮（2026-12-13）：不再是「?」，悬停写「活动简介」，读屏名称不变。"""
         out = run_js(REWARDS_SETUP + r"""
 setBusinessNow(Date.UTC(2026, 10, 6, 6, 0, 0));
-const item = mk({ reward_state: "ready", points: 2, wage: 20, checkin_required: true, checkout_required: null });
+const item = mk({ reward_state: "ready", points: 2, wage: 20 });
 window.onBackend.activities({ ok: true, items: [item] });
 out.push(rowHtml(findItem("r1")));
 """)[0]
-        self.assertIn('<span class="l3-c att" title="需要签到"><em>签到</em>', out)
-        self.assertIn('<span class="l3-c att na" title="签退时间待确认"><em>签退</em>', out)
-        self.assertEqual(out.count("l3-c att"), 2, "举办、地点两格不带 att")
         self.assertNotIn(">?</button>", out)
         self.assertIn('aria-label="查看活动简介" title="活动简介"><svg class="i"', out)
-        syncing = run_js(REWARDS_SETUP + r"""
-setBusinessNow(Date.UTC(2026, 10, 6, 6, 0, 0));
-const item = mk({ reward_state: "ready", points: 2, wage: 20, attendance_state: "pending", checkin_required: null, checkout_required: false });
-window.onBackend.activities({ ok: true, items: [item] });
-out.push(rowHtml(findItem("r1")));
-""")[0]
-        self.assertIn('<span class="l3-c att pend" title="签到信息同步中">', syncing, "同步中不带 na，宽档两行里照旧显示")
-        self.assertIn('<span class="l3-c att na" title="无需签退">', syncing)
 
 
 class RewardCssTests(unittest.TestCase):
