@@ -91,7 +91,7 @@ function phoneIdleHead(phase, env, head) {
   if (phase === "disabled") {
     head.text = "已停用";
     head.tone = "grey";
-    head.button = button("启用手机控制", "btn-line", "enable", env.busy);
+    head.button = button("启用手机控制", "btn-solid", "enable", env.busy);
     return true;
   }
   if (phase !== "off") return false;
@@ -121,7 +121,7 @@ function phoneRunningHead(env, head) {
   head.text = String(link.title || "等手机连接");
   head.tone = link.link === "connected" ? "green" : (link.link === "waiting" ? "amber" : "grey");
   head.blink = link.link === "waiting";
-  head.button = button("关闭手机访问", "btn-line", "stop", env.stopAsk);
+  head.button = button("关闭手机访问", "btn-text bad", "stop", env.stopAsk);
 }
 
 

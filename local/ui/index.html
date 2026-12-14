@@ -281,9 +281,9 @@
           <button class="btn btn-solid" id="btn-phone-component-install" type="button" hidden>下载并安装</button>
           <button class="btn btn-line" id="btn-phone-component-cancel" type="button" hidden>取消下载</button>
           <button class="btn btn-line" id="btn-phone-component-retry" type="button" hidden>重试</button>
-          <button class="btn btn-line" id="btn-phone-feature-install" type="button" hidden>启用手机控制</button>
+          <button class="btn btn-solid" id="btn-phone-feature-install" type="button" hidden>启用手机控制</button>
           <button class="btn btn-solid" id="btn-phone-start" type="button" hidden>开启</button>
-          <button class="btn btn-line" id="btn-phone-stop" type="button" hidden>关闭手机访问</button>
+          <button class="btn btn-text bad" id="btn-phone-stop" type="button" hidden>关闭手机访问</button>
           <button class="adv-x" id="btn-phone-row-toggle" type="button" aria-expanded="true" aria-label="收起手机访问详情"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
         </div>
         <div class="adv-bar" id="phone-loading" role="progressbar" aria-label="手机控制组件安装进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="phone-prog-fill"></i></div>
@@ -381,7 +381,7 @@
           <label class="aj-opt"><span>每天最多自动加入</span><select class="aj-sel" id="aj-daily-limit" aria-label="每天最多自动加入"><option value="0">不限</option><option value="1">1 场</option><option value="2">2 场</option><option value="3">3 场</option><option value="5">5 场</option></select></label>
           <label class="aj-opt"><span>实践分至少</span><select class="aj-sel" id="aj-min-points" aria-label="实践分至少"><option value="0">不限</option><option value="0.5">0.5 分</option><option value="1">1 分</option><option value="2">2 分</option><option value="4">4 分</option></select></label>
         </div>
-        <div class="aj-sec"><div class="aj-pre" id="aj-prereqs"><span>× 已保存账号密码</span><span>× 验证码识别已启用</span><span>× 北京时间已校准</span></div></div>
+        <div class="aj-sec"><div class="aj-pre" id="aj-prereqs"><span>○ 已保存账号密码</span><span>○ 验证码识别已启用</span><span>○ 北京时间已校准</span></div></div>
         <ul class="aj-facts">
           <li>离开放不到 10 分钟才发现的、已经开放的，只提醒你，不自动加。</li>
           <li>每选中一场都会通知你；开放前 10 分钟才放进报名计划，开放前随时能在计划栏或手机页撤掉。</li>
@@ -389,8 +389,8 @@
           <li>电脑和工具要一直开着、别让电脑睡眠，窗口最小化没关系。</li>
         </ul>
       </section>
-      <div class="aj-feishu-tip" id="aj-feishu-tip" hidden><span>建议先配好飞书提醒，人不在电脑前也能收到、来得及撤。</span><button class="btn btn-line" id="btn-aj-feishu-go" type="button">去配置</button></div>
-      <div class="aj-missing-tip" id="aj-missing-tip" role="status" hidden><span id="aj-missing-text"></span><button class="btn btn-line" id="btn-aj-missing-go" type="button">去处理</button></div>
+      <div class="aj-feishu-tip" id="aj-feishu-tip" hidden><span>建议先配好飞书提醒，人不在电脑前也能收到、来得及撤。</span><button class="btn btn-text" id="btn-aj-feishu-go" type="button">去配置</button></div>
+      <div class="aj-missing-tip" id="aj-missing-tip" role="status" hidden><span id="aj-missing-text"></span><button class="btn btn-text" id="btn-aj-missing-go" type="button">去处理</button></div>
       <h3 class="set-g" id="set-login" tabindex="-1">登录</h3>
       <!-- 登录恢复照原型 credView 改为「还差 N 步」二步清单（D6），与高级功能组同一套卡片行样式；
            保留全部既有 id 供视图绘制与既有契约测试读取。 -->
@@ -406,7 +406,7 @@
               <div class="lstep-t"><b>1. 保存本机账号密码</b><span id="relogin-credential-status">未保存（只加密存在这台电脑）</span></div>
               <div class="lstep-acts">
                 <button class="btn btn-solid" id="btn-credentials-manage" type="button">填写账号密码</button>
-                <span id="relogin-clear-row" hidden><button class="btn btn-line" id="btn-credentials-clear" type="button">清除</button></span>
+                <span id="relogin-clear-row" hidden><button class="btn btn-text bad" id="btn-credentials-clear" type="button">清除</button></span>
               </div>
             </div>
             <div class="lstep-b">
@@ -429,7 +429,7 @@
             <div class="lstep-h">
               <span class="lstep-no" id="cred-step2-no" aria-hidden="true">2</span>
               <div class="lstep-t"><b>2. 验证码识别组件</b><span id="relogin-ocr-sub">未安装（可选）</span></div>
-              <div class="lstep-acts"><button class="btn btn-line" id="btn-relogin-ocr-step" type="button">去安装</button></div>
+              <div class="lstep-acts"><button class="btn btn-text" id="btn-relogin-ocr-step" type="button">去安装</button></div>
             </div>
           </div>
         </div>
@@ -452,14 +452,14 @@
           </div>
           <ul class="prog-notes"><li>登录进 Windows 之后才启动，停在登录界面时不运行</li><li>睡眠或合盖时工具也停，到点照样会错过</li></ul>
           <div class="aj-missing-tip" id="autostart-moved" hidden><span>下次登录不会自动启动。</span><button class="btn btn-line" id="btn-autostart-fix" type="button">改成现在这个</button></div>
-          <div class="aj-feishu-tip" id="autostart-feishu-tip" hidden><span>工具在后台时你不一定看得到电脑通知，建议配好飞书提醒。</span><button class="btn btn-line" id="btn-autostart-feishu-go" type="button">去配置</button></div>
+          <div class="aj-feishu-tip" id="autostart-feishu-tip" hidden><span>工具在后台时你不一定看得到电脑通知，建议配好飞书提醒。</span><button class="btn btn-text" id="btn-autostart-feishu-go" type="button">去配置</button></div>
         </div>
         <!-- 版本与更新照原型 Main.dc.html:1013-1035（D6）：一行标题+状态+主动作+展开箭头，细节进 .prog-d -->
         <div class="help-tool-row set-update">
           <div class="adv-h">
             <span class="adv-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></span>
             <div class="adv-t"><b>版本与更新 <b id="help-version">—</b></b><span class="adv-s" id="update-summary-row"><i></i><span id="update-status" role="status" aria-live="polite">只有点“检查更新”才联网，下载前会再问你。</span><span class="help-checked up-at" id="update-checked-at" hidden></span></span></div>
-            <div class="help-actions update-actions"><span class="update-flow" id="update-flow" hidden><button class="btn btn-solid" id="btn-update-install" type="button" hidden>下载并安装</button><button class="btn btn-solid" id="btn-update-confirm" type="button" hidden>确认下载</button><button class="btn btn-solid" id="btn-update-launch" type="button" hidden>启动安装程序</button><button class="btn btn-line" id="btn-update-cancel" type="button" hidden>取消</button><button class="btn btn-line" id="btn-update-close" type="button" hidden>关闭本工具…</button></span><button class="btn btn-line" id="btn-update-check" type="button">检查更新</button></div>
+            <div class="help-actions update-actions"><span class="update-flow" id="update-flow" hidden><button class="btn btn-solid" id="btn-update-install" type="button" hidden>下载并安装</button><button class="btn btn-solid" id="btn-update-confirm" type="button" hidden>确认下载</button><button class="btn btn-solid" id="btn-update-launch" type="button" hidden>启动安装程序</button><button class="btn btn-line" id="btn-update-cancel" type="button" hidden>取消</button><button class="btn btn-line" id="btn-update-close" type="button" hidden>关闭本工具…</button></span><button class="btn btn-text" id="btn-update-check" type="button">检查更新</button></div>
             <button class="adv-x" id="btn-update-row-toggle" type="button" aria-expanded="false" aria-label="展开或收起更新详情"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
           </div>
           <div class="prog-d" id="update-detail" hidden>
@@ -491,7 +491,7 @@
           <div class="adv-h">
             <span class="adv-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 7A1.5 1.5 0 0 1 5 5.5h4.4l2 2H19A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg></span>
             <div class="adv-t"><b>本机数据</b><span class="adv-s"><i></i><span id="help-data-path">登录信息、设置、记录和组件只存在这台电脑</span></span></div>
-            <button class="btn btn-line" id="btn-help-data" type="button">打开数据目录</button>
+            <button class="btn btn-text" id="btn-help-data" type="button">打开数据目录</button>
           </div>
           <div class="prog-d">
             <p><button class="ph-link" id="btn-export-diag" type="button">导出脱敏诊断包</button><span id="diag-export-note">，遇到问题时方便排查，不含账号密码与登录态。</span></p>
@@ -501,7 +501,7 @@
           <div class="adv-h">
             <span class="adv-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.8-3 8.8-7 10-4-1.2-7-5.2-7-10V6l7-3z"/></svg></span>
             <div class="adv-t"><b>条款与隐私</b><span class="adv-s" id="terms-summary-row"><i></i><span id="terms-summary-text">当前条款 <b id="help-terms-version">—</b></span></span></div>
-            <div class="help-actions"><button class="btn btn-line" id="btn-help-terms" type="button">查看条款</button></div>
+            <div class="help-actions"><button class="btn btn-text" id="btn-help-terms" type="button">查看条款</button></div>
           </div>
           <div class="prog-d">
             <p><span id="settings-terms-state">同意记录保存在本机设置里。</span> <button class="ph-link" id="btn-terms-withdraw" type="button" hidden>撤回同意</button></p>

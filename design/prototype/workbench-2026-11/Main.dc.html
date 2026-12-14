@@ -55,6 +55,7 @@ body{margin:0}
 .btn-blue{background:var(--ink);color:#fff}.btn-blue:hover:not(:disabled){background:#2f373f}
 .btn-stop{background:var(--bad);color:#fff}.btn-stop:hover:not(:disabled){background:#9a2a20}
 .btn:disabled{background:var(--paper-2);color:var(--ink-3);box-shadow:inset 0 0 0 1px var(--line);cursor:not-allowed}
+.btn-text{padding:0 4px;color:var(--ink-2)}.btn-text:hover:not(:disabled){background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px}.btn-text:disabled{background:none;box-shadow:none}.btn-text.bad{color:var(--bad)}.btn-text.bad:disabled{color:var(--ink-3)}
 .banner{flex:none;display:flex;align-items:center;gap:.625rem;min-height:2.25rem;margin:0 1rem .625rem;padding:.375rem .5rem .375rem .75rem;border-radius:8px;background:var(--warn-tint);color:#6b4100;box-shadow:inset 0 0 0 1px #e9c98a}
 .banner.bad{background:var(--bad-tint);color:#7e2119;box-shadow:inset 0 0 0 1px #ebb4ad}.banner.note{background:var(--paper);color:var(--ink-2);box-shadow:inset 0 0 0 1px var(--line-2)}.banner.note b{color:var(--ink)}
 .banner .grow{flex:1;min-width:0}.banner b{font-weight:700;margin-right:.25rem}
@@ -551,6 +552,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
 .set-nav{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:.375rem;padding:.5rem 1.375rem;border-bottom:1px solid var(--line);background:var(--paper-2)}
 .set-nav button{height:1.75rem;padding:0 .625rem;border:0;border-radius:999px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink-2);font-size:.75rem;font-weight:600}
 .set-nav button:hover{color:var(--ink)}
+.set-nav button[aria-current="true"]{color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
 .draw-b [data-sec]{scroll-margin-top:3rem}
 .wbar{flex:none;display:flex;align-items:center;gap:.5rem;height:2rem;padding-left:.75rem;background:#f3f5f7;border-bottom:1px solid var(--line);color:var(--ink-2);font-size:.75rem;user-select:none}
 .wbar .mk{width:1rem;height:1rem;flex:none}
@@ -903,7 +905,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
   <sc-if value="{{settings}}" hint-placeholder-val="{{false}}">
     <div class="draw" role="dialog" aria-modal="true" aria-label="设置">
       <div class="draw-h"><h2>设置</h2><button class="draw-x" type="button" onClick="{{closeSettings}}" aria-label="关闭设置"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
-      <div class="draw-b"><nav class="set-nav" aria-label="设置分组"><button type="button" onClick="{{goAdv}}">高级功能</button><button type="button" onClick="{{goLogin}}">登录</button><button type="button" onClick="{{goProg}}">程序</button></nav>
+      <div class="draw-b"><nav class="set-nav" aria-label="设置分组"><button type="button" aria-current="true" onClick="{{goAdv}}">高级功能</button><button type="button" onClick="{{goLogin}}">登录</button><button type="button" onClick="{{goProg}}">程序</button></nav>
         <div class="set-g" data-sec="adv">高级功能<small>可选，用到时点一下就装</small></div>
         <section class="set adv-sec" aria-label="手机访问">
           <div class="adv-h"><span class="adv-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"></rect><path d="M11 18h2"></path></svg></span><div class="adv-t"><b>手机访问</b><span class="adv-s {{phH.tone}}" role="status"><i></i>{{phH.text}}</span></div><sc-if value="{{phH.hasBtn}}" hint-placeholder-val="{{true}}"><button class="btn {{phH.btnCls}}" type="button" disabled="{{phH.btnOff}}" onClick="{{phH.btnFn}}">{{phH.btnLabel}}</button></sc-if><button class="adv-x" type="button" aria-expanded="{{phH.open}}" aria-label="{{phH.xAria}}" onClick="{{phToggle}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{phH.xPath}}"></path></svg></button></div>
@@ -971,7 +973,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
                 <div class="lstep-t"><b>1. 保存本机账号密码</b><span class="{{crV.s1SubCls}}">{{crV.s1Sub}}</span></div>
                 <div class="lstep-acts">
                   <sc-if value="{{crV.hasSlot}}" hint-placeholder-val="{{true}}"><button class="btn {{crV.slotCls}}" type="button" data-cred="slot" onClick="{{crV.slotFn}}">{{crV.slotLabel}}</button></sc-if>
-                  <sc-if value="{{crV.canClear}}" hint-placeholder-val="{{false}}"><button class="btn btn-line" type="button" onClick="{{credClearAskFn}}">清除</button></sc-if>
+                  <sc-if value="{{crV.canClear}}" hint-placeholder-val="{{false}}"><button class="btn btn-text bad" type="button" onClick="{{credClearAskFn}}">清除</button></sc-if>
                 </div>
               </div>
               <sc-if value="{{crV.formOn}}" hint-placeholder-val="{{false}}">
@@ -1055,7 +1057,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
             <div class="adv-h">
               <span class="adv-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 7A1.5 1.5 0 0 1 5 5.5h4.4l2 2H19A1.5 1.5 0 0 1 20.5 9v8.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"></path></svg></span>
               <div class="adv-t"><b>本机数据</b><span class="adv-s"><i></i>登录、设置、记录和组件只存在这台电脑</span></div>
-              <button class="btn btn-line" type="button">打开数据目录</button>
+              <button class="btn btn-text" type="button">打开数据目录</button>
             </div>
           </div>
 
@@ -1063,7 +1065,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
             <div class="adv-h">
               <span class="adv-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.8-3 8.8-7 10-4-1.2-7-5.2-7-10V6l7-3z"></path></svg></span>
               <div class="adv-t"><b>条款与隐私</b><span class="adv-s {{termsDotCls}}"><i></i>{{termsSummary}}</span></div>
-              <button class="btn btn-line" type="button" onClick="{{openTermsView}}">查看条款</button>
+              <button class="btn btn-text" type="button" onClick="{{openTermsView}}">查看条款</button>
             </div>
             <div class="prog-d" style="padding-top: 0">
               <p>{{termsLine}}<sc-if value="{{canWithdraw}}" hint-placeholder-val="{{false}}"> <button class="ph-link" type="button" onClick="{{withdrawAsk}}">撤回同意</button></sc-if></p>
@@ -1767,7 +1769,7 @@ class Component extends DCLogic {
     else if (st === 'timeout') { h.tone = 'amber'; h.text = '另一个窗口正在安装或更新组件，已等 30 秒'; btn('重试', 'btn-line', retry); }
     else if (st === 'outdated') { h.tone = 'amber'; h.text = '需要更新'; btn('更新组件', 'btn-solid', install); note(ph ? '主程序升级了，组件要跟着换；手机不用重新配对。' : '主程序升级了，组件要跟着换；账号密码不用重填。'); }
     else if (st === 'broken') { h.tone = 'red'; h.text = '加载失败'; btn('重新安装', 'btn-solid', install); note('组件文件不完整。重新安装不会动你的账号和设置。', 'red'); }
-    else if (ph && st === 'disabled') { h.text = '已停用'; btn('启用手机控制', 'btn-line', this.phEnable); }
+    else if (ph && st === 'disabled') { h.text = '已停用'; btn('启用手机控制', 'btn-solid', this.phEnable); }
     else if (ph && st === 'off') {
       if (s.phStarting) { h.tone = 'blue'; h.text = '正在开启…'; }
       else { h.text = '未开启 · 通道用 ' + (s.phCh === 'cloudflare' ? 'Cloudflare' : 'Tailscale'); btn(err ? '重新开启' : '开启', 'btn-solid', this.phStart, this.phView(s).cantStart); }
@@ -1778,7 +1780,7 @@ class Component extends DCLogic {
         if (s.phGone) h.text = '已断开 · 2 分钟前';
         else if (s.phPaired) { h.tone = 'green'; h.text = '手机已连接'; }
         else { h.tone = 'amber blink'; h.text = '等手机连接'; }
-        btn('关闭手机访问', 'btn-line', this.phStopAskFn, s.phStopAsk);
+        btn('关闭手机访问', 'btn-text bad', this.phStopAskFn, s.phStopAsk);
       }
     }
     else if (!ph && st === 'off') { h.text = '已装好还没启用'; btn('启用', 'btn-solid', this.ocEnable); }
@@ -1897,8 +1899,8 @@ class Component extends DCLogic {
     // 标题行右侧只放这一步唯一能做的事，和设置里其他行的按钮位置一致；确认那一步的两个按钮跟着问题走
     var noop = function () {};
     var slot = {
-      idle: ['检查更新', 'btn-line', false, this.upCheck], current: ['检查更新', 'btn-line', false, this.upCheck], preview: ['检查更新', 'btn-line', false, this.upCheck], unavailable: ['检查更新', 'btn-line', false, this.upCheck], no_installer: ['检查更新', 'btn-line', false, this.upCheck],
-      checking: ['检查中…', 'btn-line', true, noop], error: ['重试检查', 'btn-line', false, this.upCheck],
+      idle: ['检查更新', 'btn-text', false, this.upCheck], current: ['检查更新', 'btn-text', false, this.upCheck], preview: ['检查更新', 'btn-text', false, this.upCheck], unavailable: ['检查更新', 'btn-text', false, this.upCheck], no_installer: ['检查更新', 'btn-text', false, this.upCheck],
+      checking: ['检查中…', 'btn-text', true, noop], error: ['重试检查', 'btn-text', false, this.upCheck],
       available: ['下载并安装', 'btn-solid', false, this.upInstall], confirm: null,
       downloading: ['取消下载', 'btn-line', false, this.upCancel], verifying: ['校验中…', 'btn-line', true, noop],
       ready: [run ? '仍然启动安装程序' : '启动安装程序', 'btn-solid', false, this.upLaunch], launching: ['启动中…', 'btn-line', true, noop],
@@ -1999,9 +2001,10 @@ class Component extends DCLogic {
       : s.ocr === 'timeout' ? '状态暂未读到'
       : '未安装（可选，约 31.6 MB）';
     var s2SubCls = ocrOn ? 'ok' : (s.ocr === 'off' || s.ocr === 'outdated' || s.ocr === 'broken' ? 'warn' : '');
-    var s2BtnLabel = ocrOn ? '查看组件' : (s.ocr === 'off' ? '启用' : (s.ocr === 'missing' ? '去安装' : (s.ocr === 'outdated' ? '去更新' : (s.ocr === 'broken' ? '去修复' : (s.ocr === 'downloading' || s.ocr === 'verifying' ? '查看进度' : '去检查')))));
-    var s2BtnCls = 'btn-line';
-    var s2Fn = s.ocr === 'off' ? this.ocEnable : (s.ocr === 'missing' ? this.ocInstall : goAdvOcr);
+    var s2BtnLabel = ocrOn ? '查看组件' : (s.ocr === 'off' ? '去启用' : (s.ocr === 'missing' ? '去安装' : (s.ocr === 'outdated' ? '去更新' : (s.ocr === 'broken' ? '去修复' : (s.ocr === 'downloading' || s.ocr === 'verifying' ? '查看进度' : '去检查')))));
+    var s2BtnCls = 'btn-text';
+    /* 验证码识别只在「高级功能」一处操作（2026-12-14）：第 2 步各档都只跳过去 */
+    var s2Fn = goAdvOcr;
     var foot = !leftN ? '两步都完成了：计划期间登录失效会全自动恢复，不用人守着。'
       : (!credOk && ocrOn) ? '保存账号密码后就能自动登录，否则失效后要手动重新登录。'
       : '装好并启用验证码识别后，失效才能无人值守恢复；目前需要手动输验证码。';

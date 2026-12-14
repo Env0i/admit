@@ -65,10 +65,12 @@ function paintAutoJoinPrereqs(aj) {
   if (wrap) {
     wrap.innerHTML = "";
     autoJoinPrereqRows(aj.missing).forEach((row) => {
-      const span = document.createElement("span");
-      span.className = row.ok ? "ok" : "bad";
-      span.textContent = (row.ok ? "✓ " : "× ") + row.label;
-      wrap.appendChild(span);
+      /* 完成的写绿色 ✓；没完成的是空心圆加文字的按钮，点了直达对应设置 */
+      const el = document.createElement(row.ok ? "span" : "button");
+      if (row.ok) el.className = "ok";
+      else { el.type = "button"; el.dataset.missKey = row.key; }
+      el.textContent = (row.ok ? "✓ " : "○ ") + row.label;
+      wrap.appendChild(el);
     });
   }
   const feishuTip = $("#aj-feishu-tip");

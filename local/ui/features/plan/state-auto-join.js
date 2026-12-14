@@ -127,9 +127,10 @@ export function autoJoinTypeChoices(items, selectedTypes) {
   return availableTypes(items, selectedTypes);
 }
 
+/* 条件清单：前三项常驻，条款只在没同意时列出；「还差 N 步」按同一份缺项数（2026-12-14） */
 export function autoJoinPrereqRows(missing) {
   const miss = new Set(Array.isArray(missing) ? missing : []);
-  return PREREQ_ITEMS.slice(0, 3).map((item) => ({
+  return PREREQ_ITEMS.filter((item, i) => i < 3 || miss.has(item.key)).map((item) => ({
     key: item.key, label: item.label, ok: !miss.has(item.key),
   }));
 }
@@ -137,10 +138,13 @@ export function autoJoinPrereqRows(missing) {
 export function autoJoinPrereqBanner(missing) {
   const list = Array.isArray(missing) ? missing : [];
   if (!list.length) return null;
-  const first = PREREQ_ITEMS.find((p) => p.key === list[0]) || {
+  /* 和清单同一份：只数认得的缺项、按清单顺序取第一项；全是认不得的才退回通用一句 */
+  const known = PREREQ_ITEMS.filter((p) => list.indexOf(p.key) >= 0);
+  const first = known[0] || {
     key: String(list[0]), missingText: "前提条件还没完成。", actionLabel: "去处理",
   };
-  return { key: first.key, text: "还差一步：" + first.missingText, actionLabel: first.actionLabel };
+  const head = known.length > 1 ? "还差 " + known.length + " 步，先做这一步：" : "还差一步：";
+  return { key: first.key, text: head + first.missingText, actionLabel: first.actionLabel };
 }
 
 export function autoJoinConfirmTypesText(types) {

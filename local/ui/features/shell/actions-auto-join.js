@@ -13,10 +13,8 @@ import { scoreGaps } from "../score/state.js";
 import { toggleTypeValue } from "../list/state-types.js";
 import { paintChips } from "../list/view-chips.js";
 import { closeAutoJoinConfirmDialog, openAutoJoinConfirmDialog, paintAutoJoinSettings } from "./view-auto-join.js";
-import { closeSettings, openSettings, openSettingsSection, refreshPrereqStates } from "./actions-settings.js";
+import { closeSettings, jumpToOcrRow, openSettings, openSettingsSection, refreshPrereqStates } from "./actions-settings.js";
 import { paintFeishuRow } from "./view-feishu.js";
-import { setRowOpen } from "../components/state-row.js";
-import { paintOcrDownload } from "../components/view-ocr.js";
 import { paintBanners } from "./view-banners.js";
 import { render } from "./actions-render.js";
 import { setResult } from "./view-result.js";
@@ -74,11 +72,7 @@ function handleSwitchClick() {
 
 function handleMissingJump(key) {
   if (key === "ocr") {
-    openSettingsSection("adv");
-    setRowOpen("ocr", true);
-    paintOcrDownload();
-    const sec = $("#set-ocr");
-    if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: "start" });
+    jumpToOcrRow();
   } else if (key === "credentials") {
     openSettingsSection("login");
     const btn = $("#btn-credentials-manage");
@@ -144,6 +138,11 @@ function wireAutoJoinDialogsAndTips() {
   });
   const missGo = $("#btn-aj-missing-go");
   if (missGo) missGo.addEventListener("click", () => handleMissingJump(missGo.dataset.missKey || ""));
+  const prereqs = $("#aj-prereqs");
+  if (prereqs) prereqs.addEventListener("click", (e) => {
+    const go = e.target && e.target.closest ? e.target.closest("[data-miss-key]") : null;
+    if (go) handleMissingJump(go.dataset.missKey || "");
+  });
   const dlgCancel = $("#btn-aj-dlg-cancel");
   if (dlgCancel) dlgCancel.addEventListener("click", () => {
     closeAutoJoinConfirmDialog();

@@ -39,7 +39,7 @@ export function step2Checklist(ocrRow, cred) {
     : (phase === "downloading" ? step2DownloadSub(o) : (subMap[phase] || "未安装（可选）"));
   const btnMap = {
     on: "查看组件",
-    off: "启用",
+    off: "去启用",
     missing: "去安装",
     outdated: "去更新",
     broken: "去修复",
@@ -54,7 +54,8 @@ export function step2Checklist(ocrRow, cred) {
     sub: sub,
     subCls: ok ? "ok" : (warn ? "warn" : ""),
     btnLabel: btnMap[phase] || "去检查",
-    action: phase === "off" ? "enable" : "go_ocr",
+    /* 验证码识别只在「高级功能」一处操作（2026-12-14）：这里各档都只跳过去 */
+    action: "go_ocr",
   };
 }
 

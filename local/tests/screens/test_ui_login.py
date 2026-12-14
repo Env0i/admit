@@ -1873,7 +1873,7 @@ out.push({ step: stepOf() });
 
 
 class LoginChecklistTests(unittest.TestCase):
-    """D6：设置「登录」组二步清单状态、步数、文案与「去安装 / 启用」分流。"""
+    """D6：设置「登录」组二步清单状态、步数与文案；第 2 步各档只跳到高级功能（2026-12-14）。"""
 
     def test_login_checklist_model_covers_all_step_counts_and_bad_password(self):
         """二步清单纯函数覆盖还差 2 步、还差 1 步、已就绪、密码被拒与各 OCR 状态。"""
@@ -1894,14 +1894,15 @@ out.push(
         self.assertEqual((cases[1]["headStatus"], cases[1]["s1Mark"], cases[1]["s2BtnLabel"]),
                          ("还差 1 步", "✓", "去安装"))
         self.assertEqual((cases[2]["headStatus"], cases[2]["s1Mark"], cases[2]["s2Mark"], cases[2]["s2Action"]),
-                         ("还差 1 步", "✓", "!", "enable"))
+                         ("还差 1 步", "✓", "!", "go_ocr"))
         self.assertEqual((cases[3]["headStatus"], cases[3]["headCls"], cases[3]["s2BtnLabel"]),
                          ("已就绪", "green", "查看组件"))
         self.assertEqual((cases[4]["headStatus"], cases[4]["headCls"], cases[4]["s1Mark"], cases[4]["s1SubCls"]),
                          ("还差 1 步", "red", "!", "bad"))
 
-    def test_ocr_step_button_jumps_when_missing_and_enables_when_off(self):
-        """未装时点第 2 步「去安装」展开高级 OCR；已装未启用点「启用」调启用接口。"""
+    def test_ocr_step_button_only_jumps_to_advanced_ocr_row(self):
+        """第 2 步只跳到「高级功能」的验证码识别行（决策 014 的 2026-12-14 补充）：未装写「去安装」、
+        已装未启用写「去启用」，点了都只展开那一行，不在登录段就地启用。"""
         res = run_js(r"""
 let enabledKey = "";
 const flush = async () => { for (let i = 0; i < 10; i += 1) await Promise.resolve(); };
@@ -1918,21 +1919,25 @@ PhonePanel.paintRelogin({ saved: false, staged: false }, miss);
 const missLabel = $("#btn-relogin-ocr-step").textContent;
 $("#btn-relogin-ocr-step").click();
 const expandedOnMissing = !$("#ocr-row-detail").hidden;
+setRowOpen("ocr", false);
+paintOcrDownload();
+const collapsedBeforeOff = $("#ocr-row-detail").hidden;
 const off = { ready: false, available: true, status: "" };
 PhonePanel.paintRelogin({ saved: true, username: "20230001" }, off);
 const headBeforeEnable = $("#relogin-head-status-text").textContent;
 const offLabel = $("#btn-relogin-ocr-step").textContent;
 $("#btn-relogin-ocr-step").click();
 await flush();
-out.push({ missLabel, expandedOnMissing, offLabel, enabledKey, headBeforeEnable,
-           headAfter: $("#relogin-head-status-text").textContent });
+out.push({ missLabel, expandedOnMissing, offLabel, enabledKey, headBeforeEnable, collapsedBeforeOff,
+           expandedOnOff: !$("#ocr-row-detail").hidden });
 """)[0]
         self.assertEqual(res["missLabel"], "去安装")
         self.assertTrue(res["expandedOnMissing"], "未装时点去安装应展开验证码识别行详情")
-        self.assertEqual(res["offLabel"], "启用")
-        self.assertEqual(res["enabledKey"], "relogin_ocr")
+        self.assertEqual(res["offLabel"], "去启用")
+        self.assertEqual(res["enabledKey"], "", "登录段不就地启用验证码识别")
+        self.assertTrue(res["collapsedBeforeOff"], "第二次点击前先收起验证码识别行")
+        self.assertTrue(res["expandedOnOff"], "已装未启用时点去启用也只展开验证码识别行")
         self.assertEqual(res["headBeforeEnable"], "还差 1 步")
-        self.assertEqual(res["headAfter"], "已就绪")
 
 # 登录详情卡有效态补的两行、说明句与三张卡共用的页脚提示（原型 Main.dc.html 的 loginCard）。
 # 账号事实与 features/plan/state-draft.js 的 autoLoginCredential 读同一份快照：

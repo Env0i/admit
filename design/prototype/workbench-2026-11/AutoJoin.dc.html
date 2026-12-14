@@ -38,13 +38,13 @@ body{margin:0;width:1280px;height:1950px;background:var(--hall);color:var(--ink)
 .opt em{margin-left:auto;color:var(--ink-3);font-size:11px;font-style:normal}
 .sel{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 26px 0 10px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line-2);font-size:12px;position:relative}
 .sel::after{content:"";position:absolute;right:10px;top:9px;width:5px;height:5px;border-right:1.5px solid var(--ink-2);border-bottom:1.5px solid var(--ink-2);transform:rotate(45deg)}
-.pre{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ok)}.pre span::before{content:"✓ ";font-weight:700}
+.pre{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--ok)}.pre span::before{content:"✓ ";font-weight:700}.pre .no{color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px;cursor:pointer}.pre .no::before{content:"○ ";font-weight:400}
 .facts{margin:0;padding:10px 16px 12px;border-top:1px dashed var(--line);list-style:none;color:var(--ink-2);font-size:12px}
 .facts li{position:relative;padding-left:12px;margin:2px 0}.facts li::before{content:"";position:absolute;left:0;top:8px;width:4px;height:4px;border-radius:50%;background:var(--ink-3)}
 .miss{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--warn-tint);box-shadow:inset 0 0 0 1px var(--line-warn);color:var(--warn);font-size:12px}
 .miss b{color:#5e3a00}.miss .btn{margin-left:auto}
 .btn{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 12px;border:0;border-radius:8px;font:600 12px var(--font-ui);white-space:nowrap}
-.btn-line{background:var(--paper);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink)}.btn-solid{background:var(--ink);color:#fff}
+.btn-line{background:var(--paper);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink)}.btn-solid{background:var(--ink);color:#fff}.btn-text{background:none;box-shadow:none;color:var(--ink-2)}
 /* 对话框 */
 .scrim{padding:26px 0;border-radius:12px;background:rgba(17,29,38,.38)}
 .dlg{width:372px;margin:0 auto;border-radius:14px;overflow:hidden;background:var(--paper);box-shadow:0 24px 64px rgba(17,29,38,.24)}
@@ -135,7 +135,7 @@ body{margin:0;width:1280px;height:1950px;background:var(--hall);color:var(--ink)
 <div class="opt">每天最多自动加入<span class="sel">不限</span></div>
 <div class="opt">实践分至少<span class="sel">不限</span></div>
 </div>
-<div class="sec"><div class="pre"><span>已保存账号密码</span><span>验证码识别已启用</span><span>北京时间已校准</span></div></div>
+<div class="sec"><div class="pre"><span>已保存账号密码</span><span class="no">验证码识别已启用</span><span>北京时间已校准</span></div></div>
 <ul class="facts">
 <li>离开放不到 10 分钟才发现的、已经开放的，只提醒你，不自动加。</li>
 <li>每选中一场都会通知你；开放前 10 分钟才放进报名计划，开放前随时能在计划栏或手机页撤掉。</li>
@@ -143,8 +143,8 @@ body{margin:0;width:1280px;height:1950px;background:var(--hall);color:var(--ink)
 <li>电脑和工具要一直开着、别让电脑睡眠，窗口最小化没关系。</li>
 </ul>
 </div>
-<div class="feishu"><span>建议先配好飞书提醒，人不在电脑前也能收到、来得及撤。</span><span class="btn btn-line">去配置</span></div>
-<div class="miss"><span><b>还差一步：</b>验证码识别还没启用。人不在时登录一失效，计划就白跑了。</span><span class="btn btn-line">去启用</span></div>
+<div class="feishu"><span>建议先配好飞书提醒，人不在电脑前也能收到、来得及撤。</span><span class="btn btn-text">去配置</span></div>
+<div class="miss"><span><b>还差一步：</b>验证码识别还没启用。人不在时登录一失效，计划就白跑了。</span><span class="btn btn-text">去启用</span></div>
 <p class="note">蓝条只在没配飞书时出现，只是建议；黄条只在前提没满足时出现，这时开关不能打开（两条都是示意）。</p>
 </div>
 </div>

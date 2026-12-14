@@ -64,4 +64,34 @@ function paintTermsRow() {
   if (why) why.hidden = !(accepted && S.busy);
 }
 
-export { settingsOpen, paintClosePref, termsWithdrawAskOpen, setTermsWithdrawAsk, formatAcceptedAt, paintTermsRow };
+/* 分段导航标出当前所在段（2026-12-14）：取最后一个标题已滚到抽屉顶部的分组；滚到底算最后一段。
+ * 点分组按钮跳过去时传入该段并记下滚动位置——短段跳不到顶，不能让位置推算把它标成别的段；之后用户一滚动就回到推算。 */
+let pinnedSection = null;
+
+function markSettingsSection(prefer) {
+  const body = $("#settings-body");
+  const nav = document.querySelector(".set-nav");
+  if (!body || !nav || !body.getBoundingClientRect || !nav.querySelectorAll || !settingsOpen()) return;
+  const box = body.getBoundingClientRect();
+  if (!(box.height > 0)) return;
+  const btns = Array.from(nav.querySelectorAll("[data-sec]"));
+  if (!btns.length) return;
+  if (typeof prefer === "string" && prefer) pinnedSection = { sec: prefer, top: body.scrollTop };
+  else if (pinnedSection && Math.abs(body.scrollTop - pinnedSection.top) > 1) pinnedSection = null;
+  let cur = btns[0].dataset.sec;
+  if (pinnedSection) cur = pinnedSection.sec;
+  else if (body.scrollTop > 0 && body.scrollTop + body.clientHeight >= body.scrollHeight - 2) cur = btns[btns.length - 1].dataset.sec;
+  else {
+    const line = box.top + 48;
+    btns.forEach((btn) => {
+      const head = $("#set-" + btn.dataset.sec);
+      if (head && head.getBoundingClientRect && head.getBoundingClientRect().top <= line) cur = btn.dataset.sec;
+    });
+  }
+  btns.forEach((btn) => {
+    if (btn.dataset.sec === cur) btn.setAttribute("aria-current", "true");
+    else if (btn.removeAttribute) btn.removeAttribute("aria-current");
+  });
+}
+
+export { settingsOpen, paintClosePref, termsWithdrawAskOpen, setTermsWithdrawAsk, formatAcceptedAt, paintTermsRow, markSettingsSection };

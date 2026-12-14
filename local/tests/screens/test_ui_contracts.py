@@ -5624,6 +5624,27 @@ out.push({ disabled, calls: out.filter((x) => x.call).length,
         self.assertIn("验证码识别", row["miss"], "缺项提示要指名是哪一项")
         self.assertFalse(row["feishuTip"], "没配飞书时要显示建议条")
 
+    def test_prereq_checklist_and_banner_count_the_same_list(self):
+        """条件清单与「还差 N 步」按同一份缺项数；条款只在没同意时列进清单（决策 014 的 2026-12-14 补充）。"""
+        none, one, four, odd = run_js(r"""
+const all = ["credentials", "ocr", "clock", "terms"];
+const odd = ["foo", "ocr", "ocr"];
+out.push({ rows: autoJoinPrereqRows([]), banner: autoJoinPrereqBanner([]) },
+  { rows: autoJoinPrereqRows(["ocr"]), banner: autoJoinPrereqBanner(["ocr"]) },
+  { rows: autoJoinPrereqRows(all), banner: autoJoinPrereqBanner(all) },
+  { rows: autoJoinPrereqRows(odd), banner: autoJoinPrereqBanner(odd) });
+""")
+        self.assertEqual([(r["key"], r["ok"]) for r in none["rows"]],
+                         [("credentials", True), ("ocr", True), ("clock", True)])
+        self.assertIsNone(none["banner"])
+        self.assertEqual(one["banner"]["text"], "还差一步：验证码识别还没启用。")
+        self.assertEqual([(r["key"], r["ok"]) for r in four["rows"]],
+                         [("credentials", False), ("ocr", False), ("clock", False), ("terms", False)])
+        self.assertEqual(four["banner"]["text"], "还差 4 步，先做这一步：账号密码还没保存。")
+        self.assertEqual(sum(1 for r in odd["rows"] if not r["ok"]), 1, "认不得的键和重复键不进清单")
+        self.assertEqual((odd["banner"]["key"], odd["banner"]["text"]),
+                         ("ocr", "还差一步：验证码识别还没启用。"), "提示条和清单同一份：只数认得的缺项")
+
 
 class AutoJoinRunContractTests(unittest.TestCase):
     """自动加入的运行期界面：通知横幅、规则已选卡片、撞时间提问与开始门禁。"""

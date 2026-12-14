@@ -7,7 +7,7 @@ import { S, msg } from "./state-store.js";
 import { addLog } from "./view-log.js";
 import { helpStatus } from "./view-help.js";
 import { paintUpdate } from "../update/view.js";
-import { paintClosePref, paintTermsRow, settingsOpen, setTermsWithdrawAsk } from "./view-settings.js";
+import { markSettingsSection, paintClosePref, paintTermsRow, settingsOpen, setTermsWithdrawAsk } from "./view-settings.js";
 import { savePrefs } from "./actions-prefs.js";
 import { render } from "./actions-render.js";
 import { paintBanners } from "./view-banners.js";
@@ -74,6 +74,7 @@ export function openSettings(section) {
     const close = $("#btn-settings-close");
     if (close && close.focus) close.focus();
   }
+  markSettingsSection();
 }
 
 /* 跳到某一组：标题带 scroll-margin，不被顶部分组按钮遮住 */
@@ -83,6 +84,25 @@ export function openSettingsSection(section) {
   if (!head) return;
   if (head.scrollIntoView) head.scrollIntoView({ block: "start" });
   if (head.focus) head.focus();
+  markSettingsSection(section);
+}
+
+/* 跳到「高级功能 → 验证码识别」并把焦点放在那一行当下能点的按钮上（登录段第 2 步与自动加入条件清单共用）。
+ * 验证码识别只在这一行操作（2026-12-14）。 */
+export function jumpToOcrRow() {
+  if (!settingsOpen()) openSettings("adv");
+  setRowOpen("ocr", true);
+  if (PhonePanel && typeof PhonePanel.paint === "function") PhonePanel.paint();
+  else paintOcrDownload();
+  const ocrSec = $("#set-ocr");
+  if (ocrSec && ocrSec.scrollIntoView) ocrSec.scrollIntoView({ block: "start" });
+  const usable = (id) => {
+    const el = $(id);
+    return el && !el.hidden && !el.disabled ? el : null;
+  };
+  const target = usable("#btn-ocr-enable") || usable("#btn-ocr-download") || $("#btn-ocr-row-toggle");
+  if (target && target.focus) target.focus();
+  markSettingsSection("adv");
 }
 
 export function closeSettings(restoreFocus) {
@@ -256,6 +276,8 @@ export function wireSettings() {
       if (btn) openSettingsSection(btn.dataset.sec);
     });
   }
+  const body = $("#settings-body");
+  if (body && body.addEventListener) body.addEventListener("scroll", markSettingsSection, { passive: true });
   const pref = $("#close-pref");
   if (pref) pref.addEventListener("change", (event) => saveClosePref(event.target.value));
   const withdraw = $("#btn-terms-withdraw");
@@ -310,20 +332,7 @@ function wireOcrControls() {
 function wireChecklistAndProgram() {
   const reloginOcrStep = $("#btn-relogin-ocr-step");
   if (reloginOcrStep) {
-    reloginOcrStep.addEventListener("click", () => {
-      if (reloginOcrStep.dataset.action === "enable") {
-        void enableOcr();
-        return;
-      }
-      setRowOpen("ocr", true);
-      if (PhonePanel && typeof PhonePanel.paint === "function") PhonePanel.paint();
-      else paintOcrDownload();
-      const ocrSec = $("#set-ocr");
-      if (ocrSec && ocrSec.scrollIntoView) ocrSec.scrollIntoView({ block: "start" });
-      const dlBtn = $("#btn-ocr-download");
-      const target = (dlBtn && !dlBtn.hidden) ? dlBtn : $("#btn-ocr-row-toggle");
-      if (target && target.focus) target.focus();
-    });
+    reloginOcrStep.addEventListener("click", jumpToOcrRow);
   }
   const updateToggle = $("#btn-update-row-toggle");
   if (updateToggle) {
