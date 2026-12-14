@@ -259,7 +259,7 @@ body{margin:0}
 .b-body{flex:1 1 auto;min-height:0;overflow-y:auto;padding:.5rem 1.125rem .875rem}
 .b-title{margin:0;overflow:hidden;font-family:var(--title);font-size:1.375rem;font-weight:400;letter-spacing:.01em;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
 .b-sub{margin:.25rem 0 0;color:var(--on-2);font-size:.8125rem}
-.led-box{margin:.125rem 0 .875rem;padding-bottom:.75rem;border-bottom:1px solid var(--board-line)}
+.led-box{margin:.125rem 0 .875rem;padding-bottom:.75rem;border-bottom:1px solid var(--board-line)}.led-wrap.hide{display:none}.led-wrap.hide+.led-cap{color:var(--on);font-size:.875rem;font-weight:600}
 .led-wrap{--led-on:var(--amber);max-width:100%}
 .led-wrap.dim{--led-on:var(--amber-dim)}.led-wrap.red{--led-on:var(--red)}.led-wrap.green{--led-on:var(--green)}.led-wrap.off{--led-on:#3b4239}
 .led{display:grid;width:100%}
@@ -834,7 +834,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
 
         <sc-if value="{{isDraft}}" hint-placeholder-val="{{true}}">
           <div class="b-body">
-            <div class="led-box" data-tour="led"><div class="led-wrap {{led.tone}}" role="img" aria-label="{{led.aria}}"><div class="led" style="grid-template-columns: repeat({{led.cols}}, minmax(0, 1fr))" aria-hidden="true"><sc-for list="{{led.dots}}" as="d" hint-placeholder-count="1"><i class="{{d.cls}}"></i></sc-for></div></div><p class="led-cap"><span>{{led.cap}}</span><b>{{led.capB}}</b></p></div>
+            <div class="led-box" data-tour="led"><div class="led-wrap {{led.tone}} {{led.hide}}" role="img" aria-label="{{led.aria}}"><div class="led" style="grid-template-columns: repeat({{led.cols}}, minmax(0, 1fr))" aria-hidden="true"><sc-for list="{{led.dots}}" as="d" hint-placeholder-count="1"><i class="{{d.cls}}"></i></sc-for></div></div><p class="led-cap"><span>{{led.cap}}</span><b>{{led.capB}}</b></p></div>
             <h2 class="b-title" title="{{draft.title}}">{{draft.title}}</h2><p class="b-sub">{{draft.sub}}</p>
             <sc-if value="{{hasEdit}}" hint-placeholder-val="{{false}}"><p class="paused" role="status">{{editNote}}</p></sc-if>
             <sc-if value="{{hasSel}}" hint-placeholder-val="{{true}}">
@@ -864,7 +864,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
 
         <sc-if value="{{isRun}}" hint-placeholder-val="{{false}}">
           <div class="b-body">
-            <div class="led-box" data-tour="led"><div class="led-wrap {{led.tone}}" role="img" aria-label="{{led.aria}}"><div class="led" style="grid-template-columns: repeat({{led.cols}}, minmax(0, 1fr))" aria-hidden="true"><sc-for list="{{led.dots}}" as="d" hint-placeholder-count="1"><i class="{{d.cls}}"></i></sc-for></div></div><p class="led-cap"><span>{{led.cap}}</span><b>{{led.capB}}</b></p></div>
+            <div class="led-box" data-tour="led"><div class="led-wrap {{led.tone}} {{led.hide}}" role="img" aria-label="{{led.aria}}"><div class="led" style="grid-template-columns: repeat({{led.cols}}, minmax(0, 1fr))" aria-hidden="true"><sc-for list="{{led.dots}}" as="d" hint-placeholder-count="1"><i class="{{d.cls}}"></i></sc-for></div></div><p class="led-cap"><span>{{led.cap}}</span><b>{{led.capB}}</b></p></div>
             <h2 class="b-title" title="{{ex.name}}">{{ex.name}}</h2><p class="b-sub">{{ex.cap}}</p>
             <div class="route"><sc-for list="{{ex.route}}" as="st" hint-placeholder-count="5"><div class="stn {{st.state}}"><i></i><span>{{st.label}}</span><em>{{st.time}}</em></div></sc-for></div>
             <sc-if value="{{rw.show}}" hint-placeholder-val="{{false}}"><div class="runwarn {{rw.tone}}" role="alert"><span>{{rw.text}}</span><sc-if value="{{rw.hasFn}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{rw.fn}}">{{rw.label}}</button></sc-if></div></sc-if>
@@ -1260,6 +1260,14 @@ class Component extends DCLogic {
     };
     return this._g;
   }
+  // 已开放的目标：倒数最早的报名截止（离截止）；没有截止就收起点阵只留一行字（决策 014 的 2026-12-13 修订）
+  openLed(its, s) {
+    var ends = its.filter(function (i) { return i.end && i.end > s.now; }).sort(function (a, b) { return a.end - b.end; });
+    if (!ends.length && its.length && its.every(function (i) { return i.end; })) return this.ledOf('--:--:--', 'off', '报名已截止', '');
+    if (!ends.length) { var L = this.ledOf('--:--:--', 'off', '已开放，可以立即报名', ''); L.hide = 'hide'; return L; }
+    var left = ends[0].end - s.now;
+    return this.ledOf(this.hhmmss(left), left <= 10 ? 'red' : 'amber', '离截止', this.hms(ends[0].end));
+  }
   ledOf(text, tone, cap, capB) {
     var G = this.glyphs(), cols = 0, dots = [], chars = Array.from(text);
     chars.forEach(function (ch, i) { cols += (G[ch] || G[' '])[0].length + (i < chars.length - 1 ? 1 : 0); });
@@ -1270,7 +1278,7 @@ class Component extends DCLogic {
         if (i < chars.length - 1) dots.push({ cls: 'gap' });
       });
     }
-    return { cols: cols, dots: dots, tone: tone, cap: cap || '', capB: capB || '', aria: (cap || '') + ' ' + (capB || '') + ' ' + text };
+    return { cols: cols, dots: dots, tone: tone, hide: '', cap: cap || '', capB: capB || '', aria: (cap || '') + ' ' + (capB || '') + ' ' + text };
   }
   items() {
     if (this.state && this.state.zero) return [];
@@ -1279,16 +1287,16 @@ class Component extends DCLogic {
   }
   _base() {
     if (!this._it) this._it = [
-      { id: 'o1', type: '思想成长', pts: 2, wage: 20, name: '创新创业经验分享会', place: '大学生活动中心二楼', st: 'open', open: 32400, signEndText: '11月3日 18:00 截止', group: '正在开放', act: '活动 11月3日 19:00–20:30', actShort: '11月3日 19:00–20:30', d: 3, s: 1140, e: 1230, inV: 'yes', inT: '签到 18:40–19:00', outV: 'no', outT: '无需签退', scopeCode: 0, scope: '全校', cancel: true, desc: '邀请往届优秀创业校友分享项目孵化、团队协作与比赛备赛经验。\n\n现场设互动答疑环节，请提前 10 分钟入场就座。' },
-      { id: 'o2', type: '思想成长', pts: null, wage: null, name: '校园安全主题讲座', place: '一号教学楼 301', st: 'open', open: 37800, signEndText: '11月4日 12:00 截止', group: '正在开放', act: '活动 11月4日 14:00–15:30', actShort: '11月4日 14:00–15:30', d: 4, s: 840, e: 930, inV: 'null', inT: '签到信息同步中', outV: 'null', outT: '', scopeCode: 0, scope: '全校', cancel: false, desc: '讲解宿舍用电、防诈骗与实验室安全常识。' },
-      { id: 't1', type: '实践学习', pts: 2, wage: 20, name: '人工智能与未来职业', place: '图书馆报告厅', st: 'pre', open: 52200, signEndText: '11月5日 18:00 截止', group: '今天', act: '活动 11月5日 19:00–20:30', actShort: '11月5日 19:00–20:30', d: 5, s: 1140, e: 1230, inV: 'yes', inT: '签到 18:40–19:00', outV: 'yes', outT: '签退 20:30–20:50', scopeCode: 3, scope: '年级：2026; 分公司：示例第一分公司、示例第二分公司、示例第三分公司、示例第四分公司、示例第五分公司;', cancel: true, desc: '介绍生成式人工智能在实际工程岗位中的应用场景、技能栈变化以及毕业设计选题方向。\n\n主讲人：信息学院张教授。\n温馨提示：需全程签到与签退，早退不计实践分。' },
-      { id: 't2', type: '实践学习', pts: 4, wage: 40, name: '志愿服务培训', place: '二号楼多功能厅', st: 'pre', open: 52200, signEndText: '11月6日 12:00 截止', group: '今天', noEnd: true, act: '活动 11月6日 15:00–16:30', actShort: '11月6日 15:00–16:30', d: 6, s: 900, e: 990, inV: 'no', inT: '无需签到', outV: 'no', outT: '无需签退', scopeCode: 1, scope: '示例第三分公司', cancel: false, desc: '面向本学期大型校内外志愿活动开展通识礼仪、应急处置与分组对接培训。' },
-      { id: 't3', type: '', pts: 1, wage: 10, name: '心理健康工作坊', place: '学生事务中心', st: 'pre', open: 64799, signEndText: '11月5日 19:30 截止', group: '今天', act: '活动 11月5日 20:00–21:00', actShort: '11月5日 20:00–21:00', d: 5, s: 1200, e: 1260, inV: 'no', inT: '无需签到', outV: 'yes', outT: '签退 21:00–21:10', scopeCode: 0, scope: '全校', cancel: true, desc: '' },
+      { id: 'o1', type: '思想成长', pts: 2, wage: 20, name: '创新创业经验分享会', place: '大学生活动中心二楼', st: 'open', open: 32400, end: 64800, signEndText: '11月3日 18:00 截止', group: '正在开放', act: '活动 11月3日 19:00–20:30', actShort: '11月3日 19:00–20:30', d: 3, s: 1140, e: 1230, inV: 'yes', inT: '签到 18:40–19:00', outV: 'no', outT: '无需签退', scopeCode: 0, scope: '全校', cancel: true, desc: '邀请往届优秀创业校友分享项目孵化、团队协作与比赛备赛经验。\n\n现场设互动答疑环节，请提前 10 分钟入场就座。' },
+      { id: 'o2', type: '思想成长', pts: null, wage: null, name: '校园安全主题讲座', place: '一号教学楼 301', st: 'open', open: 37800, end: 129600, signEndText: '11月4日 12:00 截止', group: '正在开放', act: '活动 11月4日 14:00–15:30', actShort: '11月4日 14:00–15:30', d: 4, s: 840, e: 930, inV: 'null', inT: '签到信息同步中', outV: 'null', outT: '', scopeCode: 0, scope: '全校', cancel: false, desc: '讲解宿舍用电、防诈骗与实验室安全常识。' },
+      { id: 't1', type: '实践学习', pts: 2, wage: 20, name: '人工智能与未来职业', place: '图书馆报告厅', st: 'pre', open: 52200, end: 237600, signEndText: '11月5日 18:00 截止', group: '今天', act: '活动 11月5日 19:00–20:30', actShort: '11月5日 19:00–20:30', d: 5, s: 1140, e: 1230, inV: 'yes', inT: '签到 18:40–19:00', outV: 'yes', outT: '签退 20:30–20:50', scopeCode: 3, scope: '年级：2026; 分公司：示例第一分公司、示例第二分公司、示例第三分公司、示例第四分公司、示例第五分公司;', cancel: true, desc: '介绍生成式人工智能在实际工程岗位中的应用场景、技能栈变化以及毕业设计选题方向。\n\n主讲人：信息学院张教授。\n温馨提示：需全程签到与签退，早退不计实践分。' },
+      { id: 't2', type: '实践学习', pts: 4, wage: 40, name: '志愿服务培训', place: '二号楼多功能厅', st: 'pre', open: 52200, end: 302400, signEndText: '11月6日 12:00 截止', group: '今天', noEnd: true, act: '活动 11月6日 15:00–16:30', actShort: '11月6日 15:00–16:30', d: 6, s: 900, e: 990, inV: 'no', inT: '无需签到', outV: 'no', outT: '无需签退', scopeCode: 1, scope: '示例第三分公司', cancel: false, desc: '面向本学期大型校内外志愿活动开展通识礼仪、应急处置与分组对接培训。' },
+      { id: 't3', type: '', pts: 1, wage: 10, name: '心理健康工作坊', place: '学生事务中心', st: 'pre', open: 64799, end: 243000, signEndText: '11月5日 19:30 截止', group: '今天', act: '活动 11月5日 20:00–21:00', actShort: '11月5日 20:00–21:00', d: 5, s: 1200, e: 1260, inV: 'no', inT: '无需签到', outV: 'yes', outT: '签退 21:00–21:10', scopeCode: 0, scope: '全校', cancel: true, desc: '' },
       { id: 'm1', type: '宿舍文化', pts: 3, wage: 30, name: '“书香校园”经典诵读展演暨第十二届校园朗诵大赛决赛', place: '大学生活动中心一楼多功能报告厅（东侧入口，凭学生证入场）', st: 'pre', open: 118800, signEndText: '11月7日 17:00 截止', group: '明天', act: '活动 11月7日 19:00–21:00', actShort: '11月7日 19:00–21:00', d: 7, s: 1140, e: 1260, inV: 'yes', inT: '签到 18:30–19:00', outV: 'no', outT: '无需签退', scopeCode: 0, scope: '全校', cancel: true, desc: '一、活动宗旨\n为深入推进书香校园建设，引导同学们亲近中华经典诗文，提升语言文字应用能力与人文素养，校团委联合教务处举办第十二届校园朗诵大赛决赛。\n\n二、现场安排\n1. 18:30–19:00：观众凭学生证从大学生活动中心东侧入口核验签到入场，前排设为评审席与亲友观摩区。\n2. 19:00–20:20：来自各学院的 16 组决赛选手分篇章进行经典篇目诵读展演，每组时长 4–5 分钟。\n3. 20:20–20:45：现场评委点评并公布本学期“阅读之星”评选结果与获奖名单。\n4. 20:45–21:00：颁发证书及实践学分认定登记。\n\n三、注意事项\n请报名观众全程保持会场安静，手机调至静音状态；活动无需签退，现场签到记录将于次日同步至系统。' },
-      { id: 'm2', type: '就业创业', pts: 0.5, wage: 5, name: '就业指导午间沙龙', place: '二号楼 204', st: 'pre', open: 129600, signEndText: '11月8日 12:00 截止', group: '明天', act: '活动 11月8日 14:30–15:30', actShort: '11月8日 14:30–15:30', d: 8, s: 870, e: 930, inV: 'no', inT: '无需签到', outV: 'no', outT: '无需签退', scopeCode: 2, scope: '2026', cancel: false, desc: '围绕简历结构、春招投递节奏与面试常见问题进行小班交流。' },
+      { id: 'm2', type: '就业创业', pts: 0.5, wage: 5, name: '就业指导午间沙龙', place: '二号楼 204', st: 'pre', open: 129600, end: 475200, signEndText: '11月8日 12:00 截止', group: '明天', act: '活动 11月8日 14:30–15:30', actShort: '11月8日 14:30–15:30', d: 8, s: 870, e: 930, inV: 'no', inT: '无需签到', outV: 'no', outT: '无需签退', scopeCode: 2, scope: '2026', cancel: false, desc: '围绕简历结构、春招投递节奏与面试常见问题进行小班交流。' },
       { id: 'u1', type: '宿舍文化', pts: null, wage: null, name: '年度社团风采展', place: '地点待定', st: 'unknown', open: 0, signEndText: '报名截止待公布', group: '待公布', act: '举办时间待公布', actShort: '举办时间待公布', inV: 'null', inT: '', outV: 'null', outT: '', audience: '全校学生', desc: '全校 40 余个学生社团集中展示纳新成果与游园集章活动，具体场地和时间待通知。' },
       { id: 's1', type: '思想成长', pts: 1, wage: 10, name: '学术诚信专题报告', place: '图书馆报告厅', st: 'signed', open: 28800, signEndText: '11月8日 12:00 截止', group: '已报名', act: '活动 11月8日 14:00–15:30', actShort: '11月8日 14:00–15:30', d: 8, s: 840, e: 930, inV: 'yes', inT: '签到 13:40–14:00', outV: 'no', outT: '无需签退', audience: '全校本科及专升本学生', desc: '结合毕业论文写作规范讲解文献引用、查重要求与常见学术不端案例。' },
-      { id: 'w1', type: '实践学习', pts: 8, wage: 80, name: '毕业生双选会志愿者招募', place: '体育馆', st: 'pre', open: 205200, signEndText: '11月9日 22:00 截止', group: '后天', act: '活动 11月10日 09:00–17:00', actShort: '11月10日 09:00–17:00', d: 10, s: 540, e: 1020, inV: 'yes', inT: '签到 08:30–09:00', outV: 'yes', outT: '签退 17:00–17:30', scopeCode: 2, scope: '2025', cancel: true, desc: '负责用人单位报到引导、展位物料分发及现场秩序维护，提供午餐与志愿时长证明。' },
+      { id: 'w1', type: '实践学习', pts: 8, wage: 80, name: '毕业生双选会志愿者招募', place: '体育馆', st: 'pre', open: 205200, end: 597600, signEndText: '11月9日 22:00 截止', group: '后天', act: '活动 11月10日 09:00–17:00', actShort: '11月10日 09:00–17:00', d: 10, s: 540, e: 1020, inV: 'yes', inT: '签到 08:30–09:00', outV: 'yes', outT: '签退 17:00–17:30', scopeCode: 2, scope: '2025', cancel: true, desc: '负责用人单位报到引导、展位物料分发及现场秩序维护，提供午餐与志愿时长证明。' },
       { id: 'c1', type: '实践学习', pts: 2, wage: null, name: '秋季运动会志愿者招募', place: '体育馆', st: 'closed', open: 28800, signEndText: '已于今天 12:00 截止', group: '已截止', act: '报名已于今天 12:00 截止', actShort: '报名已截止', inV: 'no', inT: '', outV: 'no', outT: '', audience: '全校学生', desc: '田径赛场检录、计时辅助与医疗点引导服务。' }
     ];
     return this._it;
@@ -2929,9 +2937,9 @@ class Component extends DCLogic {
       else if (sel.length) {
         var futures = sel.filter(function (i) { return self.stOf(i, s) === 'pre'; }).sort(function (a, b) { return a.open - b.open; });
         if (futures.length) led = this.ledOf(this.hhmmss(futures[0].open - s.now), futures[0].open - s.now <= 10 ? 'red' : 'amber', '下一批开放', this.hms(futures[0].open));
-        else led = this.ledOf('00:00:00', 'amber', '已开放，可以立即报名', '现在');
+        else led = this.openLed(sel, s);
       } else if (nextIt) {
-        if (this.stOf(nextIt, s) === 'open') led = this.ledOf('00:00:00', 'amber', '已开放，可以立即报名', '现在');
+        if (this.stOf(nextIt, s) === 'open') led = this.openLed([nextIt], s);
         else led = this.ledOf(this.hhmmss(nextIt.open - s.now), 'amber', '最近开放', this.hms(nextIt.open));
       }
       if (!sel.length) {

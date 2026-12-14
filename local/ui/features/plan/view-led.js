@@ -8,7 +8,7 @@ import { esc, fmtDur, hmsDay, toTs } from "../shell/state-time.js";
 
 import { termsLocked } from "../terms/state.js";
 import { resultMode, resultView } from "./state-board.js";
-import { fmtLed, ledSet, routeDeadline, routeTarget, routeTime } from "./state-led.js";
+import { earliestDeadline, fmtLed, ledSet, routeDeadline, routeTarget, routeTime } from "./state-led.js";
 import { executionView } from "./state-task.js";
 
 /* 原型中的报名线路图：同时表达学校原定开放时间和本次实际执行窗口，
@@ -134,15 +134,15 @@ export function paintLedLabel(prefix, value) {
 }
 
 /* 结果页只在全成功 / 全失败时显示一个缩小的 LED（原型 res.hasLed：限宽 5rem、没有下方说明行）；
- * 其余结果页不显示 LED */
+ * 其余结果页不显示 LED。label：点阵收起、只留下方那行字（已开放又没有截止时间） */
 export function paintLedBox(mode) {
   const box = $("#led-box");
   const label = $("#led-label");
   if (box) {
     box.hidden = mode === "none";
-    box.dataset.size = mode === "mini" ? "mini" : "";
+    box.dataset.size = mode === "mini" || mode === "label" ? mode : "";
   }
-  if (label) label.hidden = mode !== "full";
+  if (label) label.hidden = mode !== "full" && mode !== "label";
 }
 
 export function paintLed() {
@@ -219,10 +219,16 @@ export function paintLed() {
     paintLedLabel(S.listState === "loading" ? "正在加载" : "活动未加载", "");
     return;
   }
+  paintDraftTarget();
+}
+
+/* 草稿态的目标（决策 014 的 2026-12-13 修订）：点阵只显示一个将来时刻还剩多久。
+ * 有没开放的就倒数到最早那一批开放；全已开放就倒数到最早的报名截止；算不出将来时刻就收起点阵。 */
+function paintDraftTarget() {
   const selected = selectedItems();
   const now = bnowS();
   if (selected.length) {
-    /* 选了活动：有未开放的就倒计时到最早那一批（琥珀，最后 10 秒红）；全已开放就是「现在」 */
+    /* 选了活动：已开放的不参与比较，取没开放里最早的一批（琥珀，最后 10 秒红） */
     let first = null;
     selected.forEach((item) => {
       const ts = toTs(item.sign_start);
@@ -240,15 +246,14 @@ export function paintLed() {
       paintLedLabel("开放时间", "待公布");
       return;
     }
-    ledSet("00:00:00", "amber");
-    paintLedLabel("已开放，可以立即报名", "现在");
+    paintOpenTarget(selected, now);
     return;
   }
   const next = nextOpen();
   if (next.openNow) {
-    /* 已开放就是「现在可以报」，屏上不再给任何未来场的倒计时 */
-    ledSet("00:00:00", "amber");
-    paintLedLabel("已开放，可以立即报名", "现在");
+    /* 已开放的目标就倒数它自己的截止，屏上不再给任何未来场的倒计时 */
+    const item = S.byId.get(String(next.openId));
+    paintOpenTarget(item ? [item] : [], now);
     return;
   }
   if (next.best !== null) {
@@ -260,4 +265,30 @@ export function paintLed() {
   ledSet("--:--:--", "off");
   /* 没有任何可报目标：屏下就写原型 led 的默认结论 */
   paintLedLabel("暂时没有目标", "");
+}
+
+/* 已开放的目标：有截止就倒数到最早的截止；没有截止就收起点阵只写一行字，不拿 00:00:00 充数 */
+function paintOpenTarget(items, now) {
+  if (now === null) {
+    /* 演示模式也可能暂时没有时刻：算不出离截止多久，就不说「已开放」 */
+    ledSet("--:--:--", "off");
+    paintLedLabel("时间待校准", "");
+    return;
+  }
+  const end = earliestDeadline(items, now);
+  if (end !== null) {
+    /* 时刻带小数：向上取整，最后一秒显示 00:00:01 而不是提前显示 00:00:00 */
+    const left = Math.ceil(end - now);
+    ledSet(fmtLed(left), left <= 10 ? "red" : "amber");
+    paintLedLabel("离截止", hmsDay(end));
+    return;
+  }
+  if (items.length && items.every((item) => toTs(item.sign_end) !== null)) {
+    /* 勾的场次截止都已经过了：不能说成「已开放」，加入计划时也会被拦 */
+    ledSet("--:--:--", "off");
+    paintLedLabel("报名已截止", "");
+    return;
+  }
+  paintLedBox("label");
+  paintLedLabel("已开放，可以立即报名", "");
 }

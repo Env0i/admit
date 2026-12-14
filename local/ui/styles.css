@@ -241,6 +241,9 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 /* 结果页的小 LED（原型 res.hasLed：限宽 5rem、没有说明行、不画分隔线） */
 .b-led[data-size="mini"] { max-width: 5rem; padding-bottom: 0; border-bottom: 0; }
 .b-led[data-size="mini"] .led-wrap { height: 40px; justify-content: flex-start; }
+/* 已开放又没有截止时间：点阵收起，只留一行字（决策 014 的 2026-12-13 修订） */
+.b-led[data-size="label"] .led-wrap { display: none; }
+.b-led[data-size="label"] .led-label { color: var(--on-board); font-size: 14px; font-weight: 600; }
 /* 5×7 LED 点阵：灭灯点也画出来，数字变化不跳版；语义文字在 aria-label 和标注行里 */
 .led-wrap { height: 64px; display: flex; align-items: center; justify-content: center; }
 .led { height: 100%; width: auto; max-width: 100%; display: block; overflow: visible; }

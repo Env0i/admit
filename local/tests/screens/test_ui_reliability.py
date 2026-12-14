@@ -157,17 +157,105 @@ S.listState = "ready";
 const next = nextOpen();
 const target = boardTargetItem();
 paintLed();
+const ledPrefix = () => { const l = document.querySelector("#led-label"); return l.firstChild ? l.firstChild.textContent : ""; };
 out.push({ best: next.best, bestId: next.bestId, openId: next.openId,
            target: target && target.id,
            led: S.__led,
-           metric: document.querySelector("#led-label b").textContent });
+           label: ledPrefix(),
+           metric: document.querySelector("#led-label b").textContent,
+           end: hmsDay(toTs("2026-10-26 23:00:00")) });
 """)
         data = res[0]
         self.assertIsNone(data["best"], "已开放时不得再给未来场倒计时")
         self.assertEqual(data["bestId"], "open")
         self.assertEqual(data["target"], "open", "标题目标与快捷选择必须同源")
-        self.assertEqual(data["led"], "00:00:00", "已开放不得显示未来场倒计时")
-        self.assertEqual(data["metric"], "现在")
+        # 决策 014 的 2026-12-13 修订：已开放的目标倒数它自己的报名截止，不再显示 00:00:00
+        self.assertEqual(data["led"], "03:00:00", "已开放不得显示未来场倒计时，要倒数自己的截止")
+        self.assertIn("离截止", data["label"])
+        self.assertEqual(data["metric"], data["end"])
+
+    def test_open_target_without_deadline_folds_led(self):
+        """已开放又没有截止时间：点阵收起只留一行字；补上截止后点阵回来。"""
+        res = run_js(r"""
+setBusinessNow(toTs("2026-10-26 20:00:00") * 1000);
+window.LED_UI = { renderLed: (el, text) => { S.__led = text; } };
+const ledPrefix = () => { const l = document.querySelector("#led-label"); return l.firstChild ? l.firstChild.textContent : ""; };
+const openItem = { id: "open", name: "没截止的活动", sign_start: "2026-10-26 09:00:00",
+  sign_end: "", act_start: "2026-10-27 09:00:00", act_end: "2026-10-27 11:00:00",
+  signed: false, checkin_required: null, checkout_required: null };
+S.items = [openItem];
+S.byId = new Map([["open", openItem]]);
+S.listState = "ready";
+paintLed();
+const box = document.querySelector("#led-box");
+const folded = { led: S.__led || null, size: box.dataset.size, boxHidden: box.hidden,
+                 labelHidden: document.querySelector("#led-label").hidden, label: ledPrefix() };
+openItem.sign_end = "2026-10-26 23:00:00";
+paintLed();
+out.push({ folded: folded, size: box.dataset.size, led: S.__led });
+""")
+        data = res[0]
+        self.assertIsNone(data["folded"]["led"], "没有截止时间不得点亮任何数字")
+        self.assertEqual(data["folded"]["size"], "label")
+        self.assertFalse(data["folded"]["boxHidden"])
+        self.assertFalse(data["folded"]["labelHidden"], "收起点阵时那行字要留着")
+        self.assertIn("已开放，可以立即报名", data["folded"]["label"])
+        self.assertEqual(data["size"], "", "有了截止时间点阵要回来")
+        self.assertEqual(data["led"], "03:00:00")
+
+    def test_selected_open_items_count_down_to_earliest_deadline(self):
+        """勾的全是已开放场次：倒数勾选里最早的、还没过的截止；最后 10 秒转红。"""
+        res = run_js(r"""
+setBusinessNow(toTs("2026-10-26 20:00:00") * 1000);
+window.LED_UI = { renderLed: (el, text, tone) => { S.__led = text; S.__tone = tone; } };
+const ledPrefix = () => { const l = document.querySelector("#led-label"); return l.firstChild ? l.firstChild.textContent : ""; };
+const mk = (id, end) => ({ id: id, name: id, sign_start: "2026-10-26 09:00:00", sign_end: end,
+  act_start: "2026-10-28 09:00:00", act_end: "2026-10-28 11:00:00", signed: false,
+  checkin_required: null, checkout_required: null });
+const items = [mk("late", "2026-10-26 23:00:00"), mk("soon", "2026-10-26 21:30:00"), mk("none", ""),
+  mk("gone", "2026-10-26 19:00:00")];
+S.items = items;
+S.byId = new Map(items.map((item) => [item.id, item]));
+S.selected = new Set(["late", "soon", "none", "gone"]);
+S.listState = "ready";
+paintLed();
+const first = { led: S.__led, tone: S.__tone, label: ledPrefix(),
+  metric: document.querySelector("#led-label b").textContent, end: hmsDay(toTs("2026-10-26 21:30:00")) };
+items[1].sign_end = "2026-10-26 20:00:08";
+paintLed();
+out.push({ first: first, led: S.__led, tone: S.__tone });
+""")
+        data = res[0]
+        self.assertEqual(data["first"]["led"], "01:30:00", "要倒数最早的、还没过的截止")
+        self.assertEqual(data["first"]["tone"], "amber")
+        self.assertIn("离截止", data["first"]["label"])
+        self.assertEqual(data["first"]["metric"], data["first"]["end"])
+        self.assertEqual(data["led"], "00:00:08")
+        self.assertEqual(data["tone"], "red", "离截止最后 10 秒转红")
+
+    def test_selected_items_all_past_deadline_show_closed(self):
+        """勾的场次截止都已经过了：点阵灭灯写「报名已截止」，不说成「已开放」。"""
+        res = run_js(r"""
+setBusinessNow(toTs("2026-10-26 20:00:00") * 1000);
+window.LED_UI = { renderLed: (el, text, tone) => { S.__led = text; S.__tone = tone; } };
+const ledPrefix = () => { const l = document.querySelector("#led-label"); return l.firstChild ? l.firstChild.textContent : ""; };
+const item = { id: "gone", name: "已截止", sign_start: "2026-10-26 09:00:00",
+  sign_end: "2026-10-26 19:00:00", act_start: "2026-10-28 09:00:00", act_end: "2026-10-28 11:00:00",
+  signed: false, checkin_required: null, checkout_required: null };
+S.items = [item];
+S.byId = new Map([["gone", item]]);
+S.selected = new Set(["gone"]);
+S.listState = "ready";
+paintLed();
+out.push({ led: S.__led, tone: S.__tone, label: ledPrefix(),
+           size: document.querySelector("#led-box").dataset.size });
+""")
+        data = res[0]
+        self.assertEqual(data["led"], "--:--:--")
+        self.assertEqual(data["tone"], "off")
+        self.assertIn("报名已截止", data["label"])
+        self.assertNotIn("已开放", data["label"])
+        self.assertEqual(data["size"], "")
 
     def test_target_skips_activity_clashing_with_signed(self):
         """和已报名活动撞时间的那场在列表里是「不可加入」，大屏不能拿它当目标让人「选这一场」。"""

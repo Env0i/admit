@@ -1,7 +1,7 @@
 import { $ } from "../../shared/dom.js";
 import { businessNowMs } from "../clock/state.js";
 import { S } from "../shell/state-store.js";
-import { fmtClock, startOfDay, whenText } from "../shell/state-time.js";
+import { fmtClock, startOfDay, toTs, whenText } from "../shell/state-time.js";
 /* 路线与 LED 的纯推导：站点、时刻、点阵格式。 */
 
 import { RUNNING_STATUSES, effectiveRetryDeadline, executionView, taskDisplayItem } from "./state-task.js";
@@ -42,4 +42,16 @@ export function fmtLed(seconds) {
   const value = Math.max(0, Math.floor(seconds));
   const pad = (n) => String(n).padStart(2, "0");
   return pad(Math.floor(value / 3600)) + ":" + pad(Math.floor((value % 3600) / 60)) + ":" + pad(value % 60);
+}
+
+/* 这几场里最早的、还没过的报名截止（秒）；没有就是 null。已开放的目标靠它倒数「离截止」，
+ * 算不出将来时刻就不显示倒计时（决策 014 的 2026-12-13 修订）。 */
+export function earliestDeadline(items, now) {
+  if (now === null) return null;
+  let best = null;
+  items.forEach((item) => {
+    const end = toTs(item && item.sign_end);
+    if (end !== null && end > now && (best === null || end < best)) best = end;
+  });
+  return best;
 }
