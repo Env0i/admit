@@ -1749,6 +1749,149 @@ dialog.dlg[open]::backdrop { animation: dlg-backdrop-in var(--t-in) ease-out; }
 .aj-dlg-body li::before { content: ""; position: absolute; left: 2px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }
 .aj-dlg-body li b { color: var(--ink); }
 
+/* ---- 课表整页与卡片第四行撞课提示（决策 023，照原型 Schedule.dc.html） ---- */
+#btn-schedule[aria-expanded="true"] { background: var(--blue-tint); color: var(--blue); }
+.sched-c4 { display: flex; align-items: flex-start; gap: 7px; margin-top: 6px; padding: 6px 10px; border-radius: var(--r-sm); font-size: 12px; line-height: 1.5; }
+.sched-c4.hit { background: var(--warn-tint); color: #5e3a00; }
+.sched-c4.unk { background: var(--paper-2); color: var(--ink-2); }
+.sched-c4 svg { flex: none; width: 14px; height: 14px; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sched-c4-btn { flex: none; margin: -4px -6px -4px auto; padding: 4px 6px; border: 0; border-radius: var(--r-xs); background: none; color: var(--blue); font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.sched-c4-btn:hover { background: rgba(30,90,140,.08); }
+
+.sched-sheet { --sched-bad-board: #ff8f7d; --sched-now: #c2610f; --sched-plan: #4c82b3; --sched-got: #2a8a5b;
+  --sched-dots: radial-gradient(circle at 1.5px 1.5px, rgba(255,255,255,.045) 1px, transparent 1.4px) 0 0/6px 6px;
+  position: fixed; top: 56px; left: 0; right: 0; bottom: 0; z-index: 25; display: flex; flex-direction: column;
+  background: var(--paper); color: var(--ink); box-shadow: 0 -1px 0 var(--line); }
+.sched-sheet:focus, .sched-sheet:focus-visible { outline: none; }
+.sched-head { position: relative; flex: none; padding: 12px 18px 14px; background: var(--sched-dots), var(--board); color: var(--on-board); }
+.sched-hh { display: flex; align-items: center; gap: 12px; min-height: 36px; }
+.sched-hh h2 { margin: 0; padding-left: 10px; border-left: 3px solid var(--amber); font-size: 18px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.sched-wk { display: flex; align-items: center; gap: 8px; margin-left: 12px; }
+.sched-ib { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; box-shadow: inset 0 0 0 1px var(--board-line-2); color: var(--on-board); }
+.sched-ib:hover:not(:disabled) { background: rgba(255,255,255,.08); }
+.sched-ib:disabled { color: var(--board-line-2); box-shadow: inset 0 0 0 1px var(--board-line); }
+.sched-ib svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sched-wkn { position: relative; display: inline-flex; align-items: flex-end; gap: 7px; height: 36px; padding: 0 22px 4px 8px; border: 0; border-radius: var(--r-sm); background: transparent; box-shadow: inset 0 0 0 1px var(--board-line-2); color: var(--on-board); }
+.sched-wkn:hover { background: rgba(255,255,255,.06); }
+.sched-wkn::after { content: ""; position: absolute; right: 9px; top: 13px; width: 5px; height: 5px; border-right: 1.5px solid var(--on-board-2); border-bottom: 1.5px solid var(--on-board-2); transform: rotate(45deg); }
+.sched-u { padding-bottom: 1px; color: var(--on-board-2); font-size: 12px; }
+.sched-led { height: 26px; min-width: 24px; justify-content: center; }
+.sched-range { color: var(--on-board-2); font-size: 12px; white-space: nowrap; }
+.sched-range b { color: var(--on-board); font: 600 12px var(--font-num); }
+.sched-hr { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--on-board-2); font-size: 12px; }
+.sched-updated { white-space: nowrap; }
+.sched-hb { display: inline-flex; align-items: center; height: 30px; padding: 0 11px; border: 0; border-radius: var(--r-sm); background: transparent; box-shadow: inset 0 0 0 1px var(--board-line-2); color: var(--on-board); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.sched-hb:hover:not(:disabled) { background: rgba(255,255,255,.08); }
+.sched-hb:disabled { opacity: .5; }
+.sched-hb.sched-back { background: var(--board-2); }
+.sched-x { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--on-board-2); font-size: 18px; line-height: 1; }
+.sched-x:hover { background: rgba(255,255,255,.09); color: var(--on-board); }
+.sched-sum { margin: 10px 0 0; font-size: 13px; color: var(--on-board); }
+.sched-sum b { font: 700 13px var(--font-num); }
+.sched-sum .sched-clash { color: var(--sched-bad-board); }
+.sched-sum.dim { color: var(--on-board-2); }
+.sched-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sched-chip { height: 28px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: rgba(255,143,125,.12); box-shadow: inset 0 0 0 1px rgba(255,143,125,.5); color: var(--sched-bad-board); font-size: 12px; line-height: 28px; }
+.sched-chip:hover { background: rgba(255,143,125,.2); }
+
+.sched-pick { position: absolute; top: 54px; left: 96px; z-index: 10; display: grid; grid-template-columns: repeat(8, 36px); gap: 4px; padding: 10px; border-radius: var(--r-lg); background: var(--board); box-shadow: var(--sh-3), inset 0 0 0 1px var(--board-line-2); }
+.sched-pk { position: relative; height: 30px; padding: 0; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--on-board-2); font: 600 12px/30px var(--font-num); text-align: center; box-shadow: inset 0 0 0 1px var(--board-line); }
+.sched-pk.has { color: var(--on-board); box-shadow: inset 0 0 0 1px var(--board-line-2); }
+.sched-pk.view { background: var(--amber); color: var(--board); box-shadow: none; }
+.sched-pk.cur::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--amber); }
+.sched-pk.view.cur::after { background: var(--board); }
+.sched-pk-lg { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; color: var(--on-board-2); font-size: 11px; line-height: 1.5; }
+
+.sched-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 9px 18px; background: var(--warn-tint); color: #5e3a00; font-size: 12px; line-height: 1.5; border-bottom: 1px solid var(--line-warn); }
+.sched-bar b { font-size: 13px; }
+.sched-bar .sched-hbl { margin-left: auto; height: 28px; }
+
+.sched-body { position: relative; flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--paper); }
+.sched-chart { padding: 8px 18px 12px; }
+.sched-grid { width: 100%; }
+.sched-axis, .sched-lane { display: grid; grid-template-columns: 72px minmax(0, 1fr); }
+.sched-axis { height: 36px; }
+.sched-ax, .sched-tr { position: relative; }
+.sched-ax .sched-h { position: absolute; top: 0; left: calc(var(--a) / 780 * 100%); transform: translateX(-50%); color: var(--ink-3); font: 500 11px var(--font-num); }
+.sched-ax .sched-h.last { transform: translateX(-100%); }
+.sched-ax .sched-p { position: absolute; top: 18px; left: calc(var(--a) / 780 * 100%); width: calc((var(--b) - var(--a)) / 780 * 100%); height: 15px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-xs); background: var(--paper-2); color: var(--ink-2); font: 600 11px/1 var(--font-num); }
+.sched-ax .sched-brk { position: absolute; top: 18px; left: calc(var(--a) / 780 * 100%); width: calc((var(--b) - var(--a)) / 780 * 100%); height: 15px; color: var(--ink-3); font-size: 11px; line-height: 15px; text-align: center; }
+.sched-lanes { border-top: 1px solid var(--line); }
+.sched-lane { border-bottom: 1px solid var(--line); }
+.sched-dl { display: flex; flex-direction: column; justify-content: center; padding-left: 2px; background: var(--paper); }
+.sched-dl b { font-size: 13px; line-height: 1.25; }
+.sched-dl small { color: var(--ink-3); font: 500 11px var(--font-num); }
+.sched-lane.today .sched-dl b, .sched-lane.today .sched-dl small { color: var(--blue); }
+.sched-tr { height: calc(var(--t0, 52px) + var(--R, 1) * 28px); }
+.sched-lane.today .sched-tr { background: rgba(227,237,246,.38); }
+.sched-lane.thin .sched-tr { height: 32px; display: flex; align-items: center; padding-left: 10px; color: var(--ink-3); font-size: 12px; }
+.sched-lane.thin .sched-dl { flex-direction: row; align-items: center; gap: 6px; }
+.sched-band { position: absolute; top: 0; bottom: 0; left: calc(var(--a) / 780 * 100%); width: calc((var(--b) - var(--a)) / 780 * 100%); background: rgba(244,246,248,.85); }
+.sched-blk { position: absolute; left: calc(var(--a) / 780 * 100%); width: calc((var(--b) - var(--a)) / 780 * 100%); height: 38px; padding: 3px 8px; border: 0; border-radius: var(--r-sm); background: #e9edf1; box-shadow: inset 0 0 0 1px #cfd7df, inset 3px 0 0 #7d8b98; color: var(--ink); text-align: left; overflow: hidden; }
+.sched-blk:hover { filter: brightness(.97); }
+.sched-blk b { display: block; overflow: hidden; font-size: 12px; font-weight: 600; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.sched-blk small { display: block; overflow: hidden; color: var(--ink-2); font: 500 11px/16px var(--font-num); text-overflow: ellipsis; white-space: nowrap; }
+.sched-blk small .sched-room { margin-left: 8px; font-family: var(--font-ui); }
+.sched-blk.hot { background: #f6e4e0; box-shadow: inset 0 0 0 1px #e3b3aa, inset 3px 0 0 var(--bad); }
+.sched-blk.hot small { color: #5e231c; }
+.sched-blk.hot b { padding-right: 38px; }
+.sched-tag { position: absolute; top: 4px; right: 5px; height: 16px; padding: 0 5px; border-radius: var(--r-xs); background: var(--bad); color: #fff; font: 600 11px/16px var(--font-ui); font-style: normal; z-index: 2; }
+.sched-lnk { position: absolute; left: calc(var(--a) / 780 * 100%); width: calc((var(--b) - var(--a)) / 780 * 100%); height: 0; border-top: 1.5px dashed #9aa6b1; }
+.sched-ovl { position: absolute; top: 6px; left: calc(var(--a) / 780 * 100%); width: calc((var(--b) - var(--a)) / 780 * 100%); height: 38px; z-index: 1; min-width: 8px; border-radius: var(--r-xs); background: repeating-linear-gradient(-45deg, rgba(176,58,44,.26) 0 4px, rgba(176,58,44,.07) 4px 8px); box-shadow: inset 0 0 0 1px rgba(176,58,44,.6); pointer-events: none; }
+.sched-act { position: absolute; top: calc(var(--t0, 52px) + var(--r, 0) * 28px); left: calc(var(--a) / 780 * 100%); width: calc((var(--b) - var(--a)) / 780 * 100%); height: 26px; padding: 0; border: 0; background: transparent; text-align: left; }
+.sched-tk { position: absolute; left: 0; right: 0; top: 0; height: 10px;
+  -webkit-mask: radial-gradient(circle 3px at 0 50%, transparent 2.5px, #000 3px) left/51% 100% no-repeat, radial-gradient(circle 3px at 100% 50%, transparent 2.5px, #000 3px) right/51% 100% no-repeat;
+  mask: radial-gradient(circle 3px at 0 50%, transparent 2.5px, #000 3px) left/51% 100% no-repeat, radial-gradient(circle 3px at 100% 50%, transparent 2.5px, #000 3px) right/51% 100% no-repeat; }
+.sched-tk.sel { background: var(--blue); }
+.sched-tk.plan { background: repeating-linear-gradient(-45deg, var(--sched-plan) 0 3px, #a9c6e2 3px 6px); }
+.sched-tk.got { background: var(--sched-got); }
+.sched-act.hit::before { content: ""; position: absolute; left: 0; right: 0; top: -4px; height: 2px; border-radius: 999px; background: var(--bad); }
+.sched-act.cut-r .sched-tk { -webkit-mask: radial-gradient(circle 3px at 0 50%, transparent 2.5px, #000 3px) left/100% 100% no-repeat; mask: radial-gradient(circle 3px at 0 50%, transparent 2.5px, #000 3px) left/100% 100% no-repeat; }
+.sched-act.cut-l .sched-tk { -webkit-mask: radial-gradient(circle 3px at 100% 50%, transparent 2.5px, #000 3px) right/100% 100% no-repeat; mask: radial-gradient(circle 3px at 100% 50%, transparent 2.5px, #000 3px) right/100% 100% no-repeat; }
+.sched-tn { position: absolute; top: 11px; left: 0; max-width: 360px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 600; line-height: 15px; white-space: nowrap; }
+.sched-tn.end { left: auto; right: 0; }
+.sched-tn em { margin-left: 6px; font-style: normal; font-weight: 500; font-family: var(--font-num); color: var(--ink-3); }
+.sched-tn.sel, .sched-tn.plan { color: var(--blue); }
+.sched-tn.got { color: var(--ok); }
+.sched-tn.hit { color: var(--bad); }
+.sched-ok { display: inline-block; width: 12px; height: 12px; margin-right: 3px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.sched-edge { margin-right: 3px; color: var(--ink-3); font-weight: 500; }
+.sched-now { position: absolute; top: 0; bottom: 0; left: calc(var(--a) / 780 * 100%); width: 0; border-left: 2px solid var(--sched-now); z-index: 2; }
+.sched-now span { position: absolute; top: 2px; left: 4px; padding: 0 4px; border-radius: var(--r-xs); background: #fde9d6; color: #7a3b06; font: 600 11px/16px var(--font-num); white-space: nowrap; }
+.sched-now.r span { left: auto; right: 4px; }
+
+.sched-pop { position: fixed; right: 24px; bottom: 88px; z-index: 35; width: max-content; min-width: 200px; max-width: min(360px, calc(100vw - 32px)); padding: 12px 14px; border-radius: var(--r-lg); background: var(--paper); box-shadow: var(--sh-2); font-size: 12px; color: var(--ink-2); }
+.sched-pop b { display: block; color: var(--ink); font-size: 14px; }
+.sched-pop dl { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 4px 10px; margin: 8px 0 10px; }
+.sched-pop dt { color: var(--ink-3); }
+.sched-pop dd { margin: 0; color: var(--ink); }
+.sched-pop dd.bad { color: var(--bad); }
+
+.sched-msg { display: flex; align-items: center; gap: 12px; padding: 18px 22px; font-size: 12px; color: var(--ink-2); line-height: 1.6; }
+.sched-msg b { display: block; color: var(--ink); font-size: 13px; }
+.sched-msg .btn { margin-left: auto; }
+.sched-ghost { padding: 14px 22px; opacity: .6; }
+.sched-ghost-t { margin: 0 0 8px; color: var(--ink-2); font-size: 12px; }
+.sched-ln { height: 18px; margin: 6px 0; border-radius: var(--r-xs); background: var(--paper-2); }
+
+.sched-key { flex: none; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px 18px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 12px; }
+.sched-key i { display: inline-block; width: 22px; height: 10px; margin-right: 6px; border-radius: var(--r-xs); vertical-align: -1px; }
+.sched-key i.c { background: #e9edf1; box-shadow: inset 0 0 0 1px #cfd7df, inset 3px 0 0 #7d8b98; }
+.sched-key i.ch { background: #f6e4e0; box-shadow: inset 0 0 0 1px #e3b3aa, inset 3px 0 0 var(--bad); }
+.sched-key i.s { background: var(--blue); }
+.sched-key i.p { background: repeating-linear-gradient(-45deg, var(--sched-plan) 0 3px, #a9c6e2 3px 6px); }
+.sched-key i.g { background: var(--sched-got); }
+.sched-key i.o { background: repeating-linear-gradient(-45deg, rgba(176,58,44,.3) 0 3px, rgba(176,58,44,.07) 3px 6px); box-shadow: inset 0 0 0 1px rgba(176,58,44,.6); }
+.sched-foot { flex: none; padding: 10px 18px; border-top: 1px solid var(--line); background: var(--paper-2); color: var(--ink-2); font-size: 12px; line-height: 1.6; }
+.sched-foot b { color: var(--ink); font-weight: 600; }
+
+@media (max-width: 1099px) {
+  .sched-chart { overflow-x: auto; }
+  .sched-grid { min-width: 972px; }
+  .sched-dl, .sched-dl-sp { position: sticky; left: 0; z-index: 3; background: var(--paper); box-shadow: 1px 0 0 var(--line); }
+  .sched-blk small .sched-room { display: none; }
+}
+
 /* 焦点环跟着底色走（决策 014 的 2026-12-13 修订）：浅底墨色，深底白色；蓝色只留给选中与链接 */
-.board, .dock, .slip, .draw-h, .pop-card .sc-h, .tk, .scrim .dlg-h, .dlg.desc-dlg .desc-head, .dlg-close .dlg-head, .dlg-help .help-head, .dlg-terms .terms-head, .dlg-terms-intro .dlg-head, .dlg-tu .dlg-head, .dlg-relogin .dlg-head, .dlg-auto-join .dlg-head, .dlg-autostart .dlg-head, .tour-head { --focus: #fff; }
+.board, .dock, .slip, .draw-h, .pop-card .sc-h, .tk, .scrim .dlg-h, .dlg.desc-dlg .desc-head, .dlg-close .dlg-head, .dlg-help .help-head, .dlg-terms .terms-head, .dlg-terms-intro .dlg-head, .dlg-tu .dlg-head, .dlg-relogin .dlg-head, .dlg-auto-join .dlg-head, .dlg-autostart .dlg-head, .tour-head, .sched-head, .sched-pick { --focus: #fff; }
 .scrim .dlg { --focus: var(--ink); }

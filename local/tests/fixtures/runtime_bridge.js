@@ -799,6 +799,16 @@
       });
     },
     open_latest_release: () => { record("open_latest_release", []); return Promise.resolve({ ok: true }); },
+    schedule_cached: () => {
+      record("schedule_cached", []);
+      return Promise.resolve({ ok: false, error: "unconfigured", configured: false,
+        text: "这个版本没带学校课表的地址，课表和撞课提示都用不了；报名不受影响。" });
+    },
+    schedule_query: (weeks) => {
+      record("schedule_query", [weeks || []]);
+      return Promise.resolve({ ok: false, error: "unconfigured", configured: false,
+        text: "这个版本没带学校课表的地址，课表和撞课提示都用不了；报名不受影响。" });
+    },
     check_update: (rid) => {
       record("check_update", [rid]);
       setTimeout(() => {

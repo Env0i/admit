@@ -2,6 +2,7 @@ import { PhonePanel } from "../phone-access/state.js";
 import { refresh } from "../list/actions-refresh.js";
 import { closeStatusCards } from "./view-status-cards.js";
 import { $ } from "../../shared/dom.js";
+import { runCloseSchedulePort } from "../../shared/ports.js";
 import { api, hasBridge } from "./actions-bridge.js";
 import { S, msg } from "./state-store.js";
 import { addLog } from "./view-log.js";
@@ -58,6 +59,7 @@ export function refreshPrereqStates(options) {
 export function openSettings(section) {
   const drawer = $("#settings");
   if (!drawer) return;
+  runCloseSchedulePort();
   if (typeof closeStatusCards === "function") closeStatusCards(false);
   const wasOpen = !!S.settingsOpen;
   drawer.hidden = false;

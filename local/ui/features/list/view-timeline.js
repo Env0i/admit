@@ -12,6 +12,7 @@ import { attendanceCells, buildTimelineNodes, cardCancelUntilText, cardSignEndTe
 import { activityTypeOf } from "./state-types.js";
 import { scoreGaps } from "../score/state.js";
 import { appendButtonHtml, ruleCardClass, ruleLayer4Html, ruleTagHtml } from "../plan/view-rule.js";
+import { cardScheduleHtml } from "../schedule/view.js";
 
 /* 与已报名活动重叠、需要显示「不可加入」的行：只限等待开放 / 开放中的未报名行（原型 clash 条件）；
  * 已截止、已报名、正在提交、本机时钟不可用（待校准）的行不画这个标签 */
@@ -144,8 +145,9 @@ function cardLayer4Html(item, state, conflict, clash) {
     ? '<div class="note-s">报名已确认，学校列表正在同步</div>' : "";
   const rxHtml = cancelRxHtml(item);
   const ruleHtml = ruleLayer4Html(item);
-  if (!ruleHtml && !warnHtml && !missHtml && !syncHtml && !rxHtml) return "";
-  return '<div class="l4">' + ruleHtml + warnHtml + missHtml + syncHtml + rxHtml + "</div>";
+  const schedHtml = cardScheduleHtml(item);
+  if (!ruleHtml && !warnHtml && !missHtml && !syncHtml && !rxHtml && !schedHtml) return "";
+  return '<div class="l4">' + ruleHtml + warnHtml + missHtml + syncHtml + rxHtml + schedHtml + "</div>";
 }
 
 /* 第一层左格：已报名、已截止画状态记号（原型 TimelineWide 滚到底的 .c-mark），

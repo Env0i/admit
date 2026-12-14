@@ -39,6 +39,7 @@ import { wireHelp, wireDiagExport } from "./features/shell/actions-help.js";
 
 import { wireSettings } from "./features/shell/actions-settings.js";
 import { wireScore } from "./features/score/actions.js";
+import { loadScheduleCache, wireSchedule } from "./features/schedule/actions.js";
 import { loadAutoJoinState, wireAutoJoinSettings } from "./features/shell/actions-auto-join.js";
 import { loadAutostartState, loadUnfinishedPlanNotice, wireAutostart } from "./features/shell/actions-autostart.js";
 import { wireTourExit } from "./features/shell/actions-tour-exit.js";
@@ -64,6 +65,7 @@ $("#btn-clear-plan").addEventListener("click", clearSelection);
 wireSettings();
 /* 我的二课：设置之后再接，点设置时由它的监听器先收起成绩单；两个抽屉同时只开一个。 */
 wireScore();
+wireSchedule();
 wireAutoJoinSettings();
 wireAutostart();
 wireTourExit();
@@ -111,6 +113,7 @@ function loadStartupState() {
   loadAutoJoinState();
   loadAutostartState();
   loadUnfinishedPlanNotice();
+  loadScheduleCache();
 }
 
 boot().then((bridgeReady) => {

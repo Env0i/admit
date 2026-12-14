@@ -11242,5 +11242,313 @@ out.push({ beforeHidden, shown, noteText, calls, afterText: $("#btn-aj-align-gap
         self.assertTrue(got["afterDisabled"])
 
 
+class ScheduleSheetContractTests(unittest.TestCase):
+    """课表整页与卡片第四行撞课提示：纯函数表驱动与沙箱外层行为（决策 023）。"""
+
+    SCHED_DATA_JS = r"""
+const SCHED_DATA = {
+  ok: true, error: "", text: "", configured: true, has_record: true,
+  current_week: 15, today: "2026-12-14",
+  weeks: {
+    "15": {
+      monday: "2026-12-14", fetched_at: "12-14 18:05",
+      days: {
+        "2026-12-14": [
+          { name: "高等数学", day: 1, first: 1, last: 2, room: "教学A101", teacher: "王老师",
+            spans: [[500, 600]], start: "08:20", end: "10:00" },
+          { name: "大学英语", day: 1, first: 5, last: 6, room: "教学B203", teacher: "李老师",
+            spans: [[840, 940]], start: "14:00", end: "15:40" },
+        ],
+        "2026-12-17": [
+          { name: "大学英语", day: 4, first: 3, last: 4, room: "教学B203", teacher: "李老师",
+            spans: [[620, 720]], start: "10:20", end: "12:00" },
+          { name: "数据库实验", day: 4, first: 7, last: 10, room: "实训B204", teacher: "赵老师、钱老师",
+            spans: [[960, 1060], [1110, 1210]], start: "16:00", end: "20:10" },
+        ],
+      },
+    },
+  },
+};
+"""
+
+    def test_topbar_entry_and_no_input_inside_schedule_sheet(self):
+        """顶栏 #btn-schedule 紧跟 #btn-score 且带 .lbl/.lbl-s；课表页无输入框。"""
+        html = read("ui/index.html")
+        self.assertIn('id="btn-schedule"', html)
+        self.assertLess(html.index('id="btn-score"'), html.index('id="btn-schedule"'))
+        btn_end = html.index("</button>", html.index('id="btn-schedule"'))
+        btn_html = html[html.index('id="btn-schedule"'):btn_end]
+        self.assertIn('<span class="lbl">课表</span>', btn_html)
+        self.assertIn('<span class="lbl-s"', btn_html)
+        self.assertIn('id="schedule"', html)
+        s_start = html.index('<section id="schedule"')
+        s_block = html[s_start:html.index("</section>", s_start)]
+        self.assertNotIn("<input", s_block, "课表页不得出现学号等输入框")
+
+    def test_clash_pure_rules_table_driven(self):
+        """撞课纯函数：19:51–20:51 对第 7–10 节得 19 分钟、午休晚饭不算、跨天切片与多门排序。"""
+        res = run_js(self.SCHED_DATA_JS + r"""
+const hit19 = findScheduleClashes(
+  { id: "a1", act_start: "2026-12-17 19:51:00", act_end: "2026-12-17 20:51:00" }, SCHED_DATA);
+const lunch = findScheduleClashes(
+  { id: "a2", act_start: "2026-12-14 12:10:00", act_end: "2026-12-14 13:50:00" }, SCHED_DATA);
+const dinner = findScheduleClashes(
+  { id: "a3", act_start: "2026-12-17 17:45:00", act_end: "2026-12-17 18:25:00" }, SCHED_DATA);
+const multi = findScheduleClashes(
+  { id: "a4", act_start: "2026-12-17 11:00:00", act_end: "2026-12-17 19:00:00" }, SCHED_DATA);
+const slices = activityDaySlices(
+  { id: "a5", act_start: "2026-12-18 20:30:00", act_end: "2026-12-19 08:30:00" });
+out.push({ hit19, lunch, dinner, multi, slices });
+""")
+        r = res[0]
+        self.assertEqual(len(r["hit19"]), 1)
+        self.assertEqual(r["hit19"][0]["name"], "数据库实验")
+        self.assertEqual(r["hit19"][0]["minutes"], 19)
+        self.assertEqual((r["hit19"][0]["first"], r["hit19"][0]["last"]), (7, 10))
+        self.assertEqual(r["hit19"][0]["weekday"], "周四")
+        self.assertEqual(r["lunch"], [], "午休不算上课")
+        self.assertEqual(r["dinner"], [], "跨晚饭的空档不算撞课")
+        self.assertEqual([c["name"] for c in r["multi"]], ["大学英语", "数据库实验"])
+        self.assertEqual(len(r["slices"]), 2)
+        self.assertEqual(r["slices"][0]["date"], "2026-12-18")
+        self.assertEqual(r["slices"][1]["date"], "2026-12-19")
+        self.assertTrue(r["slices"][0]["cutR"])
+        self.assertTrue(r["slices"][1]["cutL"])
+
+    def test_card_layer4_clash_unknown_and_unconfigured(self):
+        """卡片第四行：未勾选不出；勾选撞课出句子与「看课表」；未查周出灰行与「查课表」；未配置不出。"""
+        res = run_js(self.SCHED_DATA_JS + r"""
+setBusinessNow(toTs("2026-12-14 10:00:00") * 1000);
+S.schedule.data = SCHED_DATA;
+const actHit = { id: "h1", name: "实验室开放日", sign_start: "2026-12-15 10:00:00",
+  sign_end: "2026-12-16 10:00:00", act_start: "2026-12-17 19:51:00", act_end: "2026-12-17 20:51:00" };
+const actUnk = { id: "u1", name: "冬季长跑", sign_start: "2026-12-15 10:00:00",
+  sign_end: "2026-12-16 10:00:00", act_start: "2026-12-29 15:00:00", act_end: "2026-12-29 17:00:00" };
+S.selected = new Set();
+const unselected = buildCardHtml(actHit);
+S.selected = new Set(["h1", "u1"]);
+const hitHtml = buildCardHtml(actHit);
+const unkHtml = buildCardHtml(actUnk);
+S.schedule.data = { ok: false, error: "unconfigured", configured: false, text: "没带地址" };
+const unconfHtml = buildCardHtml(actHit);
+out.push({ unselected, hitHtml, unkHtml, unconfHtml });
+""")
+        r = res[0]
+        self.assertNotIn("看课表", r["unselected"])
+        self.assertNotIn("查课表", r["unselected"])
+        self.assertIn("和周四第 7–10 节「数据库实验」重叠 19 分钟", r["hitHtml"])
+        self.assertIn("看课表", r["hitHtml"])
+        self.assertIn("第 17 周的课表还没查过", r["unkHtml"])
+        self.assertIn("查课表", r["unkHtml"])
+        self.assertNotIn("看课表", r["unconfHtml"])
+        self.assertNotIn("查课表", r["unconfHtml"])
+
+    def test_open_loads_cache_then_queries_and_discards_stale_response(self):
+        """打开课表先 schedule_cached 再 schedule_query([正在看的周])，过期回包按序号丢弃。"""
+        res = run_js(self.SCHED_DATA_JS + r"""
+const calls = [];
+const resolvers = [];
+window.pywebview = { api: {
+  schedule_cached: () => { calls.push(["schedule_cached"]); return Promise.resolve(SCHED_DATA); },
+  schedule_query: (weeks) => {
+    calls.push(["schedule_query", weeks]);
+    return new Promise((resolve) => { resolvers.push(resolve); });
+  },
+} };
+$("#btn-schedule").click();
+await Promise.resolve(); await Promise.resolve();
+$("#btn-sched-next").click();
+await Promise.resolve(); await Promise.resolve();
+resolvers[1](Object.assign({}, SCHED_DATA, {
+  weeks: Object.assign({}, SCHED_DATA.weeks, {
+    "16": { monday: "2026-12-21", fetched_at: "12-14 18:10", days: {} } }) }));
+await Promise.resolve(); await Promise.resolve();
+resolvers[0]({ ok: false, error: "network", configured: true, has_record: false, text: "旧失败" });
+await Promise.resolve(); await Promise.resolve();
+out.push({ calls, open: S.schedule.open, week: S.schedule.week,
+  err: S.schedule.error, body: $("#sched-body").textContent });
+""")
+        r = res[0]
+        self.assertEqual(r["calls"][0], ["schedule_cached"])
+        self.assertEqual(r["calls"][1], ["schedule_query", [15]])
+        self.assertEqual(r["calls"][2], ["schedule_query", [16]])
+        self.assertTrue(r["open"])
+        self.assertEqual(r["week"], 16)
+        self.assertEqual(r["err"], "", "过期失败回包不得覆盖新周结果")
+        self.assertIn("这一周没课", r["body"])
+
+    def test_seven_states_copy_and_minimal_refusal_shape(self):
+        """七种状态文案与后端缺键拒绝回包容忍（不报错）。"""
+        res = run_js(self.SCHED_DATA_JS + r"""
+const snap = (patch) => {
+  Object.assign(S.schedule, { open: true, loading: false, data: null, error: "", errorText: "", week: 15 }, patch);
+  paintSchedule();
+  return $("#sched-head").textContent + "|" + $("#sched-bar").textContent + "|" + $("#sched-body").textContent;
+};
+out.push({
+  noStudent: snap({ error: "no_student", data: { ok: false, error: "no_student", configured: true } }),
+  loading: snap({ loading: true }),
+  netCached: snap({ error: "network", data: SCHED_DATA }),
+  netEmpty: snap({ error: "network", week: 16, data: SCHED_DATA }),
+  planCached: snap({ error: "plan_soon", data: SCHED_DATA }),
+  planEmpty: snap({ error: "plan_soon", week: 16, data: SCHED_DATA }),
+  emptyWeek: snap({ data: Object.assign({}, SCHED_DATA, {
+    weeks: { "15": { monday: "2026-12-14", fetched_at: "12-14 18:05", days: {} } } }) }),
+  unconf: snap({ error: "unconfigured", data: { ok: false, error: "unconfigured", configured: false, text: "未配" } }),
+  clockErr: snap({ error: "clock", errorText: "北京时间还没校准，先不查课表",
+    data: { ok: false, error: "clock", configured: true, text: "北京时间还没校准，先不查课表" } }),
+});
+""")
+        r = res[0]
+        self.assertIn("还不知道你的学号", r["noStudent"])
+        self.assertIn("登录", r["noStudent"])
+        self.assertIn("正在查", r["loading"])
+        self.assertIn("学校课表这会儿连不上，下面是上次查到的", r["netCached"])
+        self.assertIn("第 16 周的课表还没查到", r["netEmpty"])
+        self.assertIn("快开抢了，先不查，下面是上次查到的", r["planCached"])
+        self.assertIn("快开抢了，先不查", r["planEmpty"])
+        self.assertNotIn("下面是上次查到的", r["planEmpty"])
+        self.assertIn("这一周没课", r["emptyWeek"])
+        self.assertIn("这个版本没带学校课表的地址", r["unconf"])
+        self.assertIn("北京时间还没校准，先不查课表", r["clockErr"])
+
+    def test_six_hour_auto_refresh_guards_and_trigger(self):
+        """6 小时计时在演示、隐藏、快开抢、在途时不查；满 6 小时可见时发 schedule_query([下周])。"""
+        res = run_js(self.SCHED_DATA_JS + r"""
+const calls = [];
+window.pywebview = { api: {
+  window_visibility: () => Promise.resolve({ hidden: false }),
+  schedule_query: (weeks) => { calls.push(weeks); return Promise.resolve(SCHED_DATA); },
+} };
+S.terms = { version: "r8", acceptedVersion: "r8", acceptedAt: "2026-12-01", declined: false, unknown: false };
+S.online = true; S.demo = false; S.windowHidden = false;
+S.schedule.data = SCHED_DATA; S.schedule.openedOnce = true; S.schedule.loading = false;
+S.schedule.lastAutoMs = __monoValue() - 6 * 3600 * 1000 - 1000;
+S.demo = true; const demoRan = await scheduleAutoTick(); S.demo = false;
+document.hidden = true; const hiddenRan = await scheduleAutoTick(); document.hidden = false;
+S.schedule.loading = true; const busyRan = await scheduleAutoTick(); S.schedule.loading = false;
+S.plan = { id: "p1", status: "running", tasks: new Map([["t1", { status: "waiting",
+  sign_start: "2026-12-14 10:02:00" }]]) };
+setBusinessNow(toTs("2026-12-14 10:00:00") * 1000);
+const soonRan = await scheduleAutoTick();
+S.plan = { id: null, status: "idle", tasks: new Map() };
+const okRan = await scheduleAutoTick();
+out.push({ demoRan, hiddenRan, busyRan, soonRan, okRan, calls });
+""")
+        r = res[0]
+        self.assertFalse(r["demoRan"])
+        self.assertFalse(r["hiddenRan"])
+        self.assertFalse(r["busyRan"])
+        self.assertFalse(r["soonRan"])
+        self.assertTrue(r["okRan"])
+        self.assertEqual(r["calls"], [[16]])
+
+    def test_esc_and_shortcuts_while_schedule_open(self):
+        """Esc 关课表不清空勾选；有对话框开着时 Esc 不关课表；Ctrl+F 与 / 不跳 #q。"""
+        res = run_js(self.SCHED_DATA_JS + r"""
+window.pywebview = { api: {
+  schedule_cached: () => Promise.resolve(SCHED_DATA),
+  schedule_query: () => Promise.resolve(SCHED_DATA),
+} };
+S.selected = new Set(["a1"]);
+$("#btn-schedule").click();
+await Promise.resolve();
+__dispatchKey({ key: "f", ctrlKey: true });
+__dispatchKey({ key: "/" });
+const qFocused = focused.indexOf("#q") >= 0;
+$("#help").open = true;
+__dispatchKey({ key: "Escape" });
+const stayedOpenWithDlg = S.schedule.open;
+$("#help").open = false;
+__dispatchKey({ key: "Escape" });
+out.push({ qFocused, stayedOpenWithDlg, closedAfterEsc: !S.schedule.open,
+  selectedKept: S.selected.has("a1"), focusBack: focused[focused.length - 1] });
+""")
+        r = res[0]
+        self.assertFalse(r["qFocused"], "课表页开着时 Ctrl+F 与 / 不得跳到 #q")
+        self.assertTrue(r["stayedOpenWithDlg"], "有 <dialog> 打开时 Esc 不得关课表页")
+        self.assertTrue(r["closedAfterEsc"])
+        self.assertTrue(r["selectedKept"], "Esc 关课表页不得顺手清空勾选")
+        self.assertEqual(r["focusBack"], "#btn-schedule")
+
+    def test_runtime_bridge_provides_schedule_stubs(self):
+        """U11：runtime_bridge.js 补 schedule_cached 与 schedule_query 替身，不抛未实现错。"""
+        src = (TESTS / "fixtures" / "runtime_bridge.js").read_text(encoding="utf-8")
+        self.assertIn("schedule_cached:", src)
+        self.assertIn("schedule_query:", src)
+        self.assertIn('error: "unconfigured"', src)
+        self.assertIn("configured: false", src)
+
+    def test_card_multi_clash_unknown_week_and_update_label(self):
+        """多门撞课加「等 N 门」、推不出周次写「这周的课表还没查过」、更新时刻格式与选周格。"""
+        res = run_js(self.SCHED_DATA_JS + r"""
+S.schedule.data = SCHED_DATA;
+const actMulti = { id: "m1", name: "全天活动", sign_start: "2026-12-15 10:00:00",
+  sign_end: "2026-12-16 10:00:00", act_start: "2026-12-17 11:00:00", act_end: "2026-12-17 19:00:00" };
+S.selected = new Set(["m1"]);
+const multiHtml = buildCardHtml(actMulti);
+S.schedule.data = { ok: true, error: "", configured: true, has_record: false,
+  current_week: null, today: "2026-12-14", weeks: {} };
+const noWeekHtml = buildCardHtml(actMulti);
+const cells = weekPickerCells(SCHED_DATA, 16);
+out.push({
+  multiHtml, noWeekHtml,
+  lblToday: schedUpdateLabel("12-14 18:05", "2026-12-14"),
+  lblOther: schedUpdateLabel("12-13 21:40", "2026-12-14"),
+  lblDemo: schedUpdateLabel("演示数据", "2026-12-14"),
+  cellCount: cells.length,
+  w15: cells[14], w16: cells[15],
+});
+""")
+        r = res[0]
+        self.assertIn("和周四第 3–4 节「大学英语」重叠 60 分钟，等 2 门", r["multiHtml"])
+        self.assertIn("这周的课表还没查过", r["noWeekHtml"])
+        self.assertIn("查课表", r["noWeekHtml"])
+        self.assertEqual(r["lblToday"], "今天 18:05 更新")
+        self.assertEqual(r["lblOther"], "12-13 21:40 更新")
+        self.assertEqual(r["lblDemo"], "演示数据")
+        self.assertEqual(r["cellCount"], 22)
+        self.assertEqual((r["w15"]["has"], r["w15"]["cur"], r["w15"]["view"]), (True, True, False))
+        self.assertEqual((r["w16"]["has"], r["w16"]["cur"], r["w16"]["view"]), (False, False, True))
+
+    def test_mutual_exclusion_and_card_button_does_not_toggle_selection(self):
+        """顶栏互斥（设置/二课/课表同时只开一个）；卡片「看课表」不改勾选。"""
+        res = run_js(self.SCHED_DATA_JS + r"""
+window.pywebview = { api: {
+  schedule_cached: () => Promise.resolve(SCHED_DATA),
+  schedule_query: () => Promise.resolve(SCHED_DATA),
+  second_classroom: () => new Promise(() => {}),
+  auto_join_state: () => Promise.resolve({ ok: true }),
+  autostart_state: () => Promise.resolve({ enabled: false }),
+  advanced_component_location: () => Promise.resolve({ ok: false }),
+} };
+$("#btn-schedule").click();
+const opened1 = S.schedule.open;
+openSettings();
+const closedBySettings = !S.schedule.open && !!S.settingsOpen;
+openSchedule(15);
+const closedSettingsBySched = S.schedule.open && !S.settingsOpen;
+openScore();
+const closedByScore = !S.schedule.open && S.score.open;
+openSchedule(15);
+const closedScoreBySched = S.schedule.open && !S.score.open;
+closeSchedule(false);
+S.selected = new Set(["h1"]);
+const btn = { dataset: { schedOpen: "1", schedWeek: "15", schedDay: "2026-12-17" },
+  closest: (sel) => sel === "[data-sched-open]" ? btn : null };
+$("#rows").listeners.click.forEach((fn) => fn({ target: btn, preventDefault() {} }));
+out.push({ opened1, closedBySettings, closedSettingsBySched, closedByScore,
+  closedScoreBySched, openFromCard: S.schedule.open, stillSelected: S.selected.has("h1") });
+""")
+        r = res[0]
+        self.assertTrue(r["opened1"])
+        self.assertTrue(r["closedBySettings"])
+        self.assertTrue(r["closedSettingsBySched"])
+        self.assertTrue(r["closedByScore"])
+        self.assertTrue(r["closedScoreBySched"])
+        self.assertTrue(r["openFromCard"])
+        self.assertTrue(r["stillSelected"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,4 +1,5 @@
 import { $ } from "../../shared/dom.js";
+import { runOpenSchedulePort } from "../../shared/ports.js";
 import { filtered, isEligibleForPlan, selectedItems } from "./state-filters.js";
 import { activityTimeText } from "./state-labels.js";
 import { S, findItem } from "../shell/state-store.js";
@@ -184,6 +185,12 @@ export function wireRowActions() {
     if (clashBtn) { void chooseClashSide(clashBtn); return; }
     const descBtn = event.target.closest(".desc-btn");
     if (descBtn) { event.stopPropagation(); openDescDialog(descBtn.dataset.desc, descBtn); return; }
+    const schedBtn = event.target.closest("[data-sched-open]");
+    if (schedBtn) {
+      const wk = Number(schedBtn.dataset.schedWeek);
+      runOpenSchedulePort(Number.isInteger(wk) && wk >= 1 && wk <= 22 ? wk : null, schedBtn.dataset.schedDay || "");
+      return;
+    }
     if (event.target.closest(".row-check")) return;
     /* 地点是独立可聚焦控件：点它只展开/收起完整文本，不改变选择 */
     const place = event.target.closest(".c-place");

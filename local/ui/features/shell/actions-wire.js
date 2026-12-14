@@ -358,8 +358,9 @@ function escapeChain(event, typing) {
   /* 逐层关闭：详情卡 → 对话框（浏览器自己收）→ 设置抽屉 */
   if (statusCardOpen() || clockPopOpenNow()) { closeStatusCards(true); return; }
   if (typeof settingsOpen === "function" && settingsOpen()) { closeSettings(true); return; }
-  /* 「我的二课」抽屉的 Esc 由 score/actions.js 自己收；这里先执行，不能顺手清空勾选 */
+  /* 「我的二课」抽屉与课表页的 Esc 由各自编排层自己收；这里先执行，不能顺手清空勾选 */
   if (S.score.open) return;
+  if (S.schedule.open) return;
   if (typing) { event.target.blur(); return; }
   if (!$("#result").hidden) { setResult(null); return; }
   if (S.selected.size && !S.busy) clearSelection();
@@ -400,8 +401,10 @@ document.addEventListener("keydown", (event) => {
       ["#help"].some((sel) => { const d = $(sel); return !!d && d.open; })) {
     return;
   }
-  /* Ctrl+F 或 / 跳到搜索框。 */ if ((event.ctrlKey && (event.key === "f" || event.key === "F")) || (event.key === "/" && !typing)) {
+  /* Ctrl+F 或 / 跳到搜索框；课表页开着时不把焦点跳到背后的 #q。 */
+  if ((event.ctrlKey && (event.key === "f" || event.key === "F")) || (event.key === "/" && !typing)) {
     event.preventDefault();
+    if (S.schedule.open) return;
     $("#q").focus();
     $("#q").select();
     return;

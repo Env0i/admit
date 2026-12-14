@@ -1,6 +1,6 @@
 # 023 · 课表：本人周课表与撞课提示（只在电脑上；课表存本机；条款升 r9）
 
-- **状态**：confirmed（待实现）
+- **状态**：confirmed（后端与界面已实现；条款 r9 待定稿）
 - **日期**：2026-12-14
 - **上游**：[决策 013](013-distribution-and-privacy.md)（条款与隐私）、[决策 017](017-workbench-refresh.md)（时间轴卡片）、[决策 019](019-auto-join-rules.md)（自动加入）、[决策 020](020-second-classroom-score.md)（学号取法与快开抢不查）
 - **来源**：提案 [course-schedule-view.md](../proposals/course-schedule-view.md)；用户 2026-12-14 提供的接口口径与作息表；原型 `design/prototype/workbench-2026-11/Schedule.dc.html`（经 agy 两轮界面审稿）

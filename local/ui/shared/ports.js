@@ -6,6 +6,9 @@ let paintStatusCardsPort = null;
 let startCheckSettledPort = null;
 let autoJoinReloadPort = null;
 let renderTickPort = null;
+let closeSchedulePort = null;
+let scheduleReloadPort = null;
+let openSchedulePort = null;
 
 export function setHandlePlanPort(fn) { handlePlanPort = fn; }
 export function getHandlePlanPort() { return handlePlanPort; }
@@ -19,3 +22,9 @@ export function setAutoJoinReloadPort(fn) { autoJoinReloadPort = fn; }
 export function runAutoJoinReloadPort() { if (autoJoinReloadPort) autoJoinReloadPort(); }
 export function setRenderTickPort(fn) { renderTickPort = fn; }
 export function runRenderTickPort() { if (renderTickPort) renderTickPort(); }
+export function setCloseSchedulePort(fn) { closeSchedulePort = fn; }
+export function runCloseSchedulePort() { if (closeSchedulePort) closeSchedulePort(); }
+export function setScheduleReloadPort(fn) { scheduleReloadPort = fn; }
+export function runScheduleReloadPort() { if (scheduleReloadPort) scheduleReloadPort(); }
+export function setOpenSchedulePort(fn) { openSchedulePort = fn; }
+export function runOpenSchedulePort(week, day) { if (openSchedulePort) openSchedulePort(week, day); }

@@ -1,4 +1,5 @@
 import { $ } from "../../shared/dom.js";
+import { runCloseSchedulePort } from "../../shared/ports.js";
 import { api } from "../shell/actions-bridge.js";
 import { S, msg } from "../shell/state-store.js";
 import { savePrefs } from "../shell/actions-prefs.js";
@@ -35,6 +36,7 @@ export function openScore() {
   const drawer = $("#score");
   const btn = $("#btn-score");
   if (!drawer || !btn) return;
+  runCloseSchedulePort();
   closeSettings(false);
   S.score.open = true;
   drawer.hidden = false;

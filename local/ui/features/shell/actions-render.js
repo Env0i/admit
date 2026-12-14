@@ -12,6 +12,7 @@ import { paintBanners } from "./view-banners.js";
 import { updateControls } from "../plan/view-controls.js";
 import { paintTypeFilters } from "../list/view-types.js";
 import { runRenderTickPort } from "../../shared/ports.js";
+import { paintSchedule } from "../schedule/view.js";
 
 export function render() {
   paintList();
@@ -29,6 +30,7 @@ export function render() {
   paintTip();
   runRenderTickPort();
   paintLed();
+  if (S.schedule && S.schedule.open) paintSchedule();
   /* 引导还开着时，列表重画可能挪动高亮目标：重新定位现有高亮，不重开、不假点击 */
   if (S.tour.open && !S.tour.paused) paintTour();
 }

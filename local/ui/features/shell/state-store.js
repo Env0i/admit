@@ -228,6 +228,9 @@ export const S = {
    * 旧回复不得覆盖新结果。 */
   score: { open: false, loading: false, data: null, error: "", errorText: "", term: "",
            tab: "items", editing: false, draft: null, queriedAt: "", seq: 0 },
+  /* 课表（决策 023）：本机缓存与查询结果、当前看的周、代次 seq 与 6 小时计时锚点。 */
+  schedule: { open: false, loading: false, data: null, error: "", errorText: "",
+              week: null, seq: 0, openedOnce: false, lastAutoMs: null },
   autoJoin: {
     ok: false, demo: false,
     settings: { enabled: false, types: [], skip_no_cancel: true, daily_limit: 0, min_points: 0, confirmed_at: "" },

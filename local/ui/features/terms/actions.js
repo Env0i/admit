@@ -1,5 +1,5 @@
 import { api, hasBridge } from "../shell/actions-bridge.js";
-import { runAutoJoinReloadPort, runTermsConsentRefreshPort } from "../../shared/ports.js";
+import { runAutoJoinReloadPort, runScheduleReloadPort, runTermsConsentRefreshPort } from "../../shared/ports.js";
 import { S, msg } from "../shell/state-store.js";
 import { addLog } from "../shell/view-log.js";
 import { applyTermsFooter, closeHelpIfOpen, closeTermsDialog, closeTermsIntroBox, closeTermsUpdateBox, focusHelpButton, paintLicenseDoc, paintTerms, paintTermsIntro, paintTermsNewMarks, paintTermsToc, paintTermsUpdateBox, paintTermsViewOnlyStatus, resetTermsAgree, resetTermsReaderView, restoreTermsFocusTo, setRecheckBusy, showTermsDialog, showTermsIntroBox, showTermsUpdateBox, termsActiveSurface, termsAgreeMissing, termsBoxAvailable, termsDialogAvailable, termsDialogIsOpen, termsDocVersion, termsStatus } from "./view.js";
@@ -379,7 +379,7 @@ function termsSaveTimeout(seq) {
 function postTermsConsentRefresh() {
   if (!hasBridge()) return;
   runTermsConsentRefreshPort();
-  runAutoJoinReloadPort();
+  runAutoJoinReloadPort(); runScheduleReloadPort();
 }
 
 function recheckTerms() {

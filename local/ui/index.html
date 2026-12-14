@@ -25,6 +25,7 @@
       <span class="top-sep" aria-hidden="true"></span>
       <button class="btn btn-ghost" id="btn-refresh" type="button" aria-keyshortcuts="F5" aria-label="刷新登录状态和活动列表" title="刷新（F5）"><svg class="i i-refresh" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><svg class="i i-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg><span class="lbl">刷新</span></button>
       <button class="btn btn-ghost" id="btn-score" type="button" aria-haspopup="dialog" aria-controls="score" aria-expanded="false" aria-label="我的二课：查本人成绩单、加减分明细与活动得分" title="我的二课"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span class="lbl">我的二课</span><span class="lbl-s" aria-hidden="true">二课</span></button>
+      <button class="btn btn-ghost" id="btn-schedule" type="button" aria-haspopup="dialog" aria-controls="schedule" aria-expanded="false" aria-label="课表：查本人周课表与撞课提示" title="课表"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span class="lbl">课表</span><span class="lbl-s" aria-hidden="true">课表</span></button>
       <button class="btn btn-ghost" id="btn-settings" type="button" aria-haspopup="dialog" aria-controls="settings" aria-label="设置：高级功能、登录、程序" title="设置"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="lbl">设置</span></button>
       <button class="btn btn-ghost" id="btn-help" type="button" aria-label="帮助：使用说明、快捷键、重看引导" title="帮助"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.7.3-1.2.9-1.2 1.6v.5"/><path d="M12 17h.01"/></svg><span class="lbl">帮助</span></button>
     </header>
@@ -527,6 +528,37 @@
     <div class="draw-b score-b" id="score-body"></div>
     <div class="score-foot" id="score-foot"></div>
   </aside>
+  <!-- 课表整页（决策 023）：盖住列表与计划栏（顶栏仍可见），画本人周课表运行图与撞课提示；
+       学号只由后端从登录态取，页内不设学号输入框。内容由 features/schedule/view.js 绘制。 -->
+  <section id="schedule" class="sched-sheet" role="dialog" aria-modal="true" aria-labelledby="sched-title" hidden>
+    <div class="sched-head" id="sched-head">
+      <div class="sched-hh">
+        <h2 id="sched-title">课表</h2>
+        <div class="sched-wk" id="sched-wk">
+          <button class="sched-ib" id="btn-sched-prev" type="button" aria-label="上一周" title="上一周"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button class="sched-wkn" id="btn-sched-pick" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="sched-picker" title="选周次"><span class="sched-u">第</span><span class="led-wrap sched-led" id="sched-led" data-tone="amber" aria-hidden="true"></span><span class="sr-only" id="sched-wk-sr">—</span><span class="sched-u">周</span></button>
+          <button class="sched-ib" id="btn-sched-next" type="button" aria-label="下一周" title="下一周"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="sched-hb sched-back" id="btn-sched-today" type="button" hidden>回到本周</button>
+          <span class="sched-range" id="sched-range"></span>
+        </div>
+        <div class="sched-hr">
+          <span class="sched-updated" id="sched-updated"></span>
+          <button class="sched-hb" id="btn-sched-query" type="button">重新查询</button>
+          <button class="sched-x" id="btn-sched-close" type="button" aria-label="关闭课表" title="关闭">×</button>
+        </div>
+      </div>
+      <p class="sched-sum" id="sched-sum" aria-live="polite" hidden></p>
+      <div class="sched-chips" id="sched-chips" hidden></div>
+      <div class="sched-pick" id="sched-picker" role="dialog" aria-label="选周次" hidden></div>
+    </div>
+    <div class="sched-bar" id="sched-bar" role="status" hidden></div>
+    <div class="sched-body" id="sched-body"></div>
+    <div class="sched-pop" id="sched-pop" role="dialog" aria-label="详情" hidden></div>
+    <div class="sched-key" id="sched-key" aria-hidden="true" hidden>
+      <span><i class="c"></i>课</span><span><i class="ch"></i>撞课的课</span><span><i class="s"></i>已勾选</span><span><i class="p"></i>计划里</span><span><i class="g"></i>已报名（名字前带对勾）</span><span><i class="o"></i>重叠的那一段</span>
+    </div>
+    <div class="sched-foot" id="sched-foot"><b>撞课只提醒，不拦你勾选；按规则自动加入不看课表。</b>节次按学校作息，第 1 节 08:20 开始，第 10 节 20:10 结束；跨午休、晚饭的课分两段画，饭点不算撞课。课表按你的学号向学校查，存在这台电脑上；调课以学校为准。</div>
+  </section>
   <!-- 五步可重播引导：高亮框四周由 .tour-spot 的外扩阴影铺暗、目标区镂空（TR01，原型 Main:906-911）；
        步数由 features/shell/view-tour.js 填写；Esc=跳过；窄窗或目标缺失退回底部说明条 -->
   <div class="tour" id="tour" hidden>
