@@ -20,7 +20,7 @@
     },
     "over500": {
       "local/app.py": {
-        "value": 781
+        "value": 773
       },
       "local/infrastructure/clock/business_clock.py": {
         "value": 636
@@ -94,13 +94,12 @@
       "tools/release/release.py::verify_release_assets": {
         "value": 125,
         "reason": "不在本轮重构范围"
-      },
-      "local/ui/features/plan/view-led.js::paintLed": {
-        "value": 116,
-        "reason": "步骤 1C 计划栏"
       }
     },
     "over60": {
+      "local/ui/features/plan/view-led.js::paintLed": {
+        "value": 76
+      },
       "local/ui/m/ui/ui-sync.js::ingest": {
         "value": 100
       },
@@ -111,7 +110,7 @@
         "value": 61
       },
       "local/app.py::main": {
-        "value": 97
+        "value": 96
       },
       "local/application/login/auto_relogin.py::AutoReloginMonitor.tick": {
         "value": 88
@@ -277,9 +276,6 @@
     },
     "local/tests/screens/test_ui_contracts.py::TermsConsentBehaviorTests.test_unknown_terms_accept_rejects_bad_receipts": {
       "value": 68
-    },
-    "local/tests/screens/test_ui_contracts.py::TermsConsentContractTests.test_accept_terms_writes_prefs_transaction_only": {
-      "value": 76
     },
     "local/tests/screens/test_ui_contracts.py::TermsConsentContractTests.test_terms_dialog_structure_contract": {
       "value": 127
