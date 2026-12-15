@@ -1192,7 +1192,7 @@ def do_publish(tag: str, assume_yes: bool, version: str, clobber: bool = False) 
     upload_assets.append(assets["manifest"])
     publish(tag, upload_assets, clobber)
 
-    print("\n完成：https://github.com/Env0i/campus-activity-assistant/releases/tag/%s" % tag)
+    print("\n完成：https://github.com/Env0i/admit/releases/tag/%s" % tag)
     print("[提示] 绿色版/服务器版打包与 local/server 分发分支同步属兼容发行流程，需另行授权执行。")
 
 

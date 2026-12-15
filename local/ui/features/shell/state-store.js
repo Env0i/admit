@@ -22,7 +22,7 @@ export const WEEK = ["周日", "周一", "周二", "周三", "周四", "周五",
  * 3：新工作台（决策 009 修订）由六步改为五步，启动时机改为登录成功且列表加载后。 */
 export const TOUR_VERSION = 3;
 /* GitHub 最新版本页：只有用户点按钮时才由后端用系统浏览器打开，启动时不联网检查 */
-export const RELEASES_LATEST_URL = "https://github.com/Env0i/campus-activity-assistant/releases/latest";
+export const RELEASES_LATEST_URL = "https://github.com/Env0i/admit/releases/latest";
 /* 五步主线（设计文档第 7 节）：时刻表 → 动手勾选 → 核对计划 → 开始以后 → 顶部状态。
  * target 对应 index.html 的 data-tour-target；「row」由 views/tour.js 现找一行可勾选的活动。
  * 只有勾选那一步可以真的点一行（interactive），其余步骤背景不可点；引导从不代替用户点任何东西。 */

@@ -2,7 +2,7 @@
 
 > 这个文件是 `main` 分支下本机版目录的说明。远端 `local` / `server` 分支已经删除，两个版本现在都从 `main` 的对应子目录维护。
 >
-> 不想装 Python：到 [Releases](https://github.com/Env0i/campus-activity-assistant/releases) 下载
+> 不想装 Python：到 [Releases](https://github.com/Env0i/admit/releases) 下载
 > **当前 Release 实际提供**的资产——**完整 ZIP** `campus-activity-watch-vX.Y.Z-win-x64.zip`
 > （约 60 MB，解压双击主 EXE 就能用，内置依赖，使用电脑上的 Chrome 或 Edge）
 > 或 **独立 EXE** `campus-activity-watch-vX.Y.Z-win-x64.exe`（单文件，拷到空目录双击即用）。

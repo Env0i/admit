@@ -8,14 +8,14 @@ Admit（原名校园活动预报名工具）是给专升本学生用的 Windows 
 </p>
 
 <p align="center">
-<a href="https://github.com/Env0i/campus-activity-assistant/releases/latest"><img src="https://img.shields.io/github/v/release/Env0i/campus-activity-assistant?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=ffb020&labelColor=121513&style=flat-square" alt="最新版本"></a>
-<a href="https://github.com/Env0i/campus-activity-assistant/releases"><img src="https://img.shields.io/github/downloads/Env0i/campus-activity-assistant/total?label=%E4%B8%8B%E8%BD%BD&color=2c332e&labelColor=121513&style=flat-square" alt="下载次数"></a>
+<a href="https://github.com/Env0i/admit/releases/latest"><img src="https://img.shields.io/github/v/release/Env0i/admit?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=ffb020&labelColor=121513&style=flat-square" alt="最新版本"></a>
+<a href="https://github.com/Env0i/admit/releases"><img src="https://img.shields.io/github/downloads/Env0i/admit/total?label=%E4%B8%8B%E8%BD%BD&color=2c332e&labelColor=121513&style=flat-square" alt="下载次数"></a>
 <img src="https://img.shields.io/badge/Windows-10%20%2F%2011-2c332e?labelColor=121513&style=flat-square&logo=windows&logoColor=white" alt="Windows 10/11">
 <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2c332e?labelColor=121513&style=flat-square" alt="License: MIT"></a>
 </p>
 
 <p align="center">
-<a href="https://env0i.github.io/campus-activity-assistant/"><b>主页</b></a>　｜　<a href="#下载"><b>下载</b></a>　｜　<a href="#怎么用">怎么用</a>　｜　<a href="#这一版新增">这一版新增</a>　｜　<a href="#可选功能">可选功能</a>　｜　<a href="#常见问题">常见问题</a>　｜　<a href="CHANGELOG.md">变更记录</a>
+<a href="https://env0i.github.io/admit/"><b>主页</b></a>　｜　<a href="#下载"><b>下载</b></a>　｜　<a href="#怎么用">怎么用</a>　｜　<a href="#这一版新增">这一版新增</a>　｜　<a href="#可选功能">可选功能</a>　｜　<a href="#常见问题">常见问题</a>　｜　<a href="CHANGELOG.md">变更记录</a>
 </p>
 
 > [!IMPORTANT]
@@ -74,7 +74,7 @@ Admit（原名校园活动预报名工具）是给专升本学生用的 Windows 
 
 ## 下载
 
-到 [**Releases**](https://github.com/Env0i/campus-activity-assistant/releases/latest) 下载最新版。三种文件装的是同一个程序，按习惯选一种：
+到 [**Releases**](https://github.com/Env0i/admit/releases/latest) 下载最新版。三种文件装的是同一个程序，按习惯选一种：
 
 | 文件 | 适合谁 |
 |---|---|
@@ -244,8 +244,8 @@ Admit（原名校园活动预报名工具）是给专升本学生用的 Windows 
 需要 Windows 10/11 和 Python 3.10 或更高版本（开发与测试统一用 3.12）。
 
 ```bash
-git clone https://github.com/Env0i/campus-activity-assistant.git
-cd campus-activity-assistant
+git clone https://github.com/Env0i/admit.git
+cd admit
 python -m pip install -r local/requirements.txt
 python -m playwright install chromium
 

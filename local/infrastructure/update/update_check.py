@@ -13,11 +13,11 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
-REPO_BASE = "https://github.com/Env0i/campus-activity-assistant"
+REPO_BASE = "https://github.com/Env0i/admit"
 LATEST_URL = REPO_BASE + "/releases/latest"
 # G1：检查更新只读这份清单直链，不再碰 api.github.com（未登录请求按出口 IP 限 60 次/小时）
 LATEST_MANIFEST_URL = REPO_BASE + "/releases/latest/download/manifest.json"
-REPO_DOWNLOAD_PREFIX = "/Env0i/campus-activity-assistant/releases/download/"
+REPO_DOWNLOAD_PREFIX = "/Env0i/admit/releases/download/"
 TIMEOUT_S = 8
 MAX_MANIFEST_BYTES = 256 * 1024
 # 与 updater.DEFAULT_MAX_BYTES 同源口径：安装包下载上限（约 300 MB）

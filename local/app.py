@@ -149,7 +149,7 @@ PREFS = UI_STATE_FILE
 # 也没观测到 token 自然过期（2026-11-03 架构修订 S3）。界面改为读上次校验时刻。
 # GitHub 最新版本页：用户点「GitHub 最新版本」时由系统默认浏览器打开，
 # 启动时不自动联网检查，也不在 WebView 里跳转
-RELEASES_LATEST_URL = "https://github.com/Env0i/campus-activity-assistant/releases/latest"
+RELEASES_LATEST_URL = "https://github.com/Env0i/admit/releases/latest"
 _CREDENTIAL_STORE_OK = None
 # 电脑自己识别验证码连续失败这么多次，才把图交给手机上的人来打。
 # 只改这一个数字就能调整「多信任 OCR」的程度。

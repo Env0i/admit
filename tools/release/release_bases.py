@@ -22,7 +22,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-RELEASE_DOWNLOAD_BASE = "https://github.com/Env0i/campus-activity-assistant/releases/download"
+RELEASE_DOWNLOAD_BASE = "https://github.com/Env0i/admit/releases/download"
 FETCH_TIMEOUT_S = 60
 MAX_MANIFEST_BYTES = 256 * 1024
 MAX_EXTRACT_MEMBERS = 5000

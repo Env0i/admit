@@ -30,13 +30,20 @@
 
 4. **发布者与应用标识**：安装器的发布者改为 Env0i；程序启动时设应用标识 `Env0i.Admit`，开始菜单与桌面快捷方式带同一个标识，通知与任务栏分组对得上。
 
-5. **不动的内部标识**（改了会让旧版升级不上或丢数据）：EXE 文件名 `campus-activity-watch.exe`、安装目录 `CampusActivityWatch`、数据目录 `%LOCALAPPDATA%\TianSoftActivityPreRegistration`、安装器 AppId、发布资产文件名、启动项的值名 `CampusActivityWatch`、仓库名。
+5. **不动的内部标识**（改了会让旧版升级不上或丢数据）：EXE 文件名 `campus-activity-watch.exe`、安装目录 `CampusActivityWatch`、数据目录 `%LOCALAPPDATA%\TianSoftActivityPreRegistration`、安装器 AppId、发布资产文件名、启动项的值名 `CampusActivityWatch`。
 
 6. **旧快捷方式**：升级安装时删除旧名字的开始菜单快捷方式（及其所在的旧程序组，如为空）与旧名字的桌面快捷方式，免得同时出现两个；用户自己改过名或另建的快捷方式不在其中。
 
 7. **条款**：改名并进决策 021 的 r8，不再单独升版；r8 的变更记录与条款更新框加一句「工具改名为 Admit」；条款「定义」一节写「本工具：Admit（原名校园活动预报名工具）」。
 
 8. **代码签名另议**：仓库已公开、许可是 MIT，可能符合开源项目免费签名服务的条件，但这类服务通常要求发布包在公开的 CI 上构建，而我们现在是本机构建。先查清条件再定，不在本决策范围。
+
+## 修订（2026-12-14）：仓库改名 admit
+
+1. 用户 2026-12-14 定，仓库 Env0i/campus-activity-assistant 改名为 Env0i/admit，与工具名一致。
+2. GitHub 对旧仓库的网页、克隆、推送与 Release 页自动跳转，已装的老版本靠跳转继续检查更新和下载，新版本改用新地址。
+3. 落地页随 GitHub Pages 换到 env0i.github.io/admit/，旧地址不跳转、会失效。
+4. 旧名字永远不再拿来建仓库，否则跳转被截断，老版本检查更新会落到新建的那个仓库。
 
 ## 不做
 

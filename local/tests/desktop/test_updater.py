@@ -39,7 +39,7 @@ from fixtures.business_clock import TestWallClock  # noqa: E402
 from fixtures.api_threads import stop_auto_relogin_on_cleanup  # noqa: E402
 
 INSTALLER = "campus-activity-watch-installer-v1.1.1-win-x64.exe"
-DOWNLOAD = "https://github.com/Env0i/campus-activity-assistant/releases/download/v1.1.1/"
+DOWNLOAD = "https://github.com/Env0i/admit/releases/download/v1.1.1/"
 
 
 def release(tag="v1.1.0", **extra):
@@ -111,10 +111,11 @@ class InstallerAssetTests(unittest.TestCase):
         good = DOWNLOAD + INSTALLER
         self.assertTrue(updates.is_release_asset_url(good, INSTALLER))
         self.assertTrue(updates.is_release_asset_url(good + "?download=1", INSTALLER))
-        for bad in ("http://github.com/Env0i/campus-activity-assistant/releases/download/v1.1.1/" + INSTALLER,
+        for bad in ("http://github.com/Env0i/admit/releases/download/v1.1.1/" + INSTALLER,
                     "https://evil.example/releases/download/v1.1.1/" + INSTALLER,
                     "https://github.com/other/repo/releases/download/v1.1.1/" + INSTALLER,
-                    "https://github.com/Env0i/campus-activity-assistant/archive/refs/tags/v1.1.1.zip",
+                    "https://github.com/Env0i/admit/archive/refs/tags/v1.1.1.zip",
+                    "https://github.com/Env0i/campus-activity-assistant/releases/download/v1.1.1/" + INSTALLER,
                     good.replace(INSTALLER, "other.exe"),
                     "", None, 7):
             with self.subTest(url=bad):
@@ -1556,7 +1557,7 @@ if str(LOCAL) not in sys.path:
 from infrastructure.update import updater  # noqa: E402
 
 NAME = "campus-activity-watch-installer-v1.1.1-win-x64.exe"
-URL = "https://github.com/Env0i/campus-activity-assistant/releases/download/v1.1.1/" + NAME
+URL = "https://github.com/Env0i/admit/releases/download/v1.1.1/" + NAME
 BODY = b"installer-bytes-0123456789"
 DIGEST = sha256(BODY).hexdigest()
 TEMP_BASE = Path(tempfile.gettempdir()).resolve()

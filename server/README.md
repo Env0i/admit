@@ -5,7 +5,7 @@
 > **适用对象**：目标学校（校园）**专升本**学生。接口与页面按目标学校学生端写死，换学校需自行适配。
 
 > 服务器版代码位于 GitHub **`main` 分支的 `server/` 子目录**。只想下载部署的话，直接下
-> [Releases](https://github.com/Env0i/campus-activity-assistant/releases) 里的 `campus-server-*.zip`；
+> [Releases](https://github.com/Env0i/admit/releases) 里的 `campus-server-*.zip`；
 > 远端 `server` 分支已经删除，改代码统一回 `main`。
 
 ## 它做什么
@@ -144,4 +144,4 @@ BOT_ROLE=combined node server/bot/bot.js --selftest      # 打印允许/拒绝�
 
 ---
 
-想在自己电脑上报一两场、不想维护服务器：使用 main 中的 [`local/`](https://github.com/Env0i/campus-activity-assistant/tree/main/local) 目录（本机版）。
+想在自己电脑上报一两场、不想维护服务器：使用 main 中的 [`local/`](https://github.com/Env0i/admit/tree/main/local) 目录（本机版）。

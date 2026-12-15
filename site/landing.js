@@ -123,7 +123,7 @@
 
   /* 从 GitHub 最新版本读直链与版本大小：不写死版本号，30 分钟本地缓存防止宿舍共用出口撞限流；
    * 失败、超时或 ?offline=1 时保持静态兜底指向 Releases 页面，不弹错误。 */
-  const RELEASE_API = "https://api.github.com/repos/Env0i/campus-activity-assistant/releases/latest";
+  const RELEASE_API = "https://api.github.com/repos/Env0i/admit/releases/latest";
   const RELEASE_CACHE_KEY = "admit_latest_release_v1";
   const RELEASE_CACHE_MS = 30 * 60 * 1000;
   const RELEASE_TIMEOUT_MS = 4000;
@@ -150,7 +150,7 @@
     const assets = {};
     Object.keys(ASSET_RULES).forEach((key) => {
       const hit = list.find((a) => a && typeof a.name === "string" && ASSET_RULES[key].test(a.name));
-      if (hit && typeof hit.browser_download_url === "string" && hit.browser_download_url.startsWith("https://github.com/Env0i/campus-activity-assistant/releases/") && typeof hit.size === "number" && hit.size > 0) {
+      if (hit && typeof hit.browser_download_url === "string" && hit.browser_download_url.startsWith("https://github.com/Env0i/admit/releases/") && typeof hit.size === "number" && hit.size > 0) {
         assets[key] = { url: hit.browser_download_url, size: hit.size };
       }
     });
