@@ -11326,6 +11326,36 @@ out.push({ hit19, lunch, dinner, multi, slices });
         self.assertTrue(r["slices"][0]["cutR"])
         self.assertTrue(r["slices"][1]["cutL"])
 
+    def test_ticket_names_never_share_a_row_with_overlapping_labels(self):
+        """同一天的票签按实际量到的名字宽度排行：名字伸到后一张的位置（含 16:20 后往左写的）就分行，离得远的同一行。"""
+        res = run_js(self.SCHED_DATA_JS + r"""
+setBusinessNow(toTs("2026-12-14 07:00:00") * 1000);
+const mk = (id, name, s, e) => ({ id, name, sign_start: "2026-12-10 10:00:00", sign_end: "2026-12-11 10:00:00",
+  act_start: s, act_end: e });
+S.items = [
+  mk("t1", "我与学生面对面（校园信息化发展之路）", "2026-12-15 08:00:00", "2026-12-15 09:00:00"),
+  mk("t2", "网络安全·数字时代大长城", "2026-12-15 11:01:00", "2026-12-15 12:01:00"),
+  mk("f1", "短活动", "2026-12-18 13:00:00", "2026-12-18 14:00:00"),
+  mk("f2", "冬季长跑接力赛志愿者招募说明会", "2026-12-18 16:30:00", "2026-12-18 17:00:00"),
+  mk("w1", "读书会", "2026-12-16 09:00:00", "2026-12-16 10:00:00"),
+  mk("w2", "茶话会", "2026-12-16 18:00:00", "2026-12-16 19:00:00"),
+];
+S.selected = new Set(S.items.map((it) => it.id));
+const labelMin = {
+  [schedLabelKey("t1", "2026-12-15")]: 300, [schedLabelKey("t2", "2026-12-15")]: 150,
+  [schedLabelKey("f1", "2026-12-18")]: 150, [schedLabelKey("f2", "2026-12-18")]: 270,
+  [schedLabelKey("w1", "2026-12-16")]: 140, [schedLabelKey("w2", "2026-12-16")]: 140,
+};
+const model = schedChartModel(15, SCHED_DATA, labelMin);
+const rows = {};
+model.lanes.forEach((lane) => lane.acts.forEach((a) => { rows[a.item.id] = a.row; }));
+out.push(rows);
+""")
+        rows = res[0]
+        self.assertNotEqual(rows["t1"], rows["t2"], "长名字伸到 11:01 那张的位置，要分两行")
+        self.assertNotEqual(rows["f1"], rows["f2"], "16:30 那张的名字往左写到 13:00 那张的位置，要分两行")
+        self.assertEqual(rows["w1"], rows["w2"], "离得远的两张仍在同一行")
+
     def test_card_layer4_clash_unknown_and_unconfigured(self):
         """卡片第四行：未勾选不出；勾选撞课出句子与「看课表」；未查周出灰行与「查课表」；未配置不出。"""
         res = run_js(self.SCHED_DATA_JS + r"""

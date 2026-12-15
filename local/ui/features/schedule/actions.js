@@ -99,12 +99,14 @@ export function querySchedule(weeks, opts) {
 function schedScrollFocus(focusDay) {
   const chart = $("#sched-chart");
   if (!chart) return;
-  if (focusDay) {
-    const lane = chart.querySelector && chart.querySelector('[data-sched-lane="' + focusDay + '"]');
-    if (lane && lane.scrollIntoView) lane.scrollIntoView({ block: "nearest" });
-  }
+  const firstOvl = chart.querySelector ? chart.querySelector(".sched-ovl") : null;
+  /* 指定了哪一天就滚到那天；从顶栏打开没指定时，竖向滚到第一处撞课所在的那天（决策 023） */
+  const lane = focusDay
+    ? chart.querySelector && chart.querySelector('[data-sched-lane="' + focusDay + '"]')
+    : firstOvl && firstOvl.closest && firstOvl.closest("[data-sched-lane]");
+  if (lane && lane.scrollIntoView) lane.scrollIntoView({ block: "nearest" });
   if (window.innerWidth < 1100 && typeof chart.scrollLeft === "number") {
-    const firstHit = chart.querySelector && (chart.querySelector(".sched-ovl") || chart.querySelector(".sched-now"));
+    const firstHit = firstOvl || (chart.querySelector && chart.querySelector(".sched-now"));
     if (firstHit && firstHit.offsetLeft) chart.scrollLeft = Math.max(0, firstHit.offsetLeft - 140);
   }
 }
@@ -273,6 +275,8 @@ export function wireSchedule() {
   btn.addEventListener("click", () => { if (S.schedule.open) closeSchedule(true); else openSchedule(); });
   /* 轨道横向滚动后小卡会和票签脱开，直接收起 */
   sheet.addEventListener("scroll", () => closeSchedPop(), true);
+  /* 时间区变宽变窄后活动名占的分钟数跟着变，重画一遍让票签按新宽度排行 */
+  window.addEventListener("resize", () => { if (S.schedule.open) paintSchedule(); });
   const closeBtn = $("#btn-sched-close");
   if (closeBtn) closeBtn.addEventListener("click", () => closeSchedule(true));
   const prev = $("#btn-sched-prev");

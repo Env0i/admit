@@ -1,7 +1,7 @@
 import { $ } from "../../shared/dom.js";
 import { S, findItem } from "../shell/state-store.js";
 import { esc } from "../shell/state-time.js";
-import { activityScheduleKind, cardScheduleHint, findScheduleClashes, schedActivityLabel, schedChartModel, schedMinClock, schedPeriodText, schedResolveWeek, schedUpdateLabel, schedValidWeek, schedWeekMonday, weekPickerCells } from "./state.js";
+import { SCHED_SPAN_MIN, activityScheduleKind, cardScheduleHint, findScheduleClashes, schedActivityLabel, schedChartModel, schedLabelAtEnd, schedLabelKey, schedMinClock, schedPeriodText, schedResolveWeek, schedUpdateLabel, schedValidWeek, schedWeekMonday, weekPickerCells } from "./state.js";
 
 /* 课表视图层：卡片第四行 HTML、整页头部与运行图、选周弹层、票签与课块小卡、七种状态画面。
  * 只读 S 与状态层推导、写 DOM；不发桥接请求、不引 actions 层。
@@ -171,7 +171,7 @@ function schedActHtml(lane, act) {
   if (act.hit) cls.push("hit");
   if (sl.cutL) cls.push("cut-l");
   if (sl.cutR) cls.push("cut-r");
-  const endAlign = sl.a > 500 ? " end" : "";
+  const endAlign = schedLabelAtEnd(sl.a) ? " end" : "";
   const edge = sl.cutL ? '<span class="sched-edge">‹</span>' : (sl.cutR ? '<span class="sched-edge">›</span>' : "");
   const okSvg = act.kind === "got" ? SCHED_CHECK_SVG : "";
   const prefix = act.hit ? "撞课：" : "";
@@ -349,12 +349,35 @@ export function paintSchedPopCourse(dateStr, cidx) {
   pop.hidden = false;
 }
 
+/* 活动名实际占的宽度，按「活动@日期」记成时间区的分钟数；画完量一次，变了就按新宽度重排一遍 */
+let schedLabelMin = {};
+
+function schedMeasureLabels(body) {
+  if (!body.querySelectorAll) return false;
+  const next = {};
+  let changed = false;
+  body.querySelectorAll(".sched-act").forEach((btn) => {
+    const tn = btn.querySelector && btn.querySelector(".sched-tn");
+    const trackPx = btn.offsetParent ? btn.offsetParent.clientWidth : 0;
+    if (!tn || !trackPx) return;
+    const key = schedLabelKey(btn.getAttribute("data-sched-act"), btn.getAttribute("data-sched-date"));
+    next[key] = Math.ceil(tn.offsetWidth / trackPx * SCHED_SPAN_MIN);
+    if (next[key] !== schedLabelMin[key]) changed = true;
+  });
+  if (changed) schedLabelMin = Object.assign({}, schedLabelMin, next);
+  return changed;
+}
+
 export function paintSchedule() {
+  schedPaintPass(true);
+}
+
+function schedPaintPass(measure) {
   const sheet = $("#schedule");
   if (!sheet) return;
   const state = S.schedule;
   const week = schedResolveWeek(state);
-  const model = schedChartModel(week, state.data);
+  const model = schedChartModel(week, state.data, schedLabelMin);
   schedPaintHead(state, week, model);
   const view = schedViewState(state, week, model);
   const bar = $("#sched-bar");
@@ -362,6 +385,7 @@ export function paintSchedule() {
   const key = $("#sched-key");
   if (bar) { bar.innerHTML = view.bar; bar.hidden = !view.bar; }
   if (body) body.innerHTML = view.body;
+  if (body && measure && !sheet.hidden && schedMeasureLabels(body)) { schedPaintPass(false); return; }
   if (key) key.hidden = !view.showKey;
   const picker = $("#sched-picker");
   if (picker && !picker.hidden) paintSchedPicker();

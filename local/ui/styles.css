@@ -1886,9 +1886,11 @@ dialog.dlg[open]::backdrop { animation: dlg-backdrop-in var(--t-in) ease-out; }
 .sched-foot b { color: var(--ink); font-weight: 600; }
 
 @media (max-width: 1099px) {
-  .sched-chart { overflow-x: auto; }
-  .sched-grid { min-width: 972px; }
-  .sched-dl, .sched-dl-sp { position: sticky; left: 0; z-index: 3; background: var(--paper); box-shadow: 1px 0 0 var(--line); }
+  /* 横向滚动时左内边距并进固定的星期列，免得滚过去的课块从列左边那条缝里露出来 */
+  .sched-chart { overflow-x: auto; padding-left: 0; }
+  .sched-grid { min-width: 990px; }
+  .sched-axis, .sched-lane { grid-template-columns: 90px minmax(0, 1fr); }
+  .sched-dl, .sched-dl-sp { position: sticky; left: 0; z-index: 3; padding-left: 20px; background: var(--paper); box-shadow: 1px 0 0 var(--line); }
   .sched-blk small .sched-room { display: none; }
 }
 

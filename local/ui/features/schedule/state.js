@@ -12,7 +12,7 @@ import { schoolParts, toTs } from "../shell/state-time.js";
 export const SCHED_DAY_NAMES = ["", "周一", "周二", "周三", "周四", "周五", "周六", "周日"];
 const SCHED_START_MIN = 480;   /* 08:00 */
 const SCHED_END_MIN = 1260;    /* 21:00 */
-const SCHED_SPAN_MIN = 780;
+export const SCHED_SPAN_MIN = 780;
 const SCHED_DAY_MS = 86400000;
 
 function schedParseIsoUtc(str) {
@@ -282,20 +282,29 @@ export function weekPickerCells(data, viewingWeek) {
   return cells;
 }
 
-/* 轨道内堆叠：重叠的课块或票签顺次排到下一行，返回行号与总行数。 */
-function schedAssignRows(entries, widthFn) {
+/* 轨道内堆叠：占位区间（课块是上课时段，票签连同名字）有重叠的顺次排到下一行，返回行号与总行数。 */
+function schedAssignRows(entries, spanFn) {
   const rowEnds = [];
-  entries.sort((x, y) => x.a - y.a || x.b - y.b);
+  entries.forEach((entry) => { [entry.lo, entry.hi] = spanFn(entry); });
+  entries.sort((x, y) => x.lo - y.lo || x.hi - y.hi);
   entries.forEach((entry) => {
-    const endPos = widthFn(entry);
-    let placed = -1;
-    for (let r = 0; r < rowEnds.length; r += 1) {
-      if (rowEnds[r] <= entry.a) { placed = r; rowEnds[r] = endPos; break; }
-    }
-    if (placed < 0) { placed = rowEnds.length; rowEnds.push(endPos); }
+    let placed = rowEnds.findIndex((end) => end <= entry.lo);
+    if (placed < 0) { placed = rowEnds.length; rowEnds.push(entry.hi); } else rowEnds[placed] = entry.hi;
     entry.row = placed;
   });
   return Math.max(1, rowEnds.length);
+}
+
+/* 16:20 以后开始的票签，名字从票签右端往左写，免得伸出 21:00 */
+export function schedLabelAtEnd(a) { return a > 500; }
+
+export function schedLabelKey(itemId, dateStr) { return String(itemId) + "@" + dateStr; }
+
+/* 票签连同名字的占位区间：名字宽度用界面画完后实际量到的分钟数（labelMin，按 schedLabelKey 记），
+ * 还没量过的只占票签本身 */
+function schedActSpan(act, labelMin) {
+  const lm = Number(labelMin && labelMin[schedLabelKey(act.item.id, act.slice.date)]) || 0;
+  return schedLabelAtEnd(act.a) ? [Math.min(act.a, act.b - lm), act.b] : [act.a, Math.max(act.b, act.a + lm)];
 }
 
 function schedNowMin(todayStr) {
@@ -338,7 +347,7 @@ function schedCollectWeekActivities(datesSet, data) {
 }
 
 /* 组装一整周的运行图模型（7 天轨道、课块分段、活动票签、重叠斜纹、此刻线与头部统计）。 */
-export function schedChartModel(week, data) {
+export function schedChartModel(week, data, labelMin) {
   const wk = schedValidWeek(week);
   const weekObj = wk && data && data.weeks ? data.weeks[String(wk)] : null;
   if (!weekObj) return null;
@@ -378,8 +387,8 @@ export function schedChartModel(week, data) {
         spans,
       };
     });
-    const courseRows = courseEntries.length ? schedAssignRows(courseEntries, (e) => e.b) : 0;
-    const actRows = acts.length ? schedAssignRows(acts, (e) => Math.max(e.b, e.a + 140)) : 0;
+    const courseRows = courseEntries.length ? schedAssignRows(courseEntries, (e) => [e.a, e.b]) : 0;
+    const actRows = acts.length ? schedAssignRows(acts, (e) => schedActSpan(e, labelMin)) : 0;
     const isToday = isCurrentWeek && dateStr === today;
     const clashActCount = acts.filter((a) => a.hit).length;
     return {
