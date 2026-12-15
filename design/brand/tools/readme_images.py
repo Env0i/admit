@@ -6,7 +6,7 @@
 （GitHub 用 <img> 显示 SVG，读不到网络字体）；其余文字走系统中文字体。系统开了
 「减少动画」时只显示报上之后的那一帧。
 
-截图 docs/images/main-window.png、score.png、auto-join.png：本机回环静态服务托管
+截图 docs/images/main-window.png、schedule.png、score.png、auto-join.png、phone.png、og-card.png：本机回环静态服务托管
 真实 local/ui，注入 pywebview 桥替身与编造的演示数据，Playwright 驱动系统 Edge
 无头截图。不连外网、不读真实配置、不写临时目录路径。
 
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import argparse
 import base64
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 import importlib.util
 import json
 from pathlib import Path
@@ -42,6 +42,9 @@ def _load(path: Path, name: str):
 # 复用已有证据脚本里的静态服务、启动快照与成绩假数据，口径与验收截图一致
 C2 = _load(EVIDENCE / "2026-11-28" / "c2-polish" / "scripts" / "capture_c2.py", "capture_c2")
 SC = _load(EVIDENCE / "2026-11-29" / "second-classroom" / "scripts" / "capture_score.py", "capture_score")
+# 复用纯标准库的演示课表与课表规则模块，避免修改 sys.path
+DEMO_DATA = _load(ROOT / "local" / "domain" / "common" / "demo_data.py", "demo_data")
+SCHED_RULES = _load(ROOT / "local" / "domain" / "schedule" / "schedule_rules.py", "schedule_rules")
 
 # ---------------------------------------------------------------- 头图
 
@@ -211,12 +214,32 @@ AUTO_JOIN = {
 }
 
 
+def _build_schedule_view() -> dict:
+    """按演示课表与固定业务日拼出课表视图，与主程序演示态保持一致。"""
+    demo = DEMO_DATA.demo_schedule()
+    fetched = {k: SCHED_RULES.normalize_week(v) for k, v in demo["weeks"].items()}
+    # 必须传 date 而非 datetime，否则锚点解析失败会导致 weeks 为空
+    view_day = date(2026, 11, 6)
+    record = SCHED_RULES.merge_record(
+        {},
+        "demo",
+        {k: v for k, v in fetched.items() if v},
+        (demo["current_week"], SCHED_RULES.monday_of(view_day).isoformat()),
+        "演示数据",
+    )
+    view = SCHED_RULES.record_view(record, view_day)
+    view.update(ok=True, error="", text="", configured=True, has_record=True)
+    return view
+
+
 def init_script(boot: dict) -> str:
-    """在成绩脚本的桥替身外面再包一层：补活动列表与自动加入状态。"""
+    """在成绩脚本的桥替身外面再包一层：补活动列表、自动加入与课表视图。"""
+    sched = _build_schedule_view()
     extra = """
 (() => {
   const items = %s;
   const aj = %s;
+  const sched = %s;
   const inner = window.pywebview.api;
   window.pywebview.api = new Proxy({}, { get: (_, k) => {
     if (k === "list_activities") return async (roundId) => {
@@ -225,11 +248,35 @@ def init_script(boot: dict) -> str:
     };
     if (k === "auto_join_state") return async () => aj;
     if (k === "set_auto_join") return async () => ({ ok: true, state: aj });
+    if (k === "schedule_cached" || k === "schedule_query") return async () => sched;
     return inner[k];
   } });
 })();
-""" % (json.dumps(ACTS, ensure_ascii=False), json.dumps(AUTO_JOIN, ensure_ascii=False))
+""" % (
+        json.dumps(ACTS, ensure_ascii=False),
+        json.dumps(AUTO_JOIN, ensure_ascii=False),
+        json.dumps(sched, ensure_ascii=False),
+    )
     return SC.make_init_script(boot) + extra
+
+
+def _wait_ready_desktop(page) -> None:
+    """等纯模块版界面启动就绪：登录有效、北京时间已画出且活动列表行已渲染。"""
+    page.wait_for_function(
+        "() => window.__modulesReady === true && typeof window.onBackend === 'object'"
+        " && document.querySelector('#pill')?.getAttribute('data-state') === 'ok'"
+        " && /^\\d{2}:\\d{2}:\\d{2}$/.test((document.querySelector('#clock-time')?.textContent || '').trim())"
+    )
+    page.wait_for_selector(".row")
+
+
+def _select_items(page, ids: list[str]) -> None:
+    """通过真实复选框勾选活动，避免依赖模块化后已移除的全局 S 对象。"""
+    for aid in ids:
+        box = page.locator(f'input.row-check[data-id="{aid}"]')
+        if not box.is_checked():
+            box.click()
+    page.wait_for_timeout(120)
 
 
 def open_page(browser, ui_url: str):
@@ -240,14 +287,14 @@ def open_page(browser, ui_url: str):
     page = ctx.new_page()
     page.add_init_script(init_script(boot))
     page.goto(ui_url + "/index.html", wait_until="networkidle")
-    C2.wait_ready_desktop(page)
+    _wait_ready_desktop(page)
     page.evaluate("() => document.fonts.ready")
     return ctx, page
 
 
 def shoot_main(browser, ui_url: str) -> None:
     ctx, page = open_page(browser, ui_url)
-    C2.select_items(page, ["a1", "a2", "a3"])
+    _select_items(page, ["a1", "a2", "a3"])
     page.wait_for_function("() => !document.querySelector('#aj-picked').hidden")
     page.wait_for_timeout(400)
     C2.assert_no_horizontal_overflow(page, "main-window")
@@ -255,10 +302,37 @@ def shoot_main(browser, ui_url: str) -> None:
     ctx.close()
 
 
+def shoot_schedule(browser, ui_url: str) -> None:
+    """打开课表并切到下周（2026-11-09 那周），拍出撞课红斜纹整窗截图。"""
+    ctx, page = open_page(browser, ui_url)
+    _select_items(page, ["a1", "a2", "a3"])
+    page.click("#btn-schedule")
+    page.wait_for_function(
+        "() => { const s = document.querySelector('#schedule');"
+        " const next = document.querySelector('#btn-sched-next');"
+        " return !!(s && !s.hidden && s.querySelector('.sched-blk') && next && !next.disabled); }"
+    )
+    page.click("#btn-sched-next")
+    page.wait_for_function(
+        "() => { const s = document.querySelector('#schedule');"
+        " const next = document.querySelector('#btn-sched-next');"
+        " const upd = (document.querySelector('#sched-updated')?.textContent || '').trim();"
+        " return !!(s && s.querySelector('.sched-ovl') && next && !next.disabled && upd !== '正在查…'); }"
+    )
+    page.evaluate("() => document.fonts.ready")
+    page.wait_for_timeout(400)
+    C2.assert_no_horizontal_overflow(page, "schedule")
+    page.screenshot(path=str(OUT / "schedule.png"))
+    ctx.close()
+
+
 def shoot_score(browser, ui_url: str) -> None:
     ctx, page = open_page(browser, ui_url)
     SC.open_score(page)
-    SC.wait_data(page)
+    page.wait_for_function(
+        "() => !!document.querySelector('#score-body .rule')"
+        " && !document.querySelector('#score-body .skel')"
+    )
     page.evaluate("() => { const b = document.querySelector('#score-body'); if (b) b.scrollTop = 0; }")
     page.wait_for_timeout(300)
     box = page.query_selector("#score").bounding_box()
@@ -365,11 +439,12 @@ def main(argv: list[str] | None = None) -> None:
                 hero_path.write_text(build_hero(png, w, h), encoding="utf-8")
                 print("wrote readme-hero.svg")
             shoot_main(browser, ui_url)
+            shoot_schedule(browser, ui_url)
             shoot_score(browser, ui_url)
             shoot_auto_join(browser, ui_url)
             shoot_phone(browser, phone_url)
             shoot_og(browser, site_url)
-            print("captured main-window.png score.png auto-join.png phone.png og-card.png")
+            print("captured main-window.png schedule.png score.png auto-join.png phone.png og-card.png")
             browser.close()
     finally:
         site_httpd.shutdown()
