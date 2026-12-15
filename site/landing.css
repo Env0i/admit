@@ -7,6 +7,7 @@
   --hall: #e8ecef; --paper: #fff; --ink: #1a1f24; --ink-2: #4e5964; --line: #d3dae0;
   --board: #121513; --board-line: #2c332e; --on-board: #ecefea; --on-board-2: #a7afa9;
   --amber: #ffb020; --amber-dim: #b98319; --blue: #1e5a8c; --ok: #146c43;
+  --bad: #b63227; --bad-on-board: #ff8f7d; --got: #2a8a5b;
   --font-ui: "Inter", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
   --font-title: "Smiley Sans", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
   --wrap: 1120px;
@@ -36,6 +37,7 @@ p { margin: 0; }
 
 /* 首屏 */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: 56px; align-items: center; padding-block: 56px 88px; }
+/* 入场券在 DOM 里紧跟一句话介绍（手机上的阅读与焦点顺序）；宽屏用网格把它摆到右栏、左栏文字整体竖直居中 */
 .hero h1 { font-family: var(--font-title); font-size: clamp(42px, 5.6vw, 70px); line-height: 1.12; letter-spacing: .01em; }
 .hero h1 span { display: block; }
 .lede { margin-top: 22px; max-width: 30em; font-size: 18px; color: var(--ink-2); }
@@ -375,4 +377,81 @@ dialog.lb[open] { display: flex; flex-direction: column; }
 .sha-copy:hover { border-color: var(--blue); color: var(--blue); }
 @media (prefers-reduced-motion: reduce) {
   .zoomable, .zoomable::after { transition: none; }
+}
+
+/* 1.4.3：课表小样。课是灰块、勾选的活动是琥珀票签、已报名是绿票签、重叠时段红斜纹，和程序「课表」页同一套语义 */
+.sched { padding-block: 96px 24px; }
+.sched-head { max-width: 38em; }
+.sched-head p { margin-top: 14px; color: var(--ink-2); }
+.sched-demo { margin-top: 40px; }
+.sched-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; align-items: start; }
+.sched-picks .act { margin-bottom: 0; }
+.sched-picks .act { cursor: pointer; }
+.act-clash { grid-column: 2 / -1; margin-top: -4px; color: var(--bad); font-size: 13px; font-weight: 600; }
+.act-clash:empty { display: none; }
+.act.clashing { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+.sched-tip { grid-column: 1 / -1; margin: 12px 0 18px; font-size: 14px; color: var(--ink-2); }
+
+.tt { margin: 0; border-radius: 14px; overflow: hidden; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 18px 40px rgba(17, 29, 38, .10); }
+.tt-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 14px 18px;
+  background: radial-gradient(circle at 1.5px 1.5px, rgba(255, 255, 255, .05) 1px, transparent 1.4px) 0 0 / 6px 6px, var(--board); color: var(--on-board); }
+.tt-head h3 { padding-left: 10px; border-left: 3px solid var(--amber); font: 400 22px/1.2 var(--font-title); color: #fff; }
+.tt-led { width: 46px; height: 32px; margin-left: 6px; }
+.tt-led .led-on { fill: var(--amber); }
+.tt-led .led-off { fill: #232823; }
+.tt-wk { font-size: 13px; color: var(--on-board-2); }
+.tt-sum { flex-basis: 100%; font-size: 14px; color: var(--on-board); }
+.tt-sum .bad { color: var(--bad-on-board); font-weight: 700; }
+.tt-scroll { overflow-x: auto; }
+.tt-chart { min-width: 620px; padding: 6px 18px 14px; }
+.tt-axis, .tt-lane { display: grid; grid-template-columns: 48px minmax(0, 1fr); }
+.tt-ticks { position: relative; height: 26px; }
+.tt-ticks i { position: absolute; top: 4px; transform: translateX(-50%); font: 500 12px var(--font-ui); font-style: normal; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tt-ticks i:first-child { transform: none; }
+.tt-lane { border-top: 1px solid var(--line); }
+.tt-lane > b { display: flex; align-items: center; font-size: 14px; }
+.tt-track { position: relative; height: 72px;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 6.5 - 1px), #eef1f4 calc(100% / 6.5 - 1px) calc(100% / 6.5)); }
+.tt-course, .tt-act, .tt-ovl { position: absolute; display: flex; align-items: center; overflow: hidden; white-space: nowrap; }
+.tt-course { top: 8px; height: 30px; gap: 5px; padding: 0 7px; border-radius: 5px; background: #e3e8ec; color: var(--ink); font-size: 12px; font-weight: 600; }
+.tt-course em { flex: none; font: 600 11px var(--font-ui); font-style: normal; color: var(--ink-2); }
+.tt-course span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tt-act { top: 44px; height: 26px; padding: 0 10px; font-size: 12px; font-weight: 700; color: var(--board); background: var(--amber);
+  -webkit-mask: radial-gradient(circle 4px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 4px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 4px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 4px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat; }
+.tt-act { display: block; line-height: 26px; text-overflow: ellipsis; }
+.tt-act.got { background: var(--got); color: #fff; }
+.tt-ovl { z-index: 1; pointer-events: none; top: 4px; bottom: 4px; border-radius: 4px; background: repeating-linear-gradient(135deg, rgba(182, 50, 39, .2) 0 4px, transparent 4px 8px); box-shadow: inset 0 0 0 1.5px var(--bad); }
+.tt-key { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 18px 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-2); }
+.tt-key span::before { content: ""; display: inline-block; width: 14px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
+.k-course::before { background: #e3e8ec; }
+.k-pick::before { background: var(--amber); }
+.k-got::before { background: var(--got); }
+.k-clash::before { background: repeating-linear-gradient(135deg, rgba(182, 50, 39, .45) 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1px var(--bad); }
+.sched > .shot-cap { margin-top: 16px; }
+.tt-scroll:focus-visible { outline-offset: -2px; }
+
+/* 1.4.3：翻车瞬间改成运行记录，左边出了什么事、右边它怎么做；行与行之间是入场券的撕线 */
+.log { list-style: none; margin: 44px 0 0; padding: 0; }
+.log li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; padding: 26px 0;
+  background: radial-gradient(circle, var(--board-line) 1.6px, transparent 2px) 0 0 / 12px 4px repeat-x; }
+.log li:first-child { background: none; padding-top: 0; }
+.log-what { display: flex; gap: 10px; align-items: baseline; color: #ff9d8f; font-size: 17px; line-height: 1.6; }
+.log-what::before { content: "翻车"; flex: none; padding: 1px 7px; border-radius: 4px; background: rgba(255, 91, 72, .14); color: #ff9d8f; font-size: 12px; font-weight: 700; }
+.log h3 { font-family: var(--font-title); font-weight: 400; font-size: 26px; line-height: 1.3; color: #fff; }
+.log h3 + p { margin-top: 6px; max-width: 34em; font-size: 15px; line-height: 1.75; color: var(--on-board-2); }
+
+@media (max-width: 960px) {
+  .sched-picks { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .sched { padding-top: 72px; }
+  /* 窄屏和手机：首屏的入场券紧跟在一句话介绍后面，不被下载说明挤到第二屏 */
+}
+@media (max-width: 640px) {
+  .log li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .log h3 { font-size: 23px; }
+  .tt-head { padding: 12px 14px; }
+  /* 横滑时左内边距并进固定的星期列，免得滑过去的课块从列左边那条缝里露出来 */
+  .tt-chart { min-width: 800px; padding-inline: 0 12px; }
+  .tt-axis, .tt-lane { grid-template-columns: 60px minmax(0, 1fr); }
+  .tt-lane > b, .tt-axis > span { position: sticky; left: 0; z-index: 2; padding-left: 12px; background: var(--paper); }
 }

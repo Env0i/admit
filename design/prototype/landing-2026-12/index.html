@@ -100,6 +100,7 @@
         <button type="button" id="replay">再看一遍</button>
       </div>
     </div>
+
   </section>
 
   <section class="flow" id="flow" aria-labelledby="flow-title">
@@ -146,28 +147,57 @@
     </div>
   </section>
 
+  <section class="wrap sched" id="schedule" aria-labelledby="sched-title">
+    <div class="sched-head">
+      <h2 id="sched-title">勾之前，先看撞不撞课</h2>
+      <p>二课活动多在下午和晚上，正好和课挤在一起。在顶栏点开「课表」，这周的课和你勾的活动画在同一张图上；撞了课，活动卡片上也写着和哪节课重叠多久。只是提醒，勾不勾由你。</p>
+    </div>
+    <div class="sched-demo">
+      <div class="sched-picks" role="group" aria-label="可以动手的演示：勾选活动，看会不会撞课">
+        <label class="act" data-act="xl"><input type="checkbox" checked><span class="act-main"><b>心理健康工作坊</b><span class="act-meta">思想成长，周三 15:30–17:00</span></span><span class="act-pt">0.5 分</span><span class="act-clash"></span></label>
+        <label class="act" data-act="jl"><input type="checkbox"><span class="act-main"><b>简历门诊</b><span class="act-meta">就业创业，周四 10:00–11:30</span></span><span class="act-pt">1 分</span><span class="act-clash"></span></label>
+        <label class="act" data-act="ss"><input type="checkbox"><span class="act-main"><b>宿舍文化节布置</b><span class="act-meta">宿舍文化，周一 19:00–20:30</span></span><span class="act-pt">0.5 分</span><span class="act-clash"></span></label>
+        <p class="sched-tip">勾上、取消都试试。撞课的那场照样能勾，进计划也不受影响；按规则自动加入不看课表。</p>
+      </div>
+      <figure class="tt" id="tt">
+        <div class="tt-head">
+          <h3>课表</h3>
+          <svg class="tt-led" viewBox="0 0 52 36" aria-hidden="true"><g id="tt-led" transform="translate(2 2)"></g></svg>
+          <span class="tt-wk">第 14 周</span>
+          <p class="tt-sum" id="tt-sum" aria-live="polite"></p>
+        </div>
+        <div class="tt-scroll" role="region" aria-label="这一周的课和活动，可以左右滑动">
+          <div class="tt-chart" id="tt-chart"></div>
+        </div>
+        <figcaption class="tt-key"><span class="k-course">课</span><span class="k-pick">勾选的活动</span><span class="k-got">已报名</span><span class="k-clash">撞课</span></figcaption>
+      </figure>
+    </div>
+    <p class="shot-cap">课和活动都是编的。课表用你的学号向学校查，查到的只存在这台电脑上。</p>
+  </section>
+
   <section class="features" id="features" aria-labelledby="features-title">
     <div class="wrap">
       <div class="features-head">
         <span class="chip">功能介绍</span>
         <h2 id="features-title">抢活动最容易翻车的 4 个瞬间，它都兜住了</h2>
       </div>
-      <div class="oops-grid">
-        <article class="oops"><p class="oops-what">整点一到，学校的活动页面一直转圈打不开</p><h3>不等页面，到点直接提交</h3><p>工具不靠打开页面去点报名，开放时刻一到就直接把报名交上去；万一不行，再退回到页面上点。</p></article>
-        <article class="oops"><p class="oops-what">电脑上的钟比北京时间慢了 3 秒</p><h3>北京时间单独校准</h3><p>用公共网络授时，不读也不改电脑的时间；没校准好就不让开始，免得早交或晚交。</p></article>
-        <article class="oops"><p class="oops-what">挂着等开放，学校把你踢下线</p><h3>原地重新登录，计划不停</h3><p>保存了账号、装了验证码识别，电脑自己认验证码登回来；没装就提醒你输一下。</p></article>
-        <article class="oops"><p class="oops-what">开放那一刻你正在上课</p><h3>电脑放宿舍，手机看着</h3><p>手机扫码配对，就能看进度、开始或停止计划，电脑要验证码时在手机上输。</p></article>
-      </div>
+      <ul class="log">
+        <li><p class="log-what">整点一到，学校的活动页面一直转圈打不开</p><div><h3>不等页面，到点直接提交</h3><p>工具不靠打开页面去点报名，开放时刻一到就直接把报名交上去；万一不行，再退回到页面上点。</p></div></li>
+        <li><p class="log-what">电脑上的钟比北京时间慢了 3 秒</p><div><h3>北京时间单独校准</h3><p>用公共网络授时，不读也不改电脑的时间；没校准好就不让开始，免得早交或晚交。</p></div></li>
+        <li><p class="log-what">挂着等开放，学校把你踢下线</p><div><h3>原地重新登录，计划不停</h3><p>保存了账号、装了验证码识别，电脑自己认验证码登回来；没装就提醒你输一下。</p></div></li>
+        <li><p class="log-what">开放那一刻你正在上课</p><div><h3>电脑放宿舍，手机看着</h3><p>手机扫码配对，就能看进度、开始或停止计划，电脑要验证码时在手机上输。</p></div></li>
+      </ul>
       <details class="all-feats">
-        <summary>查看全部 12 项功能</summary>
+        <summary>查看全部 13 项功能</summary>
       <div class="fgroups">
         <section class="fgroup" aria-labelledby="fg-before">
           <h3 class="chip" id="fg-before">报名前</h3>
           <ul class="flist">
             <li><b>按开放时刻排好的时间轴</b><span>每场写着开放时刻、实践分和虚拟工资；同一时刻开放好几场，标出「同时开放 N 场」。</span></li>
             <li><b>四类活动一键筛</b><span>思想成长、实践学习、就业创业、宿舍文化固定列着，再按开放时间、签到签退方式筛。</span></li>
+            <li><b>课表和撞课提示</b><span>这周的课和勾选、计划里、已报名的活动画在一张图上；撞课的场次，卡片上写着和哪节课重叠多久。</span></li>
             <li><b>撞时间先拦住</b><span>和已报名、已选场次的举办时间重叠，当场标出来；按规则自动加入还能跳过「报后不可退」的场次。</span></li>
-            <li><b>点「?」看清每场活动</b><span>时间、地点、报名窗口、面向范围和简介，不会误点勾选。</span></li>
+            <li><b>点 ⓘ 看清每场活动</b><span>时间、地点、报名窗口、面向范围和简介，不会误点勾选。</span></li>
           </ul>
         </section>
         <section class="fgroup" aria-labelledby="fg-open">
@@ -245,7 +275,7 @@
       <div class="trust-grid">
         <div><h3>只操作你自己的账号</h3><p>不代别人报，不多开，不占位。同一台电脑只运行一份，免得同一场交两遍。</p></div>
         <div><h3>密码只发给学校</h3><p>默认不保存。要自动登录时才保存，用 Windows 当前用户加密存在这台电脑上，随时能清除。</p></div>
-        <div><h3>数据都在你的电脑上</h3><p>没有账号体系，不经过开发者的服务器，不带遥测。删掉数据目录就全部清除。</p></div>
+        <div><h3>数据都在你的电脑上</h3><p>没有账号体系，不经过开发者的服务器，不带遥测。查到的课表也只存在这台电脑上，换学期自动清掉。删掉数据目录就全部清除。</p></div>
         <div><h3>代码全部公开</h3><p>MIT 许可，每一行都能在 GitHub 上看到，也可以自己从源码运行。</p></div>
       </div>
       <p class="trust-foot">这是非官方的个人作品，与学校及其系统运营方没有隶属、合作或授权关系；学校接口随时可能调整，工具不保证报名成功。完整条款见<a href="https://github.com/Env0i/campus-activity-assistant/blob/main/docs/USER_AGREEMENT.md">用户协议</a>和<a href="https://github.com/Env0i/campus-activity-assistant/blob/main/docs/PRIVACY_POLICY.md">隐私政策</a>。</p>
@@ -303,6 +333,7 @@
       <details><summary>会不会被学校封号？</summary><p>工具只操作你自己的账号，只在开放时刻短时间内提交你选好的场次。但学校登录页的协议里没有关于脚本或自动化的条款，工具不声称合规，用不用、怎么用由你自己判断。</p></details>
       <details><summary>电脑时间不准能用吗？</summary><p>能。工具用单独校准的北京时间，不读也不改电脑的时间。校准不了时，登录和看活动照常，只是暂时不能开始报名。</p></details>
       <details><summary>自动加入会不会替我乱报？</summary><p>默认关闭，打开前要你确认一次。它只选符合条件、又不撞时间的活动，每选中一场都通知你；开放前 10 分钟才放进计划，在那之前随时能撤。</p></details>
+      <details><summary>课表是从哪查到的？</summary><p>你打开「课表」时，工具用你的学号向学校的课表服务查本人这一周的课表；打开过一次以后，程序开着时每 6 小时在后台更新本周和下周，快开抢时和窗口隐藏时不查。查到的只存在你电脑上，用来提示撞课。学校连不上或还没查过时，报名照常，不受影响。</p></details>
       <details><summary>可以帮室友报名吗？</summary><p>不行。多账号代报属于占位，会挤掉其他同学的名额。请让室友在自己的电脑上用自己的账号。</p></details>
       <details><summary>怎么更新？</summary><p>在程序里点「检查更新」。下载后先核对大小和 SHA-256，装不装由你决定，不会悄悄自己升级。</p></details>
       <details><summary>换电脑要注意什么？</summary><p>保存的账号密码用 Windows 当前用户加密，换电脑后解不开，在新电脑上重新登录一次就行。</p></details>

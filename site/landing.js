@@ -438,4 +438,96 @@
       if (e.target === lightbox) lightbox.close();
     });
   }
+
+  /* 课表小样：一周的课画成灰块，勾选的活动画成琥珀票签，重叠时段打斜纹；
+   * 撞课时卡片第四行照程序的写法提示「和周X第 N–M 节「课名」重叠 N 分钟」，只提醒、不拦勾选。 */
+  const tt = document.getElementById("tt-chart");
+  if (tt) {
+    const DAY0 = 8 * 60, SPAN = 13 * 60;
+    const DAYS = ["周一", "周二", "周三", "周四", "周五"];
+    const P = { "1–2": ["08:00", "09:35"], "3–4": ["10:05", "11:40"], "5–6": ["14:00", "15:35"],
+      "7–8": ["15:55", "17:30"], "9–10": ["18:30", "20:05"] };
+    const COURSES = [
+      [0, "1–2", "大学英语"], [0, "5–6", "管理学原理"],
+      [1, "3–4", "高等数学"], [1, "9–10", "形势与政策"],
+      [2, "1–2", "会计学基础"], [2, "7–8", "高等数学"],
+      [3, "1–2", "大学英语"], [3, "5–6", "体育"],
+      [4, "3–4", "管理学原理"],
+    ];
+    const ACTS = {
+      xl: { day: 2, from: "15:30", to: "17:00", name: "心理健康工作坊" },
+      jl: { day: 3, from: "10:00", to: "11:30", name: "简历门诊" },
+      ss: { day: 0, from: "19:00", to: "20:30", name: "宿舍文化节布置" },
+    };
+    const GOT = { day: 4, from: "14:00", to: "16:00", name: "图书馆志愿整理" };
+    const min = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+    const pos = (a, b) => "left:" + ((min(a) - DAY0) / SPAN * 100).toFixed(3) + "%;width:" + ((min(b) - min(a)) / SPAN * 100).toFixed(3) + "%";
+    const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+    function clashOf(act) {
+      for (const [d, per, name] of COURSES) {
+        if (d !== act.day) continue;
+        const a = Math.max(min(act.from), min(P[per][0])), b = Math.min(min(act.to), min(P[per][1]));
+        if (b > a) return { per, name, a, b };
+      }
+      return null;
+    }
+    const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+
+    /* 手机上课表要横向滑动：把刚勾上的那场（初次打开时是撞课的那场）挪进视野 */
+    function revealAct(id) {
+      const box = tt.parentElement;
+      const el = id && tt.querySelector('.tt-act[data-act="' + id + '"]');
+      if (!el || box.scrollWidth <= box.clientWidth) return;
+      /* 居中时扣掉固定的星期列，挪到星期列右边那块可见区的正中 */
+      const day = tt.querySelector(".tt-lane > b");
+      const stick = day ? day.offsetWidth : 0;
+      const x = el.getBoundingClientRect().left - tt.getBoundingClientRect().left;
+      box.scrollLeft = Math.max(0, x - stick - (box.clientWidth - stick) / 2 + el.offsetWidth / 2);
+    }
+    function paintSched() {
+      const picked = [...document.querySelectorAll(".sched-picks .act")].filter((el) => el.querySelector("input").checked).map((el) => el.dataset.act);
+      let html = '<div class="tt-axis"><span></span><div class="tt-ticks">';
+      for (let h = 8; h <= 20; h += 2) html += '<i style="left:' + ((h * 60 - DAY0) / SPAN * 100).toFixed(3) + '%">' + String(h).padStart(2, "0") + ":00</i>";
+      html += "</div></div>";
+      let clashes = 0;
+      DAYS.forEach((label, d) => {
+        html += '<div class="tt-lane"><b>' + label + '</b><div class="tt-track">';
+        for (const [cd, per, name] of COURSES) {
+          if (cd !== d) continue;
+          html += '<span class="tt-course" title="' + esc(name + "，第 " + per + " 节 " + P[per][0] + "–" + P[per][1]) + '" style="' + pos(P[per][0], P[per][1]) + '"><em>' + per + "</em><span>" + esc(name) + "</span></span>";
+        }
+        for (const id of picked) {
+          const act = ACTS[id];
+          if (act.day !== d) continue;
+          const c = clashOf(act);
+          if (c) { clashes += 1; html += '<span class="tt-ovl" aria-hidden="true" style="' + pos(hhmm(c.a), hhmm(c.b)) + '"></span>'; }
+          html += '<span class="tt-act' + (c ? " clash" : "") + '" data-act="' + id + '" title="' + esc(act.name + "，" + act.from + "–" + act.to + (c ? "，撞课" : "，已勾选")) + '" style="' + pos(act.from, act.to) + '">' + esc(act.name) + "</span>";
+        }
+        if (GOT.day === d) html += '<span class="tt-act got" title="' + esc(GOT.name + "，" + GOT.from + "–" + GOT.to + "，已报名") + '" style="' + pos(GOT.from, GOT.to) + '">' + esc(GOT.name) + "</span>";
+        html += "</div></div>";
+      });
+      tt.innerHTML = html;
+      /* 只有真要横滑时才让滑动区接键盘焦点 */
+      const box = tt.parentElement;
+      if (box.scrollWidth > box.clientWidth) box.tabIndex = 0; else box.removeAttribute("tabindex");
+      document.querySelectorAll(".sched-picks .act").forEach((el) => {
+        const on = el.querySelector("input").checked;
+        const c = on ? clashOf(ACTS[el.dataset.act]) : null;
+        el.classList.toggle("picked", on);
+        el.classList.toggle("clashing", !!c);
+        el.querySelector(".act-clash").textContent = c ? "和" + DAYS[ACTS[el.dataset.act].day] + "第 " + c.per + " 节「" + c.name + "」重叠 " + (c.b - c.a) + " 分钟" : "";
+      });
+      const n = picked.length + 1;
+      document.getElementById("tt-sum").innerHTML = "这周 " + COURSES.length + " 节课，" + n + " 场活动" +
+        (clashes ? '，<span class="bad">撞课 ' + clashes + " 场</span>" : "，没有撞课");
+    }
+    drawLedInto(document.getElementById("tt-led"), "14", 0);
+    document.querySelectorAll(".sched-picks input").forEach((el) => el.addEventListener("change", () => {
+      paintSched();
+      if (el.checked) revealAct(el.closest(".act").dataset.act);
+    }));
+    paintSched();
+    revealAct("xl");
+  }
 })();
