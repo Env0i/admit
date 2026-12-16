@@ -3463,6 +3463,23 @@ class UnifiedDirectLoopTests(unittest.TestCase):
         self.assertEqual(len(tickets), 2)
         self.assertGreater(tickets[1]["attempt_no"], tickets[0]["attempt_no"])
 
+    def test_direct_network_failure_logs_safe_error_class(self):
+        """D8：直发全部网络失败时运行记录带错误类别，不含地址、token 或学号样式内容。"""
+        import re
+
+        FakeTransport.responder_fn = staticmethod(_d_failed)
+        res = run_worker(behavior="success", at_offset=OPEN_AHEAD, retry_for=30.0,
+                         max_attempts=2, button_visible=False, script_srcs=self._known(),
+                         direct_signer=_RecordingSigner(), direct_transport=FakeTransport)
+        fail_lines = [line for line in res.logs
+                      if "直发网络失败" in line and "[retry]" not in line]
+        self.assertTrue(fail_lines, "直发网络失败必须写入运行记录")
+        joined = "\n".join(fail_lines)
+        self.assertIn("直发网络失败（TimeoutError），仍未决", joined)
+        self.assertNotIn("http", joined.lower())
+        self.assertNotIn("token", joined.lower())
+        self.assertIsNone(re.search(r"\b\d{8,12}\b", joined), "失败日志不得含学号样式长数字")
+
 
 class FinalizeFallbackTests(unittest.TestCase):
     """F06 返修：finalize 异常退路共用同一终态优先级——

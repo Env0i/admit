@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import queue
+import re
 
 from domain.signup.ledger_states import (
     LEDGER_CANCELLED,
@@ -279,6 +280,8 @@ def _settle_direct_started(ctx, req_id, reg):
     reg["bid"] = bid
     direct["ticket_to_bid"][req_id] = bid
     sync_pending(ctx)
+    # 与「直发已发起」日志次数同源，供 failed 分支按同一提交序号记录错误类别
+    reg["started_attempt"] = ctx.state["attempts"]
     ctx.state["last_reason"] = "直发已发起"
     ports.log("[i] 第 %d 次提交：直发已发起" % ctx.state["attempts"])
     ports._retry_event(kind="submit", attempts=ctx.state["attempts"],
@@ -374,7 +377,11 @@ def settle_direct_event(ctx, ev, downgrade_fn):
             return
         reg["state"] = LEDGER_LOST
         sync_budget_window(ctx)
-        ctx.state["last_reason"] = "直发网络失败，仍未决"
+        # 先清洗异常类名再兜底，避免把中文兜底词本身洗成空串
+        cls = re.sub(r"[^A-Za-z0-9_]", "", str(ev.get("error_class") or ""))[:40] or "未知"
+        reason = "直发网络失败（%s），仍未决" % cls
+        ctx.ports.log("[i] 第 %d 次提交：%s" % (reg.get("started_attempt") or reg["attempt_no"], reason))
+        ctx.state["last_reason"] = reason
         sync_pending(ctx)
         return
     if kind == "completed":

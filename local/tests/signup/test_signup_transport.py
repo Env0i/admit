@@ -223,6 +223,15 @@ class TransportContractTests(NoNetworkGuard, unittest.TestCase):
         failed = [e for e in events if e["kind"] == "failed"]
         self.assertEqual(failed[0]["error_class"], "ConnectionError")
 
+    def test_url_error_reports_inner_exception_class(self):
+        q = queue.Queue()
+        opener = ImmediateOpener([("exc", urllib.error.URLError(TimeoutError("timed out")))])
+        t = DirectTransport(q, opener=opener, monotonic_fn=lambda: 0.0)
+        t.try_submit(make_ticket("req-1"))
+        events = wait_events(q)
+        failed = [e for e in events if e["kind"] == "failed"]
+        self.assertEqual(failed[0]["error_class"], "URLError_TimeoutError")
+
     def test_timeout_capped_by_budget_and_hard_limit(self):
         # 网络 timeout 受 request_deadline 剩余与 8 秒硬上限截断（F02 后预算由
         # request_deadline 承担，dispatch_deadline 只管最晚启动）。

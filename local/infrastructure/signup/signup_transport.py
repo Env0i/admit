@@ -150,8 +150,13 @@ class DirectTransport:
             self._complete_from(ticket, exc)
             return
         except Exception as exc:
-            # 网络异常：failed，只报安全错误类别（不含 URL / token）
-            self._emit(ticket, "failed", error_class=type(exc).__name__)
+            # 网络异常：failed，只报安全错误类别（不含 URL / token）；
+            # URLError 拆出内层异常类名，避免超时/拒连/DNS/证书缩成同名 URLError
+            if isinstance(exc, urllib.error.URLError) and isinstance(exc.reason, BaseException):
+                err_cls = "URLError_" + type(exc.reason).__name__
+            else:
+                err_cls = type(exc).__name__
+            self._emit(ticket, "failed", error_class=err_cls)
             return
         self._complete_from(ticket, response)
 
