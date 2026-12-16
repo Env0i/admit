@@ -36,6 +36,17 @@ def _load_module(name: str, path: Path):
     return module
 
 
+def _usable_bash() -> str | None:
+    """Windows 上优先 Git Bash；System32 的 bash 可能是没有 node 的 WSL 占位。"""
+    if os.name == "nt":
+        git = shutil.which("git")
+        if git:
+            candidate = Path(git).resolve().parent.parent / "bin" / "bash.exe"
+            if candidate.is_file():
+                return str(candidate)
+    return shutil.which("bash")
+
+
 def load_guards():
     """加载 tools/release/release_guards.py；实现缺失时在这里抛错，就是先红的那批。"""
     return _load_module("release_guards_for_test", ROOT / "tools" / "release" / "release_guards.py")
@@ -219,7 +230,7 @@ class WorkflowCommandTests(unittest.TestCase):
 
     def test_syntax_check_command_fails_on_bad_script(self):
         """行为挡板：工作流里那条语法检查命令，遇到语法错误的脚本必须退出码非零，只有正确脚本时为零。"""
-        bash = shutil.which("bash")
+        bash = _usable_bash()
         if bash is None or shutil.which("node") is None:
             self.skipTest("本机没有 bash 或 node：跳过语法检查命令的行为核对")
         command = self._syntax_check_command()
@@ -229,11 +240,13 @@ class WorkflowCommandTests(unittest.TestCase):
         (root / "bad.js").write_text("const answer = ;\n", encoding="utf-8")
         globbed = (root / "*.js").as_posix()
         command = command.replace("local/ui/*.js", globbed).replace("local/ui/*/*.js", globbed).replace("local/ui/*/*/*.js", globbed)
-        with_bad = subprocess.run([bash, "-c", command], capture_output=True, text=True)
+        with_bad = subprocess.run([bash, "-c", command], capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace")
         self.assertNotEqual(0, with_bad.returncode,
                             "有语法错误的脚本时命令仍返回 0：%r" % (with_bad.stdout + with_bad.stderr))
         (root / "bad.js").unlink()
-        good_only = subprocess.run([bash, "-c", command], capture_output=True, text=True)
+        good_only = subprocess.run([bash, "-c", command], capture_output=True, text=True,
+                                   encoding="utf-8", errors="replace")
         self.assertEqual(0, good_only.returncode,
                          "只有正确脚本时命令不该失败：%r" % (good_only.stdout + good_only.stderr))
 
