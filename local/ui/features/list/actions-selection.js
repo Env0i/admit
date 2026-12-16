@@ -19,13 +19,12 @@ import { clashWithPicked, setAutoJoinUi, clearRuleReplaced } from "../plan/state
 
 export function toggleSelection(id, checked) {
   if (S.busy || S.starting) return;
-  /* 条款门对「选中」同样生效：大屏「选这一场」走的是同一条选择路径，
-   * 只拦列表复选框会自相矛盾。 */
-  if (termsLocked()) return;
-  const item = findItem(id);
-  /* 已报名和已截止都不能进选择集合（含整行点击路径，复选框已禁用） */
-  if (!item || !isEligibleForPlan(item)) return;
   if (checked) {
+    /* 条款门与资格门只在勾选时生效；取消勾选（含已报名、已截止、已消失场次点 ×）总能移掉。 */
+    if (termsLocked()) return;
+    const item = findItem(id);
+    /* 已报名和已截止都不能进选择集合（含整行点击路径，复选框已禁用） */
+    if (!item || !isEligibleForPlan(item)) return;
     const existing = selectedItems();
     const candidateStart = toTs(item.act_start);
     const candidateEnd = toTs(item.act_end);

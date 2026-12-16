@@ -134,14 +134,19 @@ export function paintTickets() {
     box.innerHTML = "";
     return;
   }
-  box.innerHTML = groupSelected(items).map((group) => {
-    /* 批次头照原型 batches：已开放的批次写「现在」，预报名写 hms（HH:MM:SS，跨天加「明天 / 后天」） */
+  const groups = groupSelected(items);
+  box.innerHTML = groups.map((group) => {
+    /* 批次头照原型 batches：已开放的批次写「现在」，预报名写 hms（HH:MM:SS，跨天加「明天 / 后天」）；
+     * 草稿里只剩「现在」这一组时，组头与上方「N 场立即报名」重复，不再画 .bh。 */
     const instant = modeOf(group.items[0]) === "instant_signup";
     const count = group.items.length;
     const note = instant ? "立即报名 " + count + " 场"
       : (count > 1 ? "预报名，同时提交 " + count + " 场" : "预报名 1 场");
     const at = toTs(group.key);
-    return '<div class="bh"><b>' + esc(instant ? "现在" : (at === null ? "待公布" : hmsDay(at))) + "</b><span>" + esc(note) + "</span></div>"
+    const head = groups.length === 1 && instant
+      ? ""
+      : '<div class="bh"><b>' + esc(instant ? "现在" : (at === null ? "待公布" : hmsDay(at))) + "</b><span>" + esc(note) + "</span></div>";
+    return head
       + group.items.map((item) => '<div class="tk"><div><b title="' + esc(item.name) + '">' + esc(item.name)
         + "</b><small>" + esc(activityTimeText(item)) + "</small>"
         + (item.cancel_allowed === false ? '<small class="nr">报后不可退</small>' : "")

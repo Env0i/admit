@@ -2065,6 +2065,80 @@ out.push({ rows: (html.match(/class="stn" data-s=/g) || []).length,
         route_css = css[css.index(".route {"):css.index(".bb {")]
         self.assertNotIn("text-overflow", route_css, "路线图的站名与时间不再截成省略号")
 
+    def test_open_batches_merge_under_now_and_hide_single_now_header(self):
+        """D1/D2：已开放合一组 now，混选 3 组各画 1 组头；单组「现在」不画组头，单组预报名留组头，缺开放时间不归 now。"""
+        data = run_js(PANEL_PRELUDE + r'''
+const items = [
+  mk("o1", "开放甲", { sign_start: "2026-11-06 12:00:00", act_start: "2026-11-09 09:00:00", act_end: "2026-11-09 10:00:00" }),
+  mk("o2", "开放乙", { sign_start: "2026-11-06 12:30:00", act_start: "2026-11-09 11:00:00", act_end: "2026-11-09 12:00:00" }),
+  mk("o3", "开放丙", { sign_start: "2026-11-06 13:00:00", act_start: "2026-11-09 13:00:00", act_end: "2026-11-09 14:00:00" }),
+  mk("p1", "预报甲", { sign_start: "2026-11-07 09:00:00", act_start: "2026-11-10 09:00:00", act_end: "2026-11-10 10:00:00" }),
+  mk("p2", "预报乙", { sign_start: "2026-11-07 09:00:00", act_start: "2026-11-10 11:00:00", act_end: "2026-11-10 12:00:00" }),
+  mk("p3", "预报丙", { sign_start: "2026-11-07 10:00:00", act_start: "2026-11-10 13:00:00", act_end: "2026-11-10 14:00:00" }),
+  mk("u1", "缺时场", { sign_start: "", act_start: "2026-11-11 09:00:00", act_end: "2026-11-11 10:00:00" }),
+];
+load(items);
+const mixedGroups = groupSelected(S.items.slice(0, 6));
+S.selected = new Set(["o1", "o2", "o3", "p1", "p2", "p3"]); paintTickets();
+const mixedHtml = $("#plan-tickets").innerHTML;
+S.selected = new Set(["o1", "o2", "o3"]); paintTickets();
+const onlyOpenHtml = $("#plan-tickets").innerHTML;
+S.selected = new Set(["p1", "p2"]); paintTickets();
+const onlyPreHtml = $("#plan-tickets").innerHTML;
+const unknownGroups = groupSelected([S.byId.get("u1")]);
+out.push({
+  mixedKeys: mixedGroups.map((g) => [g.key, g.items.length]),
+  mixedBh: (mixedHtml.match(/class="bh"/g) || []).length,
+  mixedNow: (mixedHtml.match(/现在/g) || []).length,
+  onlyOpenBh: (onlyOpenHtml.match(/class="bh"/g) || []).length,
+  onlyOpenTk: (onlyOpenHtml.match(/class="tk"/g) || []).length,
+  onlyPreBh: (onlyPreHtml.match(/class="bh"/g) || []).length,
+  onlyPreHtml,
+  unknownKeys: unknownGroups.map((g) => g.key),
+});
+''')[0]
+        self.assertEqual(data["mixedKeys"], [["now", 3], ["2026-11-07 09:00:00", 2], ["2026-11-07 10:00:00", 1]])
+        self.assertEqual(data["mixedBh"], 3)
+        self.assertEqual(data["mixedNow"], 1)
+        self.assertEqual(data["onlyOpenBh"], 0, "草稿只剩「现在」一组时不画组头")
+        self.assertEqual(data["onlyOpenTk"], 3, "不画组头时 3 张票面照常输出")
+        self.assertEqual(data["onlyPreBh"], 1, "单组预报名保留组头")
+        self.assertIn("预报名，同时提交 2 场", data["onlyPreHtml"])
+        self.assertNotIn("now", data["unknownKeys"], "开放时间缺失不归进 now 组")
+
+    def test_led_box_is_pinned_outside_board_body(self):
+        """D3 结构：点阵屏 #led-box 位于 .b-head 之后、<div class="b-body"> 之前，不在滚动主体内。"""
+        html = (TESTS.parent / "ui" / "index.html").read_text(encoding="utf-8")
+        head_at = html.index('class="b-head"')
+        led_at = html.index('id="led-box"')
+        body_at = html.index('<div class="b-body">')
+        self.assertLess(head_at, led_at)
+        self.assertLess(led_at, body_at)
+        body, _ = self._board_slices()
+        self.assertNotIn('id="led-box"', body, "点阵屏不能留在可滚动的 .b-body 里")
+
+    def test_toggle_selection_allows_removing_signed_or_missing_items(self):
+        """D7：已报名或已从列表消失的场次点 × 取消勾选能移除；勾选已报名仍被拒绝。"""
+        data = run_js(PANEL_PRELUDE + r'''
+load([
+  mk("a1", "刚报上的场", { sign_start: "2026-11-06 13:00:00" }),
+  mk("a2", "已报老场", { signed: true, sign_start: "2026-11-06 13:00:00" }),
+]);
+S.selected = new Set(["a1", "gone-id"]);
+S.byId.get("a1").signed = true;
+render();
+toggleSelection("a1", false);
+const afterSignedRemove = Array.from(S.selected);
+toggleSelection("gone-id", false);
+const afterMissingRemove = Array.from(S.selected);
+toggleSelection("a2", true);
+const afterSelectSigned = Array.from(S.selected);
+out.push({ afterSignedRemove, afterMissingRemove, afterSelectSigned });
+''')[0]
+        self.assertNotIn("a1", data["afterSignedRemove"], "已报名场次取消勾选必须能移掉")
+        self.assertEqual(data["afterMissingRemove"], [], "列表里已消失的 id 取消勾选也要能移掉")
+        self.assertEqual(data["afterSelectSigned"], [], "勾选已报名场次照旧被拒绝")
+
 
 class AppendedTaskMergeTests(unittest.TestCase):
     """同一计划的 plan 事件多带一场新任务时，合并与列表标签照常。"""
@@ -2558,6 +2632,29 @@ out.push({ empty, shown, stopping, idle });
         self.assertFalse(data["shown"])
         self.assertTrue(data["stopping"], "停止中不再给加进计划的按钮")
         self.assertTrue(data["idle"])
+
+    def test_running_draft_keeps_single_now_group_header(self):
+        """D2/D6 其四：运行中草稿区没有上方概括行，只剩两场已开放时仍保留 1 个「现在」组头。"""
+        data = run_js(self.PRELUDE + r'''
+setBusinessNow(Date.UTC(2026, 11, 5, 8, 0, 0));
+S.items.push(
+  mk("o1", "开放甲", "2026-12-05 14:00:00", "2026-12-05 19:00:00", "2026-12-11 09:00:00", "2026-12-11 10:00:00"),
+  mk("o2", "开放乙", "2026-12-05 15:00:00", "2026-12-05 19:00:00", "2026-12-11 11:00:00", "2026-12-11 12:00:00")
+);
+S.byId = new Map(S.items.map((i) => [String(i.id), i]));
+S.autoJoin = AJ();
+S.selected = new Set(["o1", "o2"]);
+runPlan(); render();
+const html = $("#run-draft").innerHTML;
+out.push({
+  bh: (html.match(/class="bh"/g) || []).length,
+  now: (html.match(/现在/g) || []).length,
+  html,
+});
+''')[0]
+        self.assertEqual(data["bh"], 1, "运行中草稿只剩已开放组时仍画 1 个组头")
+        self.assertEqual(data["now"], 1, "两场已开放合成一个「现在」组头")
+        self.assertIn("立即报名 2 场", data["html"])
 
 
 if __name__ == "__main__":

@@ -273,6 +273,8 @@ body{margin:0}
 .board.solo .led-wrap{max-width:22rem}
 .board.short .led-wrap{max-width:13rem}
 .board.short .led-box{margin-bottom:.5rem;padding-bottom:.5rem}
+/* 点阵屏移出 .b-body 后固定在顶部：用左右外边距对齐正文，下边距 0 避免与 .b-body 顶部内边距叠加超过正式窗口 */
+.board > .led-box{flex:none;margin:.5rem 1.125rem 0}
 .led-cap{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;margin:.625rem 0 0;color:var(--on-2);font:.8125rem var(--ui)}
 .led-cap b{color:var(--on);font:600 .875rem var(--n);font-variant-numeric:tabular-nums}
 .bh{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;margin:.75rem 0 .3125rem;color:var(--on-2);font-size:.75rem}
@@ -835,12 +837,12 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
         <div class="b-head"><span class="b-tag {{head.tone}}"><i></i>{{head.text}}</span><span><sc-if value="{{showClear}}" hint-placeholder-val="{{true}}"><button class="b-link" type="button" onClick="{{clear}}">清空</button></sc-if><sc-if value="{{showBack}}" hint-placeholder-val="{{false}}"><button class="b-link" type="button" onClick="{{closePlan}}">返回列表</button></sc-if></span></div>
 
         <sc-if value="{{isDraft}}" hint-placeholder-val="{{true}}">
+          <div class="led-box" data-tour="led"><div class="led-wrap {{led.tone}} {{led.hide}}" role="img" aria-label="{{led.aria}}"><div class="led" style="grid-template-columns: repeat({{led.cols}}, minmax(0, 1fr))" aria-hidden="true"><sc-for list="{{led.dots}}" as="d" hint-placeholder-count="1"><i class="{{d.cls}}"></i></sc-for></div></div><p class="led-cap"><span>{{led.cap}}</span><b>{{led.capB}}</b></p></div>
           <div class="b-body">
-            <div class="led-box" data-tour="led"><div class="led-wrap {{led.tone}} {{led.hide}}" role="img" aria-label="{{led.aria}}"><div class="led" style="grid-template-columns: repeat({{led.cols}}, minmax(0, 1fr))" aria-hidden="true"><sc-for list="{{led.dots}}" as="d" hint-placeholder-count="1"><i class="{{d.cls}}"></i></sc-for></div></div><p class="led-cap"><span>{{led.cap}}</span><b>{{led.capB}}</b></p></div>
             <h2 class="b-title" title="{{draft.title}}">{{draft.title}}</h2><p class="b-sub">{{draft.sub}}</p>
             <sc-if value="{{hasEdit}}" hint-placeholder-val="{{false}}"><p class="paused" role="status">{{editNote}}</p></sc-if>
             <sc-if value="{{hasSel}}" hint-placeholder-val="{{true}}">
-              <sc-for list="{{batches}}" as="bb" hint-placeholder-count="2"><div class="bh"><b>{{bb.time}}</b><span>{{bb.note}}</span></div><div class="tickets"><sc-for list="{{bb.items}}" as="tk" hint-placeholder-count="2"><div class="tk"><div style="min-width: 0"><b title="{{tk.name}}">{{tk.name}}</b><small>{{tk.act}}</small><sc-if value="{{tk.noRefund}}" hint-placeholder-val="{{false}}"><small class="nr">报后不可退</small></sc-if></div><button type="button" onClick="{{tk.remove}}" aria-label="{{tk.aria}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div></sc-for></div></sc-for>
+              <sc-for list="{{batches}}" as="bb" hint-placeholder-count="2"><sc-if value="{{bb.showHead}}" hint-placeholder-val="{{true}}"><div class="bh"><b>{{bb.time}}</b><span>{{bb.note}}</span></div></sc-if><div class="tickets"><sc-for list="{{bb.items}}" as="tk" hint-placeholder-count="2"><div class="tk"><div style="min-width: 0"><b title="{{tk.name}}">{{tk.name}}</b><small>{{tk.act}}</small><sc-if value="{{tk.noRefund}}" hint-placeholder-val="{{false}}"><small class="nr">报后不可退</small></sc-if></div><button type="button" onClick="{{tk.remove}}" aria-label="{{tk.aria}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div></sc-for></div></sc-for>
             </sc-if>
             <sc-if value="{{hasPick}}" hint-placeholder-val="{{false}}"><button class="bb bb-ghost" type="button" onClick="{{nextItem.pick}}">选这一场</button></sc-if>
             <sc-if value="{{hasSel}}" hint-placeholder-val="{{true}}"><sc-if value="{{showMoreTile}}" hint-placeholder-val="{{true}}"><div class="tk-more">在左边继续勾选</div></sc-if></sc-if>
@@ -865,8 +867,8 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
         </sc-if>
 
         <sc-if value="{{isRun}}" hint-placeholder-val="{{false}}">
+          <div class="led-box" data-tour="led"><div class="led-wrap {{led.tone}} {{led.hide}}" role="img" aria-label="{{led.aria}}"><div class="led" style="grid-template-columns: repeat({{led.cols}}, minmax(0, 1fr))" aria-hidden="true"><sc-for list="{{led.dots}}" as="d" hint-placeholder-count="1"><i class="{{d.cls}}"></i></sc-for></div></div><p class="led-cap"><span>{{led.cap}}</span><b>{{led.capB}}</b></p></div>
           <div class="b-body">
-            <div class="led-box" data-tour="led"><div class="led-wrap {{led.tone}} {{led.hide}}" role="img" aria-label="{{led.aria}}"><div class="led" style="grid-template-columns: repeat({{led.cols}}, minmax(0, 1fr))" aria-hidden="true"><sc-for list="{{led.dots}}" as="d" hint-placeholder-count="1"><i class="{{d.cls}}"></i></sc-for></div></div><p class="led-cap"><span>{{led.cap}}</span><b>{{led.capB}}</b></p></div>
             <h2 class="b-title" title="{{ex.name}}">{{ex.name}}</h2><p class="b-sub">{{ex.cap}}</p>
             <div class="route"><sc-for list="{{ex.route}}" as="st" hint-placeholder-count="5"><div class="stn {{st.state}}"><i></i><span>{{st.label}}</span><em>{{st.time}}</em></div></sc-for></div>
             <sc-if value="{{rw.show}}" hint-placeholder-val="{{false}}"><div class="runwarn {{rw.tone}}" role="alert"><span>{{rw.text}}</span><sc-if value="{{rw.hasFn}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{rw.fn}}">{{rw.label}}</button></sc-if></div></sc-if>
@@ -879,8 +881,8 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
         </sc-if>
 
         <sc-if value="{{isResult}}" hint-placeholder-val="{{false}}">
+          <sc-if value="{{res.hasLed}}" hint-placeholder-val="{{false}}"><div class="led-box" style="max-width: 5rem; border-bottom: 0"><div class="led-wrap {{led.tone}}" role="img" aria-label="{{led.aria}}"><div class="led" style="grid-template-columns: repeat({{led.cols}}, minmax(0, 1fr))" aria-hidden="true"><sc-for list="{{led.dots}}" as="d" hint-placeholder-count="1"><i class="{{d.cls}}"></i></sc-for></div></div></div></sc-if>
           <div class="b-body">
-            <sc-if value="{{res.hasLed}}" hint-placeholder-val="{{false}}"><div class="led-box" style="max-width: 5rem; border-bottom: 0"><div class="led-wrap {{led.tone}}" role="img" aria-label="{{led.aria}}"><div class="led" style="grid-template-columns: repeat({{led.cols}}, minmax(0, 1fr))" aria-hidden="true"><sc-for list="{{led.dots}}" as="d" hint-placeholder-count="1"><i class="{{d.cls}}"></i></sc-for></div></div></div></sc-if>
             <div class="stats"><sc-for list="{{res.counts}}" as="n" hint-placeholder-count="3"><div class="{{n.tone}}"><strong>{{n.n}}</strong><span>{{n.text}}</span></div></sc-for></div>
             <h2 class="b-title">{{res.title}}</h2><p class="b-sub">{{res.text}}</p>
             <div class="tasks"><sc-for list="{{taskCards}}" as="t" hint-placeholder-count="3"><div class="task"><b>{{t.name}}</b><span class="ts {{t.tone}}">{{t.label}}</span><small>{{t.detail}}</small><sc-if value="{{t.hasVia}}" hint-placeholder-val="{{false}}"><small class="t-via {{t.viaCls}}">{{t.viaText}}</small></sc-if><sc-if value="{{t.canVerify}}" hint-placeholder-val="{{false}}"><div class="t-acts"><button class="t-act" type="button" onClick="{{t.openPage}}">打开活动页</button><button class="t-act" type="button" onClick="{{t.verify}}">刷新核对</button></div></sc-if></div></sc-for></div>
@@ -2904,6 +2906,7 @@ class Component extends DCLogic {
     var batches = batchKeys.map(function (k) {
       var b = batchMap[k], n = b.items.length;
       b.note = b.instant ? '立即报名 ' + n + ' 场' : (n > 1 ? '预报名，同时提交 ' + n + ' 场' : '预报名 1 场');
+      b.showHead = !(batchKeys.length === 1 && b.instant);
       return b;
     });
     var nInstant = sel.filter(function (i) { return self.stOf(i, s) === 'open'; }).length, nPre = sel.length - nInstant;

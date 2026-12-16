@@ -188,10 +188,18 @@ export function nextOpen() {
            openId: openId, futureId: futureId };
 }
 
+/* 对齐原型 batchMap：已开放且有开放时刻的场次合成同一「现在」批并排最前，
+ * 缺开放时刻的留在「待公布」组；业务时钟不可用时仍按原开放时刻分组。 */
 export function groupSelected(items) {
+  const isNow = (item) => modeOf(item) === "instant_signup" && signStartKnown(item);
   const groups = new Map();
-  items.slice().sort((a, b) => (toTs(a.sign_start) || Infinity) - (toTs(b.sign_start) || Infinity)).forEach((item) => {
-    const key = item.sign_start || "";
+  items.slice().sort((a, b) => {
+    const na = isNow(a) ? 0 : 1;
+    const nb = isNow(b) ? 0 : 1;
+    if (na !== nb) return na - nb;
+    return (toTs(a.sign_start) || Infinity) - (toTs(b.sign_start) || Infinity);
+  }).forEach((item) => {
+    const key = isNow(item) ? "now" : (item.sign_start || "");
     if (!groups.has(key)) groups.set(key, { key: key, items: [] });
     groups.get(key).items.push(item);
   });

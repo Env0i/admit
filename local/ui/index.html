@@ -59,11 +59,12 @@
 
       <aside class="board plan-panel" id="board" aria-label="报名计划" aria-live="polite" data-tour-target="select">
         <div class="b-head"><span class="b-tag" id="board-tag" data-tone="amber"><i></i><span id="board-tag-text">报名计划</span></span><span class="b-head-acts"><button class="b-link" id="btn-clear-plan" type="button">清空</button><button class="b-link" id="btn-plan-back" type="button" hidden>返回列表</button></span></div>
+        <!-- 点阵屏固定在顶部不随清单滚动，避免滚动条挤压点阵或滚走倒计时 -->
+        <div class="b-led" id="led-box" data-tour-target="run">
+          <div class="led-wrap" id="led" data-tone="off" role="img" aria-label="计划点阵屏"></div>
+          <p class="led-label" id="led-label">最近开放 <b id="metric-next">待公布</b></p>
+        </div>
         <div class="b-body">
-          <div class="b-led" id="led-box" data-tour-target="run">
-            <div class="led-wrap" id="led" data-tone="off" role="img" aria-label="计划点阵屏"></div>
-            <p class="led-label" id="led-label">最近开放 <b id="metric-next">待公布</b></p>
-          </div>
           <div class="stats" id="plan-stats" aria-label="这次计划的结果" hidden></div>
           <h2 class="b-title" id="selected">还没选活动</h2>
           <div class="b-sub" id="selected-meta"></div>
