@@ -172,8 +172,10 @@ const AUTO_JOIN_BANNER_TITLES = {
   login_needed: "登录已失效，开放前请手动登录。",
 };
 
-/* 自动加入的最近一条通知：picked 给「撤掉 / 查看」，notify 给「加入计划 / 知道了」，
- * dropped、missed 只给「知道了」。「知道了」只记本次运行内看过，不落盘。 */
+/* 自动加入的最近一条通知（决策 014 按钮主次与左次右主）：
+ * picked 给「撤掉（砖红文字）/ 查看」，notify 给「知道了 / 加入计划（墨色实心）」，
+ * login_needed 给「知道了 / 去登录（墨色实心）」，dropped、missed 只给「知道了」。
+ * 「知道了」只记本次运行内看过，不落盘。 */
 function autoJoinBannerCandidate() {
   const aj = S.autoJoin || {};
   const notices = Array.isArray(aj.notices) ? aj.notices : [];
@@ -188,15 +190,18 @@ function autoJoinBannerCandidate() {
   const aid = esc(String(notice.activity_id || ""));
   const ghost = (act, id, label) => '<button class="btn btn-ghost" type="button" data-act="' + act
     + '" data-id="' + id + '">' + label + "</button>";
+  const solid = (act, id, label) => '<button class="btn btn-solid" type="button" data-act="' + act
+    + '" data-id="' + id + '">' + label + "</button>";
   let acts = ghost("aj-dismiss", nid, "知道了");
   if (notice.kind === "picked") {
-    acts = ghost("aj-unpick", aid, "撤掉") + ghost("aj-locate", aid, "查看");
+    acts = '<button class="btn btn-text bad" type="button" data-act="aj-unpick" data-id="' + aid + '">撤掉</button>'
+      + ghost("aj-locate", aid, "查看");
   } else if (notice.kind === "notify") {
-    acts = ghost("aj-join", aid, "加入计划") + ghost("aj-dismiss", nid, "知道了");
+    acts = ghost("aj-dismiss", nid, "知道了") + solid("aj-join", aid, "加入计划");
   } else if (notice.kind === "login_needed") {
     /* 登录已失效但规则场次已经进了计划：给出去登录的入口，别只让人看一行字 */
-    acts = '<button class="btn btn-ghost" type="button" data-act="login">去登录</button>'
-      + ghost("aj-dismiss", nid, "知道了");
+    acts = ghost("aj-dismiss", nid, "知道了")
+      + '<button class="btn btn-solid" type="button" data-act="login">去登录</button>';
   }
   const tone = notice.kind === "picked" || notice.kind === "dropped" || notice.kind === "missed" ? "note" : "warn";
   /* picked 的正文按活动名与开放时间拼，避免与加粗标题重复「已按规则选中」 */

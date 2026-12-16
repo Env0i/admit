@@ -22,12 +22,12 @@ export function clashOfItem(item, armed) {
   return st === "waiting" || st === "open" ? signedClash(item) : null;
 }
 
-/* 「取消报名」按钮：条件不满足时仍画出来但置灰，title 写原因 */
+/* 「取消报名」按钮（决策 014 破坏性动作砖红文字）：条件不满足时仍画出来但置灰，title 写原因 */
 function cancelButtonHtml(item) {
   const id = String(item.id);
   const block = cancelBlock(id);
   const here = S.cancel.busyId === id;
-  return '<button class="btn btn-line cx-btn" type="button" data-cancel="' + esc(id) + '"'
+  return '<button class="btn btn-text bad cx-btn" type="button" data-cancel="' + esc(id) + '"'
     + (block.off ? " disabled" : "") + (block.why ? ' title="' + esc(block.why) + '"' : "") + ">"
     + (here ? "正在取消…" : "取消报名") + "</button>";
 }

@@ -395,6 +395,10 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .aj-picked .btn-line:hover:not(:disabled) { background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px var(--on-board-3); color: var(--on-board); }
 /* 深色底的描边按钮覆盖了 .btn:disabled 的底色，禁用时单独压暗字色，免得和能点的一样 */
 .aj-picked .btn-line:disabled { color: var(--on-board-3); cursor: not-allowed; }
+/* 深色底计划栏里的破坏性文字按钮用 --red（决策 014）：浅底砖红在深色底上对比度不够 */
+.aj-picked .btn-text.bad { color: var(--red); }
+.aj-picked .btn-text.bad:hover:not(:disabled) { color: #ff7a6a; }
+.aj-picked .btn-text.bad:disabled { color: var(--on-board-3); }
 .aj-picked .aj-err { flex: 0 0 100%; color: var(--amber); font-size: 11px; }
 .result strong, .result span { display: block; }.result strong { font-size: 12px; }
 .result-action { display: inline-flex; align-items: center; height: 22px; margin-top: 4px; padding: 0 9px; border: 1px solid currentColor; border-radius: var(--r-xs); background: transparent; color: inherit; cursor: pointer; font-size: 11px; font-weight: 600; }
@@ -1187,6 +1191,11 @@ dialog.dlg[open]::backdrop { animation: dlg-backdrop-in var(--t-in) ease-out; }
 .ph-sec p.ph-warn, .help-tool-row p.ph-warn { margin-top: 10px; color: var(--warn); }
 .ph-sec p.ph-note { margin-top: 8px; }
 .ph-link { padding: 0; border: 0; background: transparent; color: var(--blue); font-size: 12px; text-decoration: underline; cursor: pointer; }
+/* 撤回同意属破坏性动作（决策 014 按钮主次）：保留句内链接形态，取色照 .btn-text.bad */
+#btn-terms-withdraw { color: var(--bad); }
+#btn-terms-withdraw:hover:not(:disabled) { color: #9a2a20; }
+#btn-terms-withdraw:active:not(:disabled) { color: #82231b; }
+#btn-terms-withdraw:disabled { color: var(--ink-3); }
 .loc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; padding: 7px 12px 7px 10px; border-radius: var(--r-md); background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--line); }
 .loc-i { flex: none; width: 18px; height: 18px; fill: var(--paper); stroke: var(--ink-3); stroke-width: 1.5; stroke-linejoin: round; }
 .loc-t { display: flex; flex-direction: column; flex: 1 1 248px; min-width: 0; line-height: 1.35; }
@@ -1332,8 +1341,8 @@ dialog.dlg[open]::backdrop { animation: dlg-backdrop-in var(--t-in) ease-out; }
 .draw-b .help-tools { padding: 0 1.375rem; border-top: 0; background: var(--paper); }
 .draw-b .ph-sec { padding-top: .75rem; padding-bottom: .75rem; border-bottom: 1px solid var(--line); }
 .draw-b .help-tool-row { padding: .75rem 0; }
-.draw-b > .help-status { padding: .75rem 1.375rem 1.125rem; line-height: 1.6; }
-.draw-b > .help-status[data-tone="info"] { color: var(--ink-2); }
+.draw-b > .help-status-wrap > .help-status { padding: .75rem 1.375rem 1.125rem; line-height: 1.6; }
+.draw-b > .help-status-wrap > .help-status[data-tone="info"] { color: var(--ink-2); }
 .set-g:focus { outline: 0; }
 /* 「高级功能」一项一行照原型 Main.dc.html:527-536 的 .adv-* 抄（rem 换成 px）：白纸卡片、标题行左边
    图标与名称加圆点状态句、右边只亮一只主按钮、最右展开箭头；进度条与说明句长在标题行下面；说明句与
@@ -1367,21 +1376,21 @@ dialog.dlg[open]::backdrop { animation: dlg-backdrop-in var(--t-in) ease-out; }
 .adv-x:hover { background: var(--paper-2); color: var(--ink); }
 .adv-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .adv-x[aria-expanded="true"] svg { transform: rotate(180deg); }
-.adv-bar { height: 6px; margin: -4px 16px 14px 68px; overflow: hidden; border-radius: var(--r-xs); background: #edf1f4; }
+.adv-bar { height: 6px; margin: -4px 16px 14px 64px; overflow: hidden; border-radius: var(--r-xs); background: #edf1f4; }
 .adv-bar[hidden] { display: none; }
 .adv-bar i { display: block; width: 0; height: 100%; background: var(--ink-2); transition: width .2s; }
 /* 小字要跟正文列对齐：写成 .adv-sec p.adv-n，否则被更具体的 .ph-sec p 抢走外边距，贴在卡片左缘 */
-.adv-sec p.adv-n { margin: -6px 16px 14px 68px; color: var(--ink-2); font-size: 12px; overflow-wrap: anywhere; }
-.adv-sec .note-inline-wrap:has(> p.adv-n:not([hidden])) { margin: -6px 16px 14px 68px; }
+.adv-sec p.adv-n { margin: -6px 16px 14px 64px; color: var(--ink-2); font-size: 12px; overflow-wrap: anywhere; }
+.adv-sec .note-inline-wrap:has(> p.adv-n:not([hidden])) { margin: -6px 16px 14px 64px; }
 .adv-sec .note-inline-wrap > p.adv-n { margin: 0; }
 .adv-n[hidden] { display: none; }
 /* 带上 .adv-sec 与 p 才压得过上面那条基础规则，否则深红与琥珀不生效 */
 .adv-sec p.adv-n.red { color: #8a2a20; }
 .adv-sec p.adv-n.green { color: var(--ok); }
 .adv-sec p.adv-n.amber { color: var(--warn); }
-.adv-sec p.adv-e { margin: -4px 16px 14px 68px; }
+.adv-sec p.adv-e { margin: -4px 16px 14px 64px; }
 .adv-sec p.adv-e[hidden] { display: none; }
-.adv-d { padding: 0 16px 16px 68px; }
+.adv-d { padding: 0 16px 16px 64px; }
 .adv-d[hidden] { display: none; }
 /* 登录组二步清单与程序组统一卡片行（D6，照原型 Main.dc.html 616-635） */
 .login-steps { border-top: 1px solid var(--line); }
@@ -1410,7 +1419,10 @@ dialog.dlg[open]::backdrop { animation: dlg-backdrop-in var(--t-in) ease-out; }
 .draw-b .help-tools.adv-sec .adv-h .btn { height: 30px; }
 .prog-d { padding: 0 16px 14px 64px; }
 .prog-d[hidden] { display: none; }
+/* 「程序」卡不带 .ph-sec，单独收紧段落间距避免默认 1em 底边距叠在底内边距上 */
+.prog-d > p { margin: 4px 0 0; }
 .prog-d > p:first-child { margin-top: 0; }
+.prog-d > p.ph-note { margin-top: 8px; }
 .up-at { margin-left: 6px; color: var(--ink-3); }
 .update-actions .update-flow { display: inline-flex; gap: 6px; }
 .update-actions .update-flow[hidden] { display: none; }
@@ -1461,6 +1473,7 @@ dialog.dlg[open]::backdrop { animation: dlg-backdrop-in var(--t-in) ease-out; }
 .dlg-relogin .dlg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 22px 12px; }
 .dlg-relogin .dlg-foot { flex: none; padding: 11px 22px; border-top: 1px solid var(--line); }
 .dlg-relogin .btn { height: 32px; padding: 0 14px; }
+.dlg-relogin .btn.btn-text { padding: 0 4px; }
 .dlg-relogin .dlg-p { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
 /* 错误条：正文最上一条，红底红字，不随步骤换位置 */
 .dlg-relogin .dlg-err { margin: 0 0 12px; padding: 7px 10px; border-radius: var(--r-sm); background: var(--bad-tint); color: #7e2119; font-size: 13px; line-height: 1.55; }
@@ -1674,6 +1687,8 @@ dialog.dlg[open]::backdrop { animation: dlg-backdrop-in var(--t-in) ease-out; }
 .rf.no { color: var(--bad); font-weight: 600; }
 .cx-until { color: var(--ink-2); font-size: 11px; line-height: 1.3; white-space: nowrap; }
 .btn.cx-btn { height: 24px; padding: 0 8px; border-radius: var(--r-sm); font-size: 12px; }
+/* 砖红文字小钮去掉底和描边后收紧左右留白，保留原高度 */
+.btn-text.btn-mini, .btn.btn-text.cx-btn { padding: 0 4px; }
 .rx { padding: 2px 12px 10px calc(12px + 26px + 14px + var(--time-w) + 14px); border-bottom: 1px solid var(--line); background: var(--paper); }
 .rx .ph-confirm { margin-top: 4px; }
 .cx-res { margin: 4px 0 0; padding: 7px 10px; border-radius: var(--r-md); font-size: 12px; }
@@ -1734,8 +1749,10 @@ dialog.dlg[open]::backdrop { animation: dlg-backdrop-in var(--t-in) ease-out; }
 .aj-feishu-tip { background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); }
 .aj-missing-tip { background: var(--warn-tint); box-shadow: inset 0 0 0 1px var(--line-warn); color: var(--warn); }
 .aj-feishu-tip .btn, .aj-missing-tip .btn { margin-left: auto; }
+/* 行内提示条在设置行内部底部留白不贴分割线，左右与行内边距 16px 对齐 */
+.help-tool-row .aj-missing-tip, .help-tool-row .aj-feishu-tip { margin: 0 16px 12px; }
 /* 设置行下的限制说明：只解释做不到什么，不重复开关状态；缩进对齐标题列 */
-.prog-notes { margin: 0 1.375rem 10px 3.375rem; padding: 0; list-style: none; color: var(--ink-2); font-size: 12px; line-height: 1.6; }
+.prog-notes { margin: 0 16px 10px 64px; padding: 0; list-style: none; color: var(--ink-2); font-size: 12px; line-height: 1.6; }
 .prog-notes li { margin: 2px 0; }
 .aj-drop-confirm { margin: 0 16px 12px; }
 .aj-drop-confirm h4 { margin: 0 0 4px; font-size: 14px; color: var(--ink); }

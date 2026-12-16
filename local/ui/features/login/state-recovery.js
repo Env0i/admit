@@ -24,8 +24,9 @@ export function step2Checklist(ocrRow, cred) {
   const c = cred || {};
   const rawPhase = ocrPhase(o);
   const phase = rawPhase === "missing" && c.ocr_ready ? "on" : rawPhase;
-  const ok = phase === "on";
-  const unreadable = !ok && !!(o.read_error || o.check_timed_out);
+  /* 异常态优先于缓存就绪态：读取出错或检查超时时即使缓存仍为 ready 也不能判成已就绪绿点 */
+  const unreadable = !!(o.read_error || o.check_timed_out);
+  const ok = phase === "on" && !unreadable;
   const warn = phase === "off" || phase === "outdated" || phase === "broken";
   const subMap = {
     on: "已启用（连续 3 次认错转手动）",

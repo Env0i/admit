@@ -203,9 +203,11 @@ const UPDATE_GUARD_MS = 800;
 function paintUpdateChrome(state, errText) {
   const sumRow = $("#update-summary-row");
   if (sumRow) {
+    /* available / confirm 圆点取绿色，与原型 Main.dc.html:1911 及同两态文字配色一致 */
     const tone = (state === "error" || state === "failed") ? "red"
-      : (state === "available" || state === "confirm" || state === "no_installer" || state === "preview") ? "amber"
-      : (state === "current" || state === "ready_to_install" || state === "ready_to_restart") ? "green"
+      : (state === "no_installer" || state === "preview") ? "amber"
+      : (state === "current" || state === "available" || state === "confirm"
+        || state === "ready_to_install" || state === "ready_to_restart") ? "green"
       : (state === "checking" || state === "downloading" || state === "downloading_delta"
         || state === "downloading_full" || state === "verifying" || state === "applying" || state === "launching") ? "blue"
       : "";

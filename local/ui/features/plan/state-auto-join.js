@@ -113,14 +113,34 @@ export function dismissAutoJoinBanner(noticeId) {
   if (aj.dismissedBanners.indexOf(id) < 0) aj.dismissedBanners.push(id);
 }
 
-export function autoJoinStatusText(aj) {
+/* 与条件清单同口径的缺项计数：只数 PREREQ_ITEMS 认得的缺项，全是认不得的缺项时按 1 步算 */
+function missingPrereqInfo(missing) {
+  const list = Array.isArray(missing) ? missing : [];
+  const known = PREREQ_ITEMS.filter((p) => list.indexOf(p.key) >= 0);
+  const count = known.length || (list.length ? 1 : 0);
+  return { list: list, known: known, count: count };
+}
+
+/* 异常态（缺前提条件）优先于开启态绿点：只写还差几步，不承诺「不会报」 */
+export function autoJoinStatusView(aj) {
   const cur = aj && typeof aj === "object" ? aj : {};
-  if (cur.demo || S.demo) return "演示模式不会自动加入";
+  const missing = missingPrereqInfo(cur.missing).count;
+  if (cur.demo || S.demo) return { tone: "grey", text: "演示模式不会自动加入", missing: missing };
   const cfg = normalizeAutoJoinSettings(cur.settings);
-  if (!cfg.enabled) return "没开";
+  if (!cfg.enabled) return { tone: "grey", text: "没开", missing: missing };
+  if (missing > 0) {
+    const text = missing === 1 ? "已开启 · 还差一步没做好" : "已开启 · 还差 " + missing + " 步没做好";
+    return { tone: "amber", text: text, missing: missing };
+  }
   const pickedLen = Array.isArray(cur.picked) ? cur.picked.length : 0;
-  if (pickedLen > 0) return "已开启 · 规则已选 " + pickedLen + " 场，到点自动报";
-  return "已开启 · 今天选中 " + (Number(cur.today) || 0) + " 场";
+  const text = pickedLen > 0
+    ? "已开启 · 规则已选 " + pickedLen + " 场，到点自动报"
+    : "已开启 · 今天选中 " + (Number(cur.today) || 0) + " 场";
+  return { tone: "green", text: text, missing: 0 };
+}
+
+export function autoJoinStatusText(aj) {
+  return autoJoinStatusView(aj).text;
 }
 
 export function autoJoinTypeChoices(items, selectedTypes) {
@@ -136,14 +156,13 @@ export function autoJoinPrereqRows(missing) {
 }
 
 export function autoJoinPrereqBanner(missing) {
-  const list = Array.isArray(missing) ? missing : [];
-  if (!list.length) return null;
+  const info = missingPrereqInfo(missing);
+  if (!info.count) return null;
   /* 和清单同一份：只数认得的缺项、按清单顺序取第一项；全是认不得的才退回通用一句 */
-  const known = PREREQ_ITEMS.filter((p) => list.indexOf(p.key) >= 0);
-  const first = known[0] || {
-    key: String(list[0]), missingText: "前提条件还没完成。", actionLabel: "去处理",
+  const first = info.known[0] || {
+    key: String(info.list[0]), missingText: "前提条件还没完成。", actionLabel: "去处理",
   };
-  const head = known.length > 1 ? "还差 " + known.length + " 步，先做这一步：" : "还差一步：";
+  const head = info.count > 1 ? "还差 " + info.count + " 步，先做这一步：" : "还差一步：";
   return { key: first.key, text: head + first.missingText, actionLabel: first.actionLabel };
 }
 

@@ -1,7 +1,7 @@
 import { $ } from "../../shared/dom.js";
 import { S } from "./state-store.js";
 /* 设置里的「自动加入」组与首次开启确认框（纯 DOM 呈现，不发请求）。 */
-import { autoJoinConfirmTypesText, autoJoinPrereqBanner, autoJoinPrereqRows, autoJoinStatusText, autoJoinTypeChoices, normalizeAutoJoinSettings } from "../plan/state-auto-join.js";
+import { autoJoinConfirmTypesText, autoJoinPrereqBanner, autoJoinPrereqRows, autoJoinStatusView, autoJoinTypeChoices, normalizeAutoJoinSettings } from "../plan/state-auto-join.js";
 import { scoreGaps } from "../score/state.js";
 
 function sameTypeSet(a, b) {
@@ -103,9 +103,10 @@ export function paintAutoJoinSettings() {
   }
   const statusEl = $("#aj-status");
   if (statusEl) {
-    statusEl.className = cfg.enabled && !isDemo ? "adv-s green" : "adv-s grey";
+    const status = autoJoinStatusView(aj);
+    statusEl.className = "adv-s " + status.tone;
     const txtEl = $("#aj-status-text");
-    if (txtEl) txtEl.textContent = autoJoinStatusText(aj);
+    if (txtEl) txtEl.textContent = status.text;
   }
   paintAutoJoinTypes(cfg);
   paintAutoJoinGapAction(cfg, isDemo);

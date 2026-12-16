@@ -19,8 +19,9 @@ export function ruleTagHtml(item) {
   const row = rulePickedRow(item);
   if (!row) return "";
   const enter = String(row.enter_text || "");
+  /* 决策 014 按钮主次：破坏性动作「撤掉」用砖红文字按钮 */
   return '<span class="aj-tag">规则已选' + (enter ? " · " + esc(enter) + " 进计划" : "") + "</span>"
-    + '<button class="btn btn-line btn-mini aj-unpick" type="button" data-act="aj-unpick"'
+    + '<button class="btn btn-text bad btn-mini aj-unpick" type="button" data-act="aj-unpick"'
     + ' data-id="' + esc(String(row.id)) + '">撤掉</button>';
 }
 
@@ -114,7 +115,7 @@ export function paintPickedBlock() {
       return '<li><span class="aj-name">' + esc(String(row.name || row.id)) + "</span>"
         + '<span class="aj-when">' + esc(when) + enter + "</span>"
         + '<span class="aj-tag">规则已选 · ' + esc(String(row.type || "其他")) + "</span>"
-        + '<button class="btn btn-line btn-mini" type="button" data-act="aj-unpick"'
+        + '<button class="btn btn-text bad btn-mini" type="button" data-act="aj-unpick"'
         + ' data-id="' + esc(String(row.id)) + '">撤掉</button>'
         + (row.last_error ? '<small class="aj-err">' + esc(String(row.last_error)) + "</small>" : "")
         + "</li>";

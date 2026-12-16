@@ -5,7 +5,7 @@
 <title>按规则自动加入</title>
 <!-- 静态画板：决策 019（按规则自动加入）的原型，假数据。取值照 Polish 画板的档；计划栏草稿照 Main 的票据清单。 -->
 <style>
-:root{--hall:#e8ecef;--paper:#fff;--paper-2:#f4f6f8;--ink:#1a1f24;--ink-2:#4e5964;--ink-3:#616c76;--line:#dde3e8;--line-2:#c5cdd4;--blue:#1e5a8c;--blue-tint:#e3edf6;--board:#121513;--board-2:#1b201c;--board-line:#2c332e;--board-line-2:#4b544d;--on-board:#ecefea;--on-board-2:#a7afa9;--amber:#ffb020;--ok:#146c43;--ok-tint:#e1f3e9;--warn:#8f5600;--warn-tint:#fff0d4;--line-warn:#e9c98a;
+:root{--hall:#e8ecef;--paper:#fff;--paper-2:#f4f6f8;--ink:#1a1f24;--ink-2:#4e5964;--ink-3:#616c76;--line:#dde3e8;--line-2:#c5cdd4;--blue:#1e5a8c;--blue-tint:#e3edf6;--board:#121513;--board-2:#1b201c;--board-line:#2c332e;--board-line-2:#4b544d;--on-board:#ecefea;--on-board-2:#a7afa9;--amber:#ffb020;--red:#ff5b48;--ok:#146c43;--ok-tint:#e1f3e9;--bad:#b63227;--warn:#8f5600;--warn-tint:#fff0d4;--line-warn:#e9c98a;
 --font-ui:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;--font-num:Bahnschrift,"DIN Alternate","Segoe UI",var(--font-ui);--dots:radial-gradient(circle at 1.5px 1.5px,rgba(255,255,255,.045) 1px,transparent 1.4px) 0 0/6px 6px}
 *{box-sizing:border-box}
 body{margin:0;width:1280px;height:1950px;background:var(--hall);color:var(--ink);font:13px/1.5 var(--font-ui);-webkit-font-smoothing:antialiased}
@@ -24,7 +24,7 @@ body{margin:0;width:1280px;height:1950px;background:var(--hall);color:var(--ink)
 .hd{display:flex;align-items:center;gap:12px;padding:14px 16px}
 .ic{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:8px;background:var(--paper-2);box-shadow:inset 0 0 0 1px var(--line)}
 .ic svg{width:18px;height:18px;fill:none;stroke:var(--ink-2);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.tt{flex:1;min-width:0}.tt b{display:block;font-size:14px}.st{display:flex;align-items:center;gap:6px;color:var(--ok);font-size:12px}.st i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.tt{flex:1;min-width:0}.tt b{display:block;font-size:14px}.st{display:flex;align-items:center;gap:6px;color:var(--ok);font-size:12px}.st i{width:7px;height:7px;border-radius:50%;background:currentColor}.st.warn{color:var(--warn)}.st.warn i{background:#e0a100}
 .sw{position:relative;flex:none;width:40px;height:22px;border-radius:999px;background:var(--ok)}.sw::after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .sw.off{background:var(--line-2)}.sw.off::after{right:auto;left:3px}
 .sec{padding:12px 16px;border-top:1px solid var(--line)}
@@ -44,7 +44,7 @@ body{margin:0;width:1280px;height:1950px;background:var(--hall);color:var(--ink)
 .miss{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--warn-tint);box-shadow:inset 0 0 0 1px var(--line-warn);color:var(--warn);font-size:12px}
 .miss b{color:#5e3a00}.miss .btn{margin-left:auto}
 .btn{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 12px;border:0;border-radius:8px;font:600 12px var(--font-ui);white-space:nowrap}
-.btn-line{background:var(--paper);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink)}.btn-solid{background:var(--ink);color:#fff}.btn-text{background:none;box-shadow:none;color:var(--ink-2)}
+.btn-line{background:var(--paper);box-shadow:inset 0 0 0 1px var(--line-2);color:var(--ink)}.btn-solid{background:var(--ink);color:#fff}.btn-stop{background:var(--bad);color:#fff}.btn-text{background:none;box-shadow:none;color:var(--ink-2)}
 /* 对话框 */
 .scrim{padding:26px 0;border-radius:12px;background:rgba(17,29,38,.38)}
 .dlg{width:372px;margin:0 auto;border-radius:14px;overflow:hidden;background:var(--paper);box-shadow:0 24px 64px rgba(17,29,38,.24)}
@@ -65,6 +65,7 @@ body{margin:0;width:1280px;height:1950px;background:var(--hall);color:var(--ink)
 .tk div{flex:1;min-width:0}.tk b{display:block;font-size:13px}.tk small{display:block;color:var(--on-board-2);font-size:11px}
 .rtag{display:inline-block;margin-top:4px;height:18px;padding:0 6px;border-radius:4px;background:rgba(255,176,32,.13);color:var(--amber);font-size:11px;font-weight:700;line-height:18px}
 .undo{flex:none;height:24px;padding:0 8px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--board-line-2);color:var(--on-board);font-size:11px;line-height:24px}
+.undo.bad{padding:0 4px;box-shadow:none;color:var(--red)}
 .log{margin-top:14px;padding:8px 10px;border-radius:8px;background:var(--paper);box-shadow:0 0 0 1px var(--line);font:11px/1.6 Consolas,monospace;color:var(--ink-2)}
 .log i{display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:var(--ok)}
 .note{margin:10px 0 0;color:var(--ink-3);font-size:11px}
@@ -85,6 +86,7 @@ body{margin:0;width:1280px;height:1950px;background:var(--hall);color:var(--ink)
 .l2>*,.l4>.mini,.ptag{white-space:nowrap;flex:none}.l2 .tx{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .mini{height:22px;padding:0 8px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line-2);background:var(--paper);color:var(--ink);font-size:11px;font-weight:600;line-height:22px}
 .mini.blue{color:var(--blue);box-shadow:inset 0 0 0 1px rgba(30,90,140,.45)}
+.mini.bad{padding:0 4px;background:none;box-shadow:none;color:var(--bad)}
 .l4{display:flex;align-items:center;gap:8px;margin-top:7px;padding:5px 8px;border-radius:6px;background:var(--warn-tint);color:var(--warn);font-size:12px}.l4 .mini{margin-left:auto}
 .lc.dim .l1 b{color:var(--ink-2)}
 .wait{margin-top:12px;padding-top:10px;border-top:1px solid var(--board-line)}
@@ -127,7 +129,7 @@ body{margin:0;width:1280px;height:1950px;background:var(--hall);color:var(--ink)
 <div class="db">
 <p class="gl">自动加入<small>按你的规则选中新出现的活动，到点自动报名</small></p>
 <div class="card">
-<div class="hd"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg></span><div class="tt"><b>按规则自动加入</b><span class="st"><i></i>已开启 · 规则已选 1 场，到点自动报</span></div><span class="sw"></span></div>
+<div class="hd"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/></svg></span><div class="tt"><b>按规则自动加入</b><span class="st warn"><i></i>已开启 · 还差一步没做好</span></div><span class="sw"></span></div>
 <div class="sec"><p class="lab">要哪些活动类型</p><div class="chips"><span class="tchip on">思想成长</span><span class="tchip on">实践学习</span><span class="tchip">就业创业</span><span class="tchip">宿舍文化</span><span class="tchip">其他</span></div></div>
 <div class="sec">
 <div class="opt"><span class="ck">✓</span>跳过“报后不可退”的活动</div>
@@ -171,7 +173,7 @@ body{margin:0;width:1280px;height:1950px;background:var(--hall);color:var(--ink)
 <div class="toast"><span class="app"><i></i>校园活动预报名工具</span><b>已按规则选中 1 场</b><p>「青年创新创业实训沙龙」11-08 14:00 开放，开放前 10 分钟自动放进报名计划。不想报就点撤掉。</p><div class="acts"><span>撤掉</span><span>查看</span></div></div>
 <p class="note">配了飞书机器人时同一条也发到飞书；开了手机访问时手机页顶部也有这一条。只提醒的那种写「发现符合规则的「X」……没有自动加入」，按钮是「加入计划」「知道了」。选中的和你勾的撞时间时，窗口里的横幅正文多一句「和你勾的「Y」撞时间，不选的话按规则报它」；系统通知、飞书、手机页不知道你勾了什么，不加。</p>
 <p class="cap" style="margin-top:22px">④ 关掉开关时，还有规则已选的</p>
-<div class="sdlg"><div class="dlb"><h4>关掉自动加入？</h4>还有 1 场规则已选的活动没进计划，关掉后不会再自动报它。</div><div class="dlf"><span class="btn btn-line">先不关</span><span class="btn btn-solid">关掉</span></div></div>
+<div class="sdlg"><div class="dlb"><h4>关掉自动加入？</h4>还有 1 场规则已选的活动没进计划，关掉后不会再自动报它。</div><div class="dlf"><span class="btn btn-line">先不关</span><span class="btn btn-stop">关掉</span></div></div>
 </div>
 
 <div class="row2">
@@ -180,7 +182,7 @@ body{margin:0;width:1280px;height:1950px;background:var(--hall);color:var(--ink)
 <div class="list">
 <div class="lr"><div class="lt">14:00<small>11-08</small></div><div class="lc picked">
 <div class="l1"><span class="box"></span><b>青年创新创业实训沙龙</b><span class="rw">2 分 · 工资 20</span></div>
-<div class="l2"><span class="ty">就业创业</span><span class="pt">预报名</span><span class="tx">报后可退 · 11-08 18:00 截止</span><span class="ptag">规则已选 · 13:50 进计划</span><span class="mini">撤掉</span></div>
+<div class="l2"><span class="ty">就业创业</span><span class="pt">预报名</span><span class="tx">报后可退 · 11-08 18:00 截止</span><span class="ptag">规则已选 · 13:50 进计划</span><span class="mini bad">撤掉</span></div>
 </div></div>
 <div class="lr"><div class="lt">16:00<small>11-08</small></div><div class="lc">
 <div class="l1"><span class="box"></span><b>简历门诊：一对一改简历</b><span class="rw">1 分 · 工资 10</span></div>
@@ -203,7 +205,7 @@ body{margin:0;width:1280px;height:1950px;background:var(--hall);color:var(--ink)
 <p class="draftnote">已选 2 场 · 1 场立即报名，1 场预报名等开放（你的草稿，照常勾选和开始）</p>
 <div class="wait">
 <div class="bh"><b>规则已选 1 场 · 到点自动报</b><span>开放前 10 分钟进计划</span></div>
-<div class="tk"><div><b>青年创新创业实训沙龙</b><small>11-08 14:00 开放 · 13:50 进计划</small><span class="rtag">规则已选 · 就业创业</span></div><span class="undo">撤掉</span></div>
+<div class="tk"><div><b>青年创新创业实训沙龙</b><small>11-08 14:00 开放 · 13:50 进计划</small><span class="rtag">规则已选 · 就业创业</span></div><span class="undo bad">撤掉</span></div>
 </div>
 </div>
 <p class="note">计划在跑时，这一块放在计划栏场次列表的下面，写法不变。进计划前撤掉的记进「这次不要」，以后不再选它。</p>
@@ -212,7 +214,7 @@ body{margin:0;width:1280px;height:1950px;background:var(--hall);color:var(--ink)
 <p class="cap">⑦ 开放前 10 分钟：放进报名计划</p>
 <div class="board" style="margin-top:0">
 <div class="bh"><b>11-08 14:00:00</b><span>预报名 1 场</span></div>
-<div class="tk"><div><b>青年创新创业实训沙龙</b><small>举办 11-10 09:00–11:30</small><span class="rtag">规则加入 · 就业创业</span></div><span class="undo">撤掉这场</span></div>
+<div class="tk"><div><b>青年创新创业实训沙龙</b><small>举办 11-10 09:00–11:30</small><span class="rtag">规则加入 · 就业创业</span></div><span class="undo bad">撤掉这场</span></div>
 </div>
 <div class="log"><p><i></i>13:50:00「青年创新创业实训沙龙」已放进报名计划</p></div>
 <p class="note">有计划在跑就追加，没有就单开一份。登录失效也照样放进去，随即自动登录（见 ⑩）；重试、修改计划、重启时的规则照旧。</p>
@@ -224,7 +226,7 @@ body{margin:0;width:1280px;height:1950px;background:var(--hall);color:var(--ink)
 <p class="cap">⑧ 计划在跑、你还勾着几场时：一次加进去</p>
 <div class="board" style="margin-top:0">
 <div class="bh"><b>报名计划 · 运行中</b><span>1 场 · 14:00 开放</span></div>
-<div class="tk"><div><b>青年创新创业实训沙龙</b><small>11-08 14:00 开放 · 举办 11-10 09:00–11:30</small><span class="rtag">规则加入 · 就业创业</span></div><span class="undo">撤掉这场</span></div>
+<div class="tk"><div><b>青年创新创业实训沙龙</b><small>11-08 14:00 开放 · 举办 11-10 09:00–11:30</small><span class="rtag">规则加入 · 就业创业</span></div><span class="undo bad">撤掉这场</span></div>
 <div class="dsec">
 <p class="dtitle">你勾的 3 场 · 还没进计划<span>草稿</span></p>
 <div class="bh"><b>11-08 15:00</b><span>预报名 1 场</span></div>
@@ -241,9 +243,9 @@ body{margin:0;width:1280px;height:1950px;background:var(--hall);color:var(--ink)
 <p class="cap">⑨ 点了以后：加进 2 场，1 场没加</p>
 <div class="board" style="margin-top:0">
 <div class="bh"><b>报名计划 · 运行中</b><span>3 场</span></div>
-<div class="tk"><div><b>青年创新创业实训沙龙</b><small>11-08 14:00 开放</small><span class="rtag">规则加入 · 就业创业</span></div><span class="undo">撤掉这场</span></div>
-<div class="tk"><div><b>红色观影分享会</b><small>11-08 15:00 开放</small></div><span class="undo">撤掉这场</span></div>
-<div class="tk"><div><b>宿舍文化节志愿者</b><small>11-09 09:00 开放</small></div><span class="undo">撤掉这场</span></div>
+<div class="tk"><div><b>青年创新创业实训沙龙</b><small>11-08 14:00 开放</small><span class="rtag">规则加入 · 就业创业</span></div><span class="undo bad">撤掉这场</span></div>
+<div class="tk"><div><b>红色观影分享会</b><small>11-08 15:00 开放</small></div><span class="undo bad">撤掉这场</span></div>
+<div class="tk"><div><b>宿舍文化节志愿者</b><small>11-09 09:00 开放</small></div><span class="undo bad">撤掉这场</span></div>
 <div class="dsec">
 <p class="dtitle">你勾的 1 场 · 没加进去<span>草稿</span></p>
 <div class="bh"><b>11-09 09:00</b><span>预报名 1 场</span></div>

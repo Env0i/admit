@@ -193,6 +193,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .b-amber { background: var(--amber); color: #1d1505; }
 /* 深色底主钮按下：再深一级并带一点内阴影（照 Polish 画板深色面板主钮的按下列） */
 .b-amber:active:not(:disabled) { background: #eea213; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .25); }
+/* 浅色弹层主按钮用墨色实心（决策 014 第 14 条：琥珀只在深色底当按钮） */
+.b-solid { background: var(--ink); color: #fff; }
+.b-solid:active:not(:disabled) { background: #0d1013; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35); }
 .b-ghost { background: transparent; color: var(--on); box-shadow: inset 0 0 0 1px #4b544d; }
 .b-ghost:active:not(:disabled) { background: rgba(255, 255, 255, .12); }
 .b-line { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-2); }

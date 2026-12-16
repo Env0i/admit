@@ -9619,7 +9619,8 @@ out.push({ closedCount, openCount: scrolled });
         """styles.css 中设置抽屉的 help-status 必须有非零左右内边距与 info 色调。"""
         import re as _re
         css = (LOCAL / "ui" / "styles.css").read_text(encoding="utf-8")
-        m = _re.search(r"\.draw-b\s*>\s*\.help-status\s*\{([^}]+)\}", css)
+        # 依据 D9：#help-status 被 .help-status-wrap 包裹后，直子选择器更新为经包装层命中
+        m = _re.search(r"\.draw-b\s*>\s*\.help-status-wrap\s*>\s*\.help-status\s*\{([^}]+)\}", css)
         self.assertIsNotNone(m, "必须为设置抽屉里的 .help-status 单配对齐规则")
         pad_m = _re.search(r"padding\s*:\s*([^;]+);", m.group(1))
         self.assertIsNotNone(pad_m, "抽屉提示位必须声明 padding")
@@ -9629,7 +9630,8 @@ out.push({ closedCount, openCount: scrolled });
         for side in horiz:
             num = _re.match(r"^([0-9.]+)", side)
             self.assertTrue(num and float(num.group(1)) > 0, f"左右内边距不能为 0：{side}")
-        self.assertRegex(css, r"\.draw-b\s*>\s*\.help-status\[data-tone=\"info\"\]\s*\{[^}]*color\s*:\s*var\(--ink-2\)")
+        # 依据 D9：同步 .help-status[data-tone="info"] 的包装层直子选择器
+        self.assertRegex(css, r"\.draw-b\s*>\s*\.help-status-wrap\s*>\s*\.help-status\[data-tone=\"info\"\]\s*\{[^}]*color\s*:\s*var\(--ink-2\)")
 
 # ==================== 源自 test_ui_contract_update.py ====================
 """界面契约：手动更新、更新看板与首次使用弹层。"""
@@ -11589,6 +11591,139 @@ out.push({ opened1, closedBySettings, closedSettingsBySched, closedByScore,
         self.assertTrue(r["closedScoreBySched"])
         self.assertTrue(r["openFromCard"])
         self.assertTrue(r["stillSelected"])
+
+
+class SettingsStatusAndButtonsContractTests(unittest.TestCase):
+    """D1–D16 回归：异常状态点优先于开启态、行内提示与缩进对齐、按钮主次与顺序统一。"""
+
+    def test_autostart_row_view_priority_and_rewrite_copy(self):
+        """D1：moved 优先于 enabled 判黄，rewrite 有 UI_SPEC 文案且保持绿点，ok 正常绿点。"""
+        res = run_js(r"""
+out.push({
+  moved: autostartRowView({ enabled: true, status: "moved", mode: "installed", feishu: true }),
+  rewrite: autostartRowView({ enabled: true, status: "rewrite", mode: "installed", feishu: true }),
+  ok: autostartRowView({ enabled: true, status: "ok", mode: "installed", feishu: true }),
+});
+""")
+        r = res[0]
+        self.assertEqual(r["moved"]["tone"], "amber")
+        self.assertEqual(r["moved"]["text"], "启动项指向的程序不在了")
+        self.assertEqual(r["rewrite"]["tone"], "green")
+        self.assertEqual(r["rewrite"]["text"], "已开启 · 启动项指错了，下次启动会自己改回来")
+        self.assertEqual(r["ok"]["tone"], "green")
+        self.assertEqual(r["ok"]["text"], "已开启 · 下次登录时在后台启动")
+
+    def test_auto_join_status_amber_when_missing_prereqs(self):
+        """D2：自动加入开启且缺前提时 #aj-status 为黄点与步数，无缺项时恢复绿点与原文案。"""
+        res = run_js(r"""
+S.demo = false;
+S.autoJoin = {
+  demo: false, settings: { enabled: true, types: ["思想成长"] },
+  missing: ["credentials", "ocr"], picked: [{ id: "p1", name: "测试" }], today: 1,
+};
+paintAutoJoinSettings();
+const twoMiss = { cls: $("#aj-status").className, text: $("#aj-status-text").textContent };
+S.autoJoin.missing = ["ocr"];
+paintAutoJoinSettings();
+const oneMiss = { cls: $("#aj-status").className, text: $("#aj-status-text").textContent };
+S.autoJoin.missing = [];
+paintAutoJoinSettings();
+const ready = { cls: $("#aj-status").className, text: $("#aj-status-text").textContent };
+out.push({ twoMiss, oneMiss, ready });
+""")
+        r = res[0]
+        self.assertEqual(r["twoMiss"]["cls"], "adv-s amber")
+        self.assertEqual(r["twoMiss"]["text"], "已开启 · 还差 2 步没做好")
+        self.assertEqual(r["oneMiss"]["cls"], "adv-s amber")
+        self.assertEqual(r["oneMiss"]["text"], "已开启 · 还差一步没做好")
+        self.assertEqual(r["ready"]["cls"], "adv-s green")
+        self.assertEqual(r["ready"]["text"], "已开启 · 规则已选 1 场，到点自动报")
+
+    def test_settings_button_classes_and_confirm_order(self):
+        """D5：自动启动修复钮、关掉确认钮类名与登录表单、更新确认两组按钮左次右主。"""
+        html = (LOCAL / "ui" / "index.html").read_text(encoding="utf-8")
+        css = (LOCAL / "ui" / "styles.css").read_text(encoding="utf-8")
+        self.assertIn('class="btn btn-solid" id="btn-autostart-fix"', html)
+        self.assertIn('class="btn btn-stop" id="btn-aj-drop-confirm"', html)
+        self.assertLess(html.index('id="btn-credentials-cancel"'), html.index('id="btn-credentials-save"'))
+        flow_start = html.index('id="update-flow"')
+        flow_end = html.index("</span>", flow_start)
+        flow = html[flow_start:flow_end]
+        self.assertLess(flow.index('id="btn-update-cancel"'), flow.index('id="btn-update-confirm"'))
+        self.assertIn('class="ph-link" id="btn-terms-withdraw"', html)
+        self.assertIn("#btn-terms-withdraw { color: var(--bad); }", css)
+
+    def test_drawer_help_status_update_tone_and_step2_unreadable(self):
+        """D9–D11：抽屉底部 info 提示、检查更新 available/confirm 绿点、登录第 2 步出错不判就绪。"""
+        css = (LOCAL / "ui" / "styles.css").read_text(encoding="utf-8")
+        self.assertIn('.draw-b > .help-status-wrap > .help-status[data-tone="info"]', css)
+        res = run_js(r"""
+paintUpdateChrome("available", "");
+const availCls = $("#update-summary-row").className;
+paintUpdateChrome("confirm", "");
+const confirmCls = $("#update-summary-row").className;
+const readErr = step2Checklist({ ready: true, read_error: true }, { ocr_ready: true });
+const timedOut = step2Checklist({ ready: true, check_timed_out: true }, { ocr_ready: true });
+out.push({ availCls, confirmCls, readErrOk: readErr.ok, timedOutOk: timedOut.ok });
+""")
+        r = res[0]
+        self.assertEqual(r["availCls"], "adv-s green")
+        self.assertEqual(r["confirmCls"], "adv-s green")
+        self.assertFalse(r["readErrOk"])
+        self.assertFalse(r["timedOutOk"])
+
+    def test_auto_join_banners_and_destructive_card_buttons(self):
+        """D12–D13：自动加入三种横幅按钮主次顺序，以及卡片/计划栏撤掉与取消报名砖红文字钮。"""
+        res = run_js(r"""
+setBusinessNow(Date.UTC(2026, 11, 16, 4, 0, 0));
+S.online = true; S.terms = { accepted: true, version: "r9", acceptedVersion: "r9" };
+S.runtime = { error: "" }; S.login = { view: { state: "ok" } };
+S.sleepGap = 0; S.secondOpen = false; S.unfinishedPlan = null; S.migration = null; S.demo = true;
+const pickBanner = (notice) => {
+  S.autoJoin = { notices: [notice], dismissedBanners: [], picked: [] };
+  paintBanners();
+  return $("#banners").innerHTML;
+};
+const notifyHtml = pickBanner({ id: "n1", kind: "notify", activity_id: "a1", text: "活动A" });
+const loginHtml = pickBanner({ id: "n2", kind: "login_needed", activity_id: "a1", text: "请登录" });
+const pickedHtml = pickBanner({ id: "n3", kind: "picked", activity_id: "a1", name: "活动A", open_text: "14:00" });
+S.autoJoin = { picked: [{ id: "a1", name: "活动A", open_text: "14:00", enter_text: "13:50", type: "思想成长" }] };
+const tagHtml = ruleTagHtml({ id: "a1", name: "活动A" });
+paintPickedBlock();
+const pickedBlockHtml = $("#aj-picked").innerHTML;
+const signedItem = { id: "s1", name: "已报活动", signed: true, cancel_allowed: true,
+  sign_start: "2026-12-16 10:00:00", sign_end: "2026-12-16 18:00:00",
+  act_start: "2026-12-17 10:00:00", act_end: "2026-12-17 12:00:00" };
+S.byId = new Map([["s1", signedItem]]);
+const cancelCardHtml = buildCardHtml(signedItem);
+out.push({ notifyHtml, loginHtml, pickedHtml, tagHtml, pickedBlockHtml, cancelCardHtml });
+""")
+        r = res[0]
+        self.assertLess(r["notifyHtml"].index("知道了"), r["notifyHtml"].index("加入计划"))
+        self.assertIn('class="btn btn-ghost" type="button" data-act="aj-dismiss"', r["notifyHtml"])
+        self.assertIn('class="btn btn-solid" type="button" data-act="aj-join"', r["notifyHtml"])
+        self.assertLess(r["loginHtml"].index("知道了"), r["loginHtml"].index("去登录"))
+        self.assertIn('class="btn btn-solid" type="button" data-act="login"', r["loginHtml"])
+        self.assertLess(r["pickedHtml"].index("撤掉"), r["pickedHtml"].index("查看"))
+        self.assertIn('class="btn btn-text bad" type="button" data-act="aj-unpick"', r["pickedHtml"])
+        self.assertIn('class="btn btn-text bad btn-mini aj-unpick"', r["tagHtml"])
+        self.assertIn('class="btn btn-text bad btn-mini" type="button" data-act="aj-unpick"', r["pickedBlockHtml"])
+        self.assertIn('class="btn btn-text bad cx-btn"', r["cancelCardHtml"])
+
+    def test_dialogs_mobile_sheet_buttons_and_prog_paragraph_spacing(self):
+        """D14–D16：对话框与状态弹窗按钮类名、手机白底弹层墨色实心钮、程序卡段落间距。"""
+        html = (LOCAL / "ui" / "index.html").read_text(encoding="utf-8")
+        css = (LOCAL / "ui" / "styles.css").read_text(encoding="utf-8")
+        m_html = (LOCAL / "ui" / "m" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('class="btn btn-text" id="btn-tu-full"', html)
+        self.assertIn('class="btn btn-text" id="btn-rl-browser"', html)
+        self.assertIn('class="btn btn-text" id="btn-phone-manage"', html)
+        self.assertIn('class="btn btn-line" id="btn-desc-close"', html)
+        for bid in ("btn-review-start", "btn-relogin-auto", "btn-relogin", "btn-relogin-submit"):
+            self.assertIn('id="%s" class="b b-solid"' % bid, m_html)
+        for bid in ("btn-pair", "btn-start", "btn-reselect"):
+            self.assertIn('id="%s" class="b b-amber' % bid, m_html)
+        self.assertIn(".prog-d > p {", css)
 
 
 if __name__ == "__main__":

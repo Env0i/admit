@@ -195,7 +195,7 @@ body{margin:0}
 .rf{color:var(--ink-2)}.rf.no{color:var(--bad);font-weight:600}
 .rw{gap:0;border-radius:4px;background:var(--paper-2);box-shadow:inset 0 0 0 1px var(--line)}.rw .rw-c{background:none;box-shadow:none;min-width:0;padding:0 .4375rem}.rw .rw-c.wg{position:relative}.rw .rw-c.wg::before{content:"";position:absolute;left:0;top:.3125rem;bottom:.3125rem;width:1px;background:var(--line-2)}.rw:has(.rw-p){background:none;box-shadow:none}.card-4l.sel .rw{background:#fff}
 .cx-until{color:var(--ink-2);font-size:.6875rem;line-height:1.3;white-space:nowrap}
-.cx-btn{height:1.5rem;padding:0 .5rem;border-radius:6px;font-size:.75rem}
+.cx-btn{height:1.5rem;padding:0 .5rem;border-radius:6px;font-size:.75rem}.btn-text.cx-btn{padding:0 4px}
 .add-btn{color:var(--blue);border-color:color-mix(in srgb,var(--blue) 45%,var(--line))}
 .rx{padding:.125rem .75rem .625rem;border-bottom:1px solid var(--line);background:var(--paper)}
 .rx .ph-confirm{margin-top:.25rem}
@@ -435,7 +435,7 @@ body{margin:0}
 .up-v span{color:var(--ink-2);font-size:.75rem}
 .set p.up-ok{color:var(--ok)}.set p.up-warn{color:var(--warn)}.set p.up-bad{color:var(--bad)}
 .up-at{margin-left:.5rem;color:var(--ink-3)}
-.ph-link{padding:0;border:0;background:transparent;color:var(--blue);font-size:.75rem;text-decoration:underline}
+.ph-link{padding:0;border:0;background:transparent;color:var(--blue);font-size:.75rem;text-decoration:underline}.ph-link.bad{color:var(--bad)}
 .ph-demo-sel{display:flex;align-items:center;gap:.5rem;margin-top:.5rem;color:var(--blue);font-size:.75rem}
 .set .ph-demo-sel select{height:1.625rem;padding:0 .25rem;font-size:.75rem;font-weight:400}
 .imp-pick{display:flex;align-items:center;gap:.5rem}
@@ -624,10 +624,10 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
 .adv-s{display:flex;align-items:center;gap:.375rem;color:var(--ink-2);font-size:.75rem}.adv-s i{width:7px;height:7px;flex:none;border-radius:50%;background:#9aa3ab}
 .adv-s.blue i{background:var(--ink-2)}.adv-s.green{color:var(--ok)}.adv-s.green i{background:#1f9d5c}.adv-s.amber{color:var(--warn)}.adv-s.amber i{background:#e0a100}.adv-s.red{color:var(--bad)}.adv-s.red i{background:#c0392b}.adv-s.blink i{animation:pulse 1.4s ease-in-out infinite}.adv-s.dotamber i{background:#e0a100}
 .adv-x{width:1.75rem;height:1.75rem;flex:none;border:0;border-radius:6px;background:transparent;color:var(--ink-2);display:inline-flex;align-items:center;justify-content:center}.adv-x svg{width:.875rem;height:.875rem;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.adv-x:hover{background:var(--paper-2)}
-.adv-bar{height:6px;margin:-.25rem 1rem .875rem 4.25rem;border-radius:3px;background:#edf1f4;overflow:hidden}.adv-bar i{display:block;height:100%;border-radius:3px;background:var(--ink-2)}
-.set p.adv-n{margin:-.375rem 1rem .875rem 4.25rem;color:var(--ink-2)}.set p.adv-n.red{color:#8a2a20}.set p.adv-n.green{color:var(--ok)}.set p.adv-n.amber{color:var(--warn)}
-.set p.adv-e{margin:-.25rem 1rem .875rem 4.25rem}
-.adv-d{padding:0 1rem 1rem 4.25rem}.adv-d>p:first-child{margin-top:0}
+.adv-bar{height:6px;margin:-.25rem 1rem .875rem 4rem;border-radius:3px;background:#edf1f4;overflow:hidden}.adv-bar i{display:block;height:100%;border-radius:3px;background:var(--ink-2)}
+.set p.adv-n{margin:-.375rem 1rem .875rem 4rem;color:var(--ink-2)}.set p.adv-n.red{color:#8a2a20}.set p.adv-n.green{color:var(--ok)}.set p.adv-n.amber{color:var(--warn)}
+.set p.adv-e{margin:-.25rem 1rem .875rem 4rem}
+.adv-d{padding:0 1rem 1rem 4rem}.adv-d>p:first-child{margin-top:0}
 .login-steps{border-top:1px solid var(--line)}
 .lstep{padding:.75rem 1rem;border-bottom:1px solid var(--line)}
 .lstep:last-of-type{border-bottom:0}
@@ -680,7 +680,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
         <div class="sc-h"><div class="sc-top"><span class="sc-chip {{pc.tone}}"><i></i>{{pc.chip}}</span><span class="sc-cap">{{pc.cap}}</span></div><div class="sc-big">{{pc.big}}</div><p class="sc-sub">{{pc.sub}}</p></div>
         <dl class="sc-rows"><sc-for list="{{pc.rows}}" as="r" hint-placeholder-count="4"><dt>{{r.k}}</dt><dd>{{r.v}}</dd></sc-for></dl>
         <p class="sc-note">{{pc.note}}</p>
-        <div class="sc-f"><span class="sc-hint">{{popHint}}</span><button class="btn btn-line" type="button" onClick="{{phoneManage}}">管理手机访问</button></div>
+        <div class="sc-f"><span class="sc-hint">{{popHint}}</span><button class="btn btn-text" type="button" onClick="{{phoneManage}}">管理手机访问</button></div>
       </div></sc-if></span></sc-if><sc-if value="{{hasAlertPill}}" hint-placeholder-val="{{false}}"><button class="pill {{alertPill.tone}}" type="button" onClick="{{alertPill.fn}}" title="展开顶部提示"><i></i><b>{{alertPill.text}}</b></button></sc-if></div>
     <sc-if value="{{labels}}" hint-placeholder-val="{{true}}"><span class="sep" aria-hidden="true"></span></sc-if>
     <button class="btn" type="button" disabled="{{refreshOff}}" onClick="{{refresh}}" aria-label="刷新登录状态和活动列表" aria-keyshortcuts="F5" title="刷新（F5）"><sc-if value="{{refreshDone}}" hint-placeholder-val="{{false}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="color: var(--ok)"><path d="M5 12.5l4.2 4.2L19 7"></path></svg></sc-if><sc-if value="{{refreshIcon}}" hint-placeholder-val="{{true}}"><svg class="i {{refreshSpinCls}}" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 4v7h-7"></path></svg></sc-if><sc-if value="{{btnLabels}}" hint-placeholder-val="{{true}}"><span>{{refreshText}}</span></sc-if></button>
@@ -755,7 +755,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
                           </div>
                           <div class="l2">
                             <div class="l2-l"><span class="type-tag">{{r.typeLabel}}</span><sc-for list="{{r.flags}}" as="f" hint-placeholder-count="1"><span class="flag {{f.cls}}">{{f.text}}</span></sc-for><sc-if value="{{r.hasRf}}" hint-placeholder-val="{{false}}"><span class="{{r.rfCls}}">{{r.rf}}</span></sc-if><sc-if value="{{r.hasSignEnd}}" hint-placeholder-val="{{false}}"><span class="sign-end">{{r.signEndText}}</span></sc-if></div>
-                            <div class="l2-r"><sc-if value="{{r.hasTag}}" hint-placeholder-val="{{false}}"><span class="tag {{r.tagCls}}">{{r.tag}}</span></sc-if><sc-if value="{{r.hasClash}}" hint-placeholder-val="{{false}}"><span class="tag t-clash" tabindex="0" aria-describedby="cx-tip" onMouseEnter="{{r.tipHover}}" onMouseLeave="{{tipLeave}}" onFocus="{{r.tipEnter}}" onBlur="{{tipLeave}}" onKeyDown="{{r.tipKey}}">不可加入<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5.5"></path><path d="M12 7.6h.01"></path></svg></span></sc-if><sc-if value="{{r.hasLeft}}" hint-placeholder-val="{{true}}"><span class="left {{r.leftCls}}">{{r.left}}</span></sc-if><sc-if value="{{r.hasSmall}}" hint-placeholder-val="{{false}}"><span class="small">{{r.small}}</span></sc-if><sc-if value="{{r.hasUntil}}" hint-placeholder-val="{{false}}"><span class="cx-until">{{r.until}}</span></sc-if><sc-if value="{{r.hasCancel}}" hint-placeholder-val="{{false}}"><button class="btn btn-line cx-btn" type="button" disabled="{{r.cancelOff}}" title="{{r.cancelTitle}}" onClick="{{r.cancelAsk}}">{{r.cancelLabel}}</button></sc-if><sc-if value="{{r.hasAdd}}" hint-placeholder-val="{{false}}"><button class="btn btn-line cx-btn add-btn" type="button" title="追加进正在运行的计划" onClick="{{r.addClick}}">加进计划</button></sc-if></div>
+                            <div class="l2-r"><sc-if value="{{r.hasTag}}" hint-placeholder-val="{{false}}"><span class="tag {{r.tagCls}}">{{r.tag}}</span></sc-if><sc-if value="{{r.hasClash}}" hint-placeholder-val="{{false}}"><span class="tag t-clash" tabindex="0" aria-describedby="cx-tip" onMouseEnter="{{r.tipHover}}" onMouseLeave="{{tipLeave}}" onFocus="{{r.tipEnter}}" onBlur="{{tipLeave}}" onKeyDown="{{r.tipKey}}">不可加入<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5.5"></path><path d="M12 7.6h.01"></path></svg></span></sc-if><sc-if value="{{r.hasLeft}}" hint-placeholder-val="{{true}}"><span class="left {{r.leftCls}}">{{r.left}}</span></sc-if><sc-if value="{{r.hasSmall}}" hint-placeholder-val="{{false}}"><span class="small">{{r.small}}</span></sc-if><sc-if value="{{r.hasUntil}}" hint-placeholder-val="{{false}}"><span class="cx-until">{{r.until}}</span></sc-if><sc-if value="{{r.hasCancel}}" hint-placeholder-val="{{false}}"><button class="btn btn-text bad cx-btn" type="button" disabled="{{r.cancelOff}}" title="{{r.cancelTitle}}" onClick="{{r.cancelAsk}}">{{r.cancelLabel}}</button></sc-if><sc-if value="{{r.hasAdd}}" hint-placeholder-val="{{false}}"><button class="btn btn-line cx-btn add-btn" type="button" title="追加进正在运行的计划" onClick="{{r.addClick}}">加进计划</button></sc-if></div>
                           </div>
                           <sc-if value="{{r.l3Grid}}" hint-placeholder-val="{{true}}">
                             <div class="l3 l3-4">
@@ -797,7 +797,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
                       </div>
                       <div class="l2">
                         <div class="l2-l"><span class="type-tag">{{r.typeLabel}}</span><sc-for list="{{r.flags}}" as="f" hint-placeholder-count="1"><span class="flag {{f.cls}}">{{f.text}}</span></sc-for><sc-if value="{{r.hasRf}}" hint-placeholder-val="{{false}}"><span class="{{r.rfCls}}">{{r.rf}}</span></sc-if><sc-if value="{{r.hasSignEnd}}" hint-placeholder-val="{{false}}"><span class="sign-end">{{r.signEndText}}</span></sc-if></div>
-                        <div class="l2-r"><sc-if value="{{r.hasTag}}" hint-placeholder-val="{{false}}"><span class="tag {{r.tagCls}}">{{r.tag}}</span></sc-if><sc-if value="{{r.hasUntil}}" hint-placeholder-val="{{false}}"><span class="cx-until">{{r.until}}</span></sc-if><sc-if value="{{r.hasCancel}}" hint-placeholder-val="{{false}}"><button class="btn btn-line cx-btn" type="button" disabled="{{r.cancelOff}}" title="{{r.cancelTitle}}" onClick="{{r.cancelAsk}}">{{r.cancelLabel}}</button></sc-if><sc-if value="{{r.hasAdd}}" hint-placeholder-val="{{false}}"><button class="btn btn-line cx-btn add-btn" type="button" title="追加进正在运行的计划" onClick="{{r.addClick}}">加进计划</button></sc-if></div>
+                        <div class="l2-r"><sc-if value="{{r.hasTag}}" hint-placeholder-val="{{false}}"><span class="tag {{r.tagCls}}">{{r.tag}}</span></sc-if><sc-if value="{{r.hasUntil}}" hint-placeholder-val="{{false}}"><span class="cx-until">{{r.until}}</span></sc-if><sc-if value="{{r.hasCancel}}" hint-placeholder-val="{{false}}"><button class="btn btn-text bad cx-btn" type="button" disabled="{{r.cancelOff}}" title="{{r.cancelTitle}}" onClick="{{r.cancelAsk}}">{{r.cancelLabel}}</button></sc-if><sc-if value="{{r.hasAdd}}" hint-placeholder-val="{{false}}"><button class="btn btn-line cx-btn add-btn" type="button" title="追加进正在运行的计划" onClick="{{r.addClick}}">加进计划</button></sc-if></div>
                       </div>
                       <sc-if value="{{r.l3Grid}}" hint-placeholder-val="{{true}}">
                         <div class="l3 l3-4">
@@ -951,7 +951,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
         <section class="set adv-sec" data-sec="ocr" aria-label="验证码识别">
           <div class="adv-h"><span class="adv-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"></rect><path d="M7 14l2-4 2 4M14 10h3M14 14h3"></path></svg></span><div class="adv-t"><b>验证码识别</b><span class="adv-s {{ocH.tone}}" role="status"><i></i>{{ocH.text}}</span></div><sc-if value="{{ocH.hasBtn}}" hint-placeholder-val="{{true}}"><button class="btn {{ocH.btnCls}}" type="button" disabled="{{ocH.btnOff}}" onClick="{{ocH.btnFn}}">{{ocH.btnLabel}}</button></sc-if><button class="adv-x" type="button" aria-expanded="{{ocH.open}}" aria-label="{{ocH.xAria}}" onClick="{{ocToggle}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ocH.xPath}}"></path></svg></button></div>
           <sc-if value="{{ocH.hasBar}}" hint-placeholder-val="{{false}}"><div class="adv-bar" role="progressbar" aria-label="验证码识别组件安装进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ocH.pct}}"><i style="width: {{ocH.pct}}%"></i></div></sc-if>
-          <sc-if value="{{ocH.hasNote}}" hint-placeholder-val="{{false}}"><div class="adv-n {{ocH.noteCls}} note-inline" style="margin: -.375rem 1rem .875rem 4.25rem; font-size: .75rem"><span>{{ocH.note}}</span><button class="note-x" type="button" aria-label="收起提示" onClick="{{ocDismissNote}}">×</button></div></sc-if>
+          <sc-if value="{{ocH.hasNote}}" hint-placeholder-val="{{false}}"><div class="adv-n {{ocH.noteCls}} note-inline" style="margin: -.375rem 1rem .875rem 4rem; font-size: .75rem"><span>{{ocH.note}}</span><button class="note-x" type="button" aria-label="收起提示" onClick="{{ocDismissNote}}">×</button></div></sc-if>
           <sc-if value="{{ocH.hasErr}}" hint-placeholder-val="{{false}}"><p class="ph-err adv-e" role="alert">{{ocH.err}}</p></sc-if>
           <sc-if value="{{ocH.open}}" hint-placeholder-val="{{false}}"><div class="adv-d">
           <p>{{ocV.lead}}</p>
@@ -985,7 +985,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
                     <label class="fl"><span>密码</span><input type="password" autocomplete="new-password" value="{{credPass}}" onChange="{{onCredPass}}" aria-label="密码"></label>
                     <label class="agree"><input type="checkbox" checked="{{credOnce}}" onChange="{{onCredOnce}}">只在这次运行中用，不保存到本机</label>
                     <p class="ph-note" style="margin: 0">登录时，工具会替你勾选学校登录页上的“我已阅读并同意《隐私协议》”。</p>
-                    <div class="ph-acts"><button class="btn btn-solid" type="button" disabled="{{crV.cantSave}}" onClick="{{credSave}}">{{crV.saveLabel}}</button><button class="btn btn-line" type="button" onClick="{{credCancel}}">取消</button></div>
+                    <div class="ph-acts"><button class="btn btn-line" type="button" onClick="{{credCancel}}">取消</button><button class="btn btn-solid" type="button" disabled="{{crV.cantSave}}" onClick="{{credSave}}">{{crV.saveLabel}}</button></div>
                   </div>
                 </div>
               </sc-if>
@@ -1024,7 +1024,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
               <div class="prog-d">
                 <sc-if value="{{upV.hasErr}}" hint-placeholder-val="{{false}}"><p class="ph-err" role="alert">{{upV.err}}</p></sc-if>
                 <sc-if value="{{upV.isAvail}}" hint-placeholder-val="{{false}}"><div class="up-v"><b>1.3.0</b><span>完整安装包 92.4 MB，下载后先校验，再由你决定什么时候安装</span></div></sc-if>
-                <sc-if value="{{upV.isConfirm}}" hint-placeholder-val="{{false}}"><div class="upbox"><p>下载 1.3.0 安装包（92.4 MB）？只写临时目录，不动现在的程序和你的数据。校验通过后，什么时候安装由你决定。</p><div class="ph-acts"><button class="btn btn-solid" type="button" onClick="{{upConfirm}}">确认下载</button><button class="btn btn-line" type="button" onClick="{{upBack}}">取消</button></div></div></sc-if>
+                <sc-if value="{{upV.isConfirm}}" hint-placeholder-val="{{false}}"><div class="upbox"><p>下载 1.3.0 安装包（92.4 MB）？只写临时目录，不动现在的程序和你的数据。校验通过后，什么时候安装由你决定。</p><div class="ph-acts"><button class="btn btn-line" type="button" onClick="{{upBack}}">取消</button><button class="btn btn-solid" type="button" onClick="{{upConfirm}}">确认下载</button></div></div></sc-if>
                 <sc-if value="{{upV.isLoading}}" hint-placeholder-val="{{false}}">
                   <div class="ph-prog"><div class="ph-prog-t"><span>{{upV.loadText}}</span><b>{{upV.loadNum}}</b></div><div class="ph-bar" role="progressbar" aria-label="安装包下载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{upV.pct}}"><i style="width: {{upV.pct}}%"></i></div></div>
                   <p class="ph-note">下载不影响报名计划，可以关掉设置继续用。</p>
@@ -1070,7 +1070,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
               <button class="btn btn-text" type="button" onClick="{{openTermsView}}">查看条款</button>
             </div>
             <div class="prog-d" style="padding-top: 0">
-              <p>{{termsLine}}<sc-if value="{{canWithdraw}}" hint-placeholder-val="{{false}}"> <button class="ph-link" type="button" onClick="{{withdrawAsk}}">撤回同意</button></sc-if></p>
+              <p>{{termsLine}}<sc-if value="{{canWithdraw}}" hint-placeholder-val="{{false}}"> <button class="ph-link bad" type="button" onClick="{{withdrawAsk}}">撤回同意</button></sc-if></p>
               <sc-if value="{{withdrawBlocked}}" hint-placeholder-val="{{false}}"><p class="ph-note">报名计划运行中不能撤回同意，先停止计划。</p></sc-if>
               <sc-if value="{{termsWAsk}}" hint-placeholder-val="{{false}}"><div class="ph-confirm" role="alert">撤回后，登录、自动登录、活动列表和报名计划会停用。已保存的账号密码和登录信息不会删除。要删除账号密码，在“失效后自动登录”里清除。<div class="ph-acts"><button class="btn btn-line" type="button" onClick="{{withdrawNo}}">先不撤回</button><button class="btn btn-stop" type="button" onClick="{{termsWithdraw}}">确认撤回</button></div></div></sc-if>
             </div>
@@ -1102,7 +1102,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
         <h3 class="desc-h">简介</h3>
         <div class="desc-body {{descV.bodyCls}}">{{descV.body}}</div><sc-if value="{{descV.canToggle}}" hint-placeholder-val="{{false}}"><div class="desc-more"><button class="ph-link" type="button" onClick="{{descToggle}}">{{descV.toggleLabel}}</button></div></sc-if>
       </div>
-      <div class="dlg-f"><sc-if value="{{descV.isFail}}" hint-placeholder-val="{{false}}"><button class="btn btn-line" type="button" onClick="{{descRetry}}">重新获取</button></sc-if><button class="btn btn-solid" type="button" onClick="{{descClose}}">关闭</button></div>
+      <div class="dlg-f"><sc-if value="{{descV.isFail}}" hint-placeholder-val="{{false}}"><button class="btn btn-line" type="button" onClick="{{descRetry}}">重新获取</button></sc-if><button class="btn btn-line" type="button" onClick="{{descClose}}">关闭</button></div>
     </div></div>
   </sc-if>
 
@@ -1188,7 +1188,7 @@ kbd{display:inline-block;min-width:1.5rem;padding:0 .375rem;border-radius:4px;ba
     <div class="scrim" role="dialog" aria-modal="true" aria-labelledby="tu-title"><div class="dlg sm" style="width: min(32rem, 100%)">
       <div class="dlg-h"><h2 id="tu-title">使用条款更新了</h2><p>新版 {{termsNew}}，你之前同意的是 {{termsOld}}。同意新版后才能继续登录和报名。</p></div>
       <div class="dlg-b"><p class="dlg-p" style="margin-bottom: .375rem">这次主要改了：</p><ul class="tu-list"><sc-for list="{{tuItems}}" as="u" hint-placeholder-count="5"><li><span class="td-new">新增</span><span>{{u.text}}</span></li></sc-for></ul><p class="dlg-note">不同意也可以继续用帮助和设置，但登录、自动登录、活动列表和报名计划会停用。已保存的账号密码和登录信息不会删除。</p></div>
-      <div class="dlg-f"><button class="btn" type="button" onClick="{{tuFull}}">看完整条款</button><span style="flex: 1"></span><button class="btn btn-line" type="button" onClick="{{tuDecline}}">暂不同意</button><button class="btn btn-solid" type="button" data-tu="go" onClick="{{termsAccept}}">同意新版条款</button></div>
+      <div class="dlg-f"><button class="btn btn-text" type="button" onClick="{{tuFull}}">看完整条款</button><span style="flex: 1"></span><button class="btn btn-line" type="button" onClick="{{tuDecline}}">暂不同意</button><button class="btn btn-solid" type="button" data-tu="go" onClick="{{termsAccept}}">同意新版条款</button></div>
     </div></div>
   </sc-if>
 

@@ -7,12 +7,17 @@ export function autostartRowView(st) {
   const state = st && typeof st === "object" ? st : {};
   const unsupported = state.status === "unsupported" || state.mode === "source";
   const enabled = !!state.enabled && !unsupported;
+  const moved = !unsupported && state.status === "moved";
+  const rewrite = enabled && state.status === "rewrite";
+  /* 异常态优先于开启态：moved 时 enabled 仍为真，不能继续显绿；rewrite 会自愈保持绿点 */
   const text = unsupported ? "源码运行时不支持"
-    : state.status === "moved" ? "启动项指向的程序不在了"
-      : enabled ? "已开启 · 下次登录时在后台启动" : "没开";
+    : moved ? "启动项指向的程序不在了"
+      : rewrite ? "已开启 · 启动项指错了，下次启动会自己改回来"
+        : enabled ? "已开启 · 下次登录时在后台启动" : "没开";
+  const tone = unsupported ? "" : moved ? "amber" : enabled ? "green" : "";
   return {
     text: text,
-    tone: unsupported ? "" : enabled ? "green" : state.status === "moved" ? "amber" : "",
+    tone: tone,
     enabled: enabled,
     disabled: unsupported,
     showMoved: state.status === "moved",

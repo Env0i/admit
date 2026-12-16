@@ -191,6 +191,7 @@ body{margin:0}
 .b{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:0 1rem;border:0;border-radius:10px;font-weight:700;white-space:nowrap}
 .b:disabled{opacity:.45}
 .b-amber{background:var(--amber);color:#1d1505}.b-amber:active:not(:disabled){background:#e89b0c}
+.b-solid{background:var(--ink);color:#fff}.b-solid:active:not(:disabled){background:#0d1013}
 .b-ghost{background:transparent;color:var(--on);box-shadow:inset 0 0 0 1px #4b544d}
 .b-line{background:var(--paper);box-shadow:inset 0 0 0 1px var(--line-2)}
 .b-stop{background:var(--bad);color:#fff}
@@ -386,7 +387,7 @@ body{margin:0}
           <sc-if value="{{hasPreWarn}}" hint-placeholder-val="{{false}}"><ul class="pw" role="status" aria-label="开始前提醒"><sc-for list="{{preWarn}}" as="w" hint-placeholder-count="2"><li>{{w.text}}</li></sc-for></ul></sc-if>
           <div style="margin-top: .5rem"><label class="fld">尝试时长<select value="{{retry}}" onChange="{{onRetry}}" aria-label="尝试时长"><option value="120">2 分钟</option><option value="600">10 分钟</option><option value="1800">30 分钟</option><option value="3600">1 小时</option><option value="-1">自动延长</option><option value="0">直到报名截止</option></select></label><label class="fld">最多提交几次（0 表示不限）<input type="number" inputmode="numeric" min="0" step="1" value="{{maxA}}" onChange="{{onMax}}" aria-label="最多提交几次，0 表示不限"></label><sc-if value="{{hasRetryHint}}" hint-placeholder-val="{{false}}"><p class="fhint">{{retryHint}}</p></sc-if></div>
         </div>
-        <div class="sh-f"><button class="b b-amber" type="button" disabled="{{cantStart}}" onClick="{{startPlan}}">{{startLabel}}</button></div>
+        <div class="sh-f"><button class="b b-solid" type="button" disabled="{{cantStart}}" onClick="{{startPlan}}">{{startLabel}}</button></div>
       </sc-if>
 
       <sc-if value="{{sh.isConfirm}}" hint-placeholder-val="{{false}}">
@@ -425,8 +426,8 @@ body{margin:0}
             <sc-if value="{{canDemo}}" hint-placeholder-val="{{false}}"><p class="demo-tip">{{rel.demoTip}}</p></sc-if>
           </sc-if>
         </div>
-        <sc-if value="{{rel.isForm}}" hint-placeholder-val="{{false}}"><div class="sh-f"><button class="b b-amber" type="button" disabled="{{rel.cantSubmit}}" onClick="{{submitRelogin}}">{{rel.submitLabel}}</button><div class="sh-f two" style="padding: 0; border: 0"><sc-if value="{{rel.needCap}}" hint-placeholder-val="{{true}}"><button class="b b-line" type="button" onClick="{{nextCaptcha}}">换一张图</button></sc-if><button class="b b-line" type="button" onClick="{{cancelRelogin}}">取消</button></div></div></sc-if>
-        <sc-if value="{{rel.isConfirm}}" hint-placeholder-val="{{false}}"><div class="sh-f"><button class="b b-amber" type="button" onClick="{{autoRelogin}}">自动登录一次</button><button class="b b-line" type="button" onClick="{{cancelRelogin}}">取消</button></div></sc-if>
+        <sc-if value="{{rel.isForm}}" hint-placeholder-val="{{false}}"><div class="sh-f"><button class="b b-solid" type="button" disabled="{{rel.cantSubmit}}" onClick="{{submitRelogin}}">{{rel.submitLabel}}</button><div class="sh-f two" style="padding: 0; border: 0"><sc-if value="{{rel.needCap}}" hint-placeholder-val="{{true}}"><button class="b b-line" type="button" onClick="{{nextCaptcha}}">换一张图</button></sc-if><button class="b b-line" type="button" onClick="{{cancelRelogin}}">取消</button></div></div></sc-if>
+        <sc-if value="{{rel.isConfirm}}" hint-placeholder-val="{{false}}"><div class="sh-f"><button class="b b-solid" type="button" onClick="{{autoRelogin}}">自动登录一次</button><button class="b b-line" type="button" onClick="{{cancelRelogin}}">取消</button></div></sc-if>
         <sc-if value="{{rel.hasDone}}" hint-placeholder-val="{{false}}"><div class="sh-f"><button class="b b-line" type="button" onClick="{{closeSheet}}">{{rel.doneLabel}}</button></div></sc-if>
       </sc-if>
     </div></div>
